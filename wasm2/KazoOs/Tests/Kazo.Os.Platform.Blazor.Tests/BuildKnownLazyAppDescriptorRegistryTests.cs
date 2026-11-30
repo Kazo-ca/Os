@@ -86,6 +86,73 @@ public sealed class BuildKnownLazyAppDescriptorRegistryTests
         Assert.False(registry.Descriptors.ContainsKey(feature.Feature.Id));
     }
 
+    [Fact]
+    public async Task An_app_with_required_dependencies_is_discovered_without_their_assemblies()
+    {
+        // Os#642: the discovery catalog held the app alone, which the catalog refuses
+        // (catalog.dependency.missing), so no app with a required dependency could launch.
+        AppManifest feature = AppDefinitionMapper.ToFeatureManifests(new LazyFeature(), KazoOsSdk.Version).Feature;
+        AppManifest library = CreateManifest() with
+        {
+            Id = "org.kazoos.lazy-library",
+            EntryPoint = new AppEntryPointManifest("Kazo.Os.Deferred.Library.dll", "Kazo.Os.Deferred.Library.Window"),
+            Dependencies = [new AppDependencyManifest(feature.Id, feature.Version)],
+        };
+        AppManifest client = CreateManifest() with
+        {
+            Capabilities = ["sample.programs.launch"],
+            Dependencies = [new AppDependencyManifest(library.Id, library.Version)],
+        };
+        AppCatalog catalog = Assert.IsType<AppCatalog>(AppCatalog.Build([feature, library, client]).Catalog);
+        var transport = new RecordingTransport(typeof(TestWindow).Assembly);
+        var assemblies = new BuildKnownAssemblyLoaderRegistry([client.EntryPoint!.Assembly], transport);
+        var registry = new BuildKnownLazyAppDescriptorRegistry(catalog, assemblies);
+
+        AppDescriptorLoadResult result = await registry.EnsureAvailableAsync(client.Id, CancellationToken.None);
+
+        Assert.Equal((AppDescriptorLoadStatus.Available, null), (result.Status, result.Detail));
+        Assert.Same(catalog.Manifests[client.Id], registry.Descriptors[client.Id].Manifest);
+        Assert.Equal([client.Id], registry.Descriptors.Keys);
+    }
+
+    [Fact]
+    public async Task A_child_of_a_feature_with_a_required_dependency_is_discovered()
+    {
+        FeatureManifests lazy = AppDefinitionMapper.ToFeatureManifests(new LazyFeature(), KazoOsSdk.Version);
+        AppManifest other = lazy.Feature with { Id = "org.kazoos.other-feature" };
+        AppManifest feature = lazy.Feature with { Dependencies = [new AppDependencyManifest(other.Id, other.Version)] };
+        AppManifest window = lazy.Children.Single(static child => child.Id == "org.kazoos.lazy-feature.window");
+        AppCatalog catalog = Assert.IsType<AppCatalog>(AppCatalog.Build([other, feature, window]).Catalog);
+        var assemblies = new BuildKnownAssemblyLoaderRegistry(
+            [window.EntryPoint!.Assembly], new RecordingTransport(typeof(TestWindow).Assembly));
+        var registry = new BuildKnownLazyAppDescriptorRegistry(catalog, assemblies);
+
+        AppDescriptorLoadResult result = await registry.EnsureAvailableAsync(window.Id, CancellationToken.None);
+
+        Assert.Equal((AppDescriptorLoadStatus.Available, null), (result.Status, result.Detail));
+        Assert.Same(catalog.Manifests[window.Id], registry.Descriptors[window.Id].Manifest);
+    }
+
+    [Fact]
+    public async Task An_app_whose_required_dependency_is_absent_is_still_refused()
+    {
+        AppManifest client = CreateManifest() with { Dependencies = [new AppDependencyManifest("org.kazoos.absent", "1.0.0")] };
+        AppManifest other = CreateManifest() with { Id = "org.kazoos.other-test" };
+
+        // The host's catalog refuses it, so an app that is not in it never reaches discovery.
+        AppCatalogBuildResult refused = AppCatalog.Build([client, other]);
+        AppCatalog catalog = Assert.IsType<AppCatalog>(AppCatalog.Build([other]).Catalog);
+        var transport = new RecordingTransport(typeof(TestWindow).Assembly);
+        var registry = new BuildKnownLazyAppDescriptorRegistry(
+            catalog, new BuildKnownAssemblyLoaderRegistry([client.EntryPoint!.Assembly], transport));
+        AppDescriptorLoadResult result = await registry.EnsureAvailableAsync(client.Id, CancellationToken.None);
+
+        Assert.Null(refused.Catalog);
+        Assert.Equal("catalog.dependency.missing", Assert.Single(refused.Errors).Code);
+        Assert.Equal(AppDescriptorLoadStatus.NotDeclared, result.Status);
+        Assert.Equal(0, transport.CallCount);
+    }
+
     /// <summary>A feature with two window children (ADR 0260 §2).</summary>
     public sealed class LazyFeature : FeatureDefinition
     {
