@@ -350,7 +350,7 @@ internal sealed partial class AppManagementGateway
         {
             if (feature)
             {
-                // ADR 0287 §7: a removed feature forgets its "disabled" line, so a new install arrives enabled.
+                // ADR 0288 §7: a removed feature forgets its "disabled" line, so a new install arrives enabled.
                 await ForgetDisabledFeatureAsync(appId, system, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -598,7 +598,7 @@ internal sealed partial class AppManagementGateway
     }
 
     /// <summary>
-    /// Removes the feature's line from <c>/etc/kazoos/features.config</c> (ADR 0287 §7). A missing file
+    /// Removes the feature's line from <c>/etc/kazoos/features.config</c> (ADR 0288 §7). A missing file
     /// means it was never disabled; any other failure is reported, since the line would disable the
     /// next install.
     /// </summary>

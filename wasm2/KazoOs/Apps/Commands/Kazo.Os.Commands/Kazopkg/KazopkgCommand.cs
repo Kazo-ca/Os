@@ -10,7 +10,7 @@ namespace Kazo.Os.Commands.Kazopkg;
 
 /// <summary>
 /// <c>kazopkg install | remove | update | rollback | repair | list | info | sources | policy | disable | enable</c>
-/// (ADR 0182 §4, ADR 0189 §6, ADR 0214, ADR 0287): installs apps from their GitHub repository through
+/// (ADR 0182 §4, ADR 0189 §6, ADR 0214, ADR 0288): installs apps from their GitHub repository through
 /// <see cref="KazoAppPackages"/>, and disables or enables a feature without uninstalling it through
 /// <see cref="KazoAppManagement"/>.
 /// </summary>
@@ -369,7 +369,7 @@ public sealed class KazopkgCommand(AppManifest manifest) : TerminalAppBase(manif
     }
 
     /// <summary>
-    /// <c>kazopkg disable &lt;id&gt;</c> (ADR 0287 §6): lists the apps that depend on the feature and the
+    /// <c>kazopkg disable &lt;id&gt;</c> (ADR 0288 §6): lists the apps that depend on the feature and the
     /// processes it stops, asks (unless <c>--yes</c>), then disables it for every user. It stays installed.
     /// </summary>
     private static async Task<int> DisableAsync(TerminalExecutionContext context, string featureId, bool yes, CancellationToken cancellationToken)
@@ -406,7 +406,7 @@ public sealed class KazopkgCommand(AppManifest manifest) : TerminalAppBase(manif
         return 0;
     }
 
-    /// <summary><c>kazopkg enable &lt;id&gt;</c> (ADR 0287 §6): enables a disabled feature again, with the apps that need it.</summary>
+    /// <summary><c>kazopkg enable &lt;id&gt;</c> (ADR 0288 §6): enables a disabled feature again, with the apps that need it.</summary>
     private static async Task<int> EnableAsync(TerminalExecutionContext context, string featureId, CancellationToken cancellationToken)
     {
         IStringLocalizer<Strings> text = context.App.GetLocalizer<Strings>();
@@ -428,7 +428,7 @@ public sealed class KazopkgCommand(AppManifest manifest) : TerminalAppBase(manif
         }
     }
 
-    /// <summary>The features an administrator disabled (ADR 0287), marked by <c>list</c> and <c>info</c>.</summary>
+    /// <summary>The features an administrator disabled (ADR 0288), marked by <c>list</c> and <c>info</c>.</summary>
     private static async Task<IReadOnlySet<string>> ReadDisabledFeaturesAsync(CancellationToken cancellationToken) =>
         new HashSet<string>(
             (await ReadAppsAsync(cancellationToken))

@@ -249,7 +249,7 @@ kazopkg update                                         # toutes les apps install
 kazopkg list | info <dépôt> | remove <appId> [--user|--system]
 kazopkg rollback <appId> [--user|--system]             # revient à la version gardée (ADR 0214)
 kazopkg repair [--system]                              # finit ou annule une installation interrompue
-kazopkg disable <featureId> [--yes] | enable <featureId>   # Feature désactivée, reste installée (ADR 0287)
+kazopkg disable <featureId> [--yes] | enable <featureId>   # Feature désactivée, reste installée (ADR 0288)
 kazopkg sources [add <source> [--trusted] | remove <source>]
 kazopkg policy [block|unblock app|category|capability <valeur>]
 ```
@@ -394,7 +394,7 @@ administrateur. Son modèle côté SDK (`FeatureDefinition`, `FeatureEntryPoint`
 manifestes enfants) est dans
 [`app-model.md`](../framework/app-model.md#fonctionnalités-featuredefinition-adr-0260).
 
-- **Désactiver sans désinstaller** ([ADR 0287](adr/0287-disable-a-feature-without-uninstalling-it.md)) : un
+- **Désactiver sans désinstaller** ([ADR 0288](adr/0288-disable-a-feature-without-uninstalling-it.md)) : un
   administrateur inscrit la Feature dans `/etc/kazoos/features.config`
   (`[disabled]`), par Paramètres ▸ Fonctionnalités ou `sudo kazopkg disable`.
   Elle reste installée ; elle, ses enfants et les apps qui en dépendent ne
@@ -466,7 +466,7 @@ manifestes enfants) est dans
   part, chacune avec ses points d'entrée (nom, genre, id) sans action propre ;
   désinstaller ou réinstaller se fait sur la fonctionnalité. La fiche d'une
   app (`KazoAppInfo.ParentId`) nomme sa fonctionnalité. La section
-  « Fonctionnalités » des Paramètres (ADR 0249, ajustée par les ADR 0285 et 0287)
+  « Fonctionnalités » des Paramètres (ADR 0249, ajustée par les ADR 0285 et 0288)
   liste les fonctionnalités installées, les désactive ou les active, et montre
   les pages qu'elles ajoutent
   ([`feature-settings-pages.md`](../framework/feature-settings-pages.md)).

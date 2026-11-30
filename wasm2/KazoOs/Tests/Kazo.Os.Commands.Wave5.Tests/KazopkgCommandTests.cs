@@ -86,7 +86,7 @@ public sealed class KazopkgCommandTests
         (int no, string asked, string cancelled) = await RunWithInputAsync(refused, "n\n", "disable", "org.kazo.webamp");
         (int yes, string stdout, _) = await RunAsync(confirmed, "disable", "org.kazo.webamp", "--yes");
 
-        // ADR 0287 §6: the dependents and the processes are named before anything stops.
+        // ADR 0288 §6: the dependents and the processes are named before anything stops.
         Assert.Equal(1, no);
         Assert.Contains("These apps depend on it and are disabled with it: VM client", asked, StringComparison.Ordinal);
         Assert.Contains("These processes will be stopped: vmclient (42)", asked, StringComparison.Ordinal);
@@ -375,7 +375,7 @@ public sealed class KazopkgCommandTests
         public ValueTask<IReadOnlyList<KazoPackageDependent>> GetPackageDependentsAsync(string appId, CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(Dependents);
 
-        /// <summary>The catalog apps with their state (ADR 0287); none says the OS predates the list.</summary>
+        /// <summary>The catalog apps with their state (ADR 0288); none says the OS predates the list.</summary>
         public IReadOnlyList<KazoAppInstallInfo>? Apps { get; init; }
 
         public ValueTask<IReadOnlyList<KazoAppInstallInfo>> GetAllAsync(CancellationToken cancellationToken = default) =>

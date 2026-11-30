@@ -9,7 +9,7 @@ namespace Kazo.Os.Apps.Settings;
 
 /// <summary>
 /// The state of one feature on its card in Settings ▸ Features ▸ Installed features, with "Disable" or
-/// "Enable" (ADR 0287 §5). Disabling keeps the feature installed: it, its entry points and the apps that
+/// "Enable" (ADR 0288 §5). Disabling keeps the feature installed: it, its entry points and the apps that
 /// need it stop and no longer show, for every user, once an administrator authenticated.
 /// </summary>
 /// <remarks>
@@ -43,7 +43,7 @@ public partial class FeatureEnablementRow
     /// <summary>The row's texts in the language of the Settings process (ADR 0104).</summary>
     private IStringLocalizer<Strings> L => _localizer ??= AppContext.GetLocalizer<Strings>();
 
-    /// <summary>Whether the feature is disabled (ADR 0287); otherwise it is enabled.</summary>
+    /// <summary>Whether the feature is disabled (ADR 0288); otherwise it is enabled.</summary>
     internal bool IsDisabled => Feature.State == KazoAppInstallState.Disabled;
 
     /// <summary>Only an administrator is offered the action (answer 306 A); the OS still asks for their password.</summary>

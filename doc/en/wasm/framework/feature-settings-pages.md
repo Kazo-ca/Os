@@ -6,7 +6,7 @@ A **feature** (ADR 0260) has no window of its own. Its administration pages
 live in Settings, in the "Features" section
 ([ADR 0249](../dev/adr/0249-settings-features-section.md), adjusted by
 [ADR 0285](../dev/adr/0285-settings-features-section-adjustments.md) and
-[ADR 0287](../dev/adr/0287-disable-a-feature-without-uninstalling-it.md)).
+[ADR 0288](../dev/adr/0288-disable-a-feature-without-uninstalling-it.md)).
 
 ## What the user sees
 
@@ -23,7 +23,7 @@ live in Settings, in the "Features" section
   capabilities. An error of the page stays in its area ("Os-x86 ran into a
   problem", *Retry*); Settings goes on.
 
-## Disabling a feature (ADR 0287)
+## Disabling a feature (ADR 0288)
 
 - Disabling a feature **does not uninstall it** (answer 283 B). It stays
   installed for the Store and `kazopkg`; its files, data, roles and granted
@@ -118,8 +118,8 @@ await KazoApps.ShowSettingsPageAsync("ca.kazo.x86.admin");
 | --- | --- | --- |
 | `IFeatureSettingsPages` | `Kazo.Os.AppSdk.Blazor.Settings` | Contract injected in Settings: `GetPages`, `OpenAsync`, `Changed`. The OS answers only Settings. |
 | `FeatureSettingsPages` | `Platform.Blazor/Settings` | Reads the catalog live, filters (enablement, role, mobile), starts the page's process (`StartAuxiliaryAsync`) and renders its component in its context, inside `AppErrorBoundary` (*Retry* only). |
-| `InstalledFeaturesPanel` | Settings | The "Installed features" page; the state and *Enable*/*Disable* of each feature (`FeatureEnablementRow`, ADR 0287); an uninstalled feature keeps the install row of `InstalledAppsPanel`; *Details* opens `AppDetailsPanel`. |
-| `FeaturesConfigDocument`, `AppInstallationService` | `Platform.Core/Apps` | `/etc/kazoos/features.config`; `DisableFeatureAsync`/`EnableFeatureAsync`, `Disabled` state (ADR 0287). |
+| `InstalledFeaturesPanel` | Settings | The "Installed features" page; the state and *Enable*/*Disable* of each feature (`FeatureEnablementRow`, ADR 0288); an uninstalled feature keeps the install row of `InstalledAppsPanel`; *Details* opens `AppDetailsPanel`. |
+| `FeaturesConfigDocument`, `AppInstallationService` | `Platform.Core/Apps` | `/etc/kazoos/features.config`; `DisableFeatureAsync`/`EnableFeatureAsync`, `Disabled` state (ADR 0288). |
 | `FeatureSettingsPageView` | Settings | Opens the page, stops it when Settings leaves it, offers *Open again* if the OS stopped it. |
 | `ShowSettingsPageIntent` | `AppIntentDispatcher` | Settings with `--page=<id>`. |
 
@@ -130,5 +130,5 @@ await KazoApps.ShowSettingsPageAsync("ca.kazo.x86.admin");
 - [x] `FeatureSettingsPages`, page process, role, mobile, error barrier.
 - [x] Settings: group, "Installed features", pages, `--page=<id>`.
 - [x] Tests: manifest, platform, kernel, intent, Settings.
-- [x] Disable a feature without uninstalling it: `features.config`, Settings, `kazopkg disable|enable`, SDK (ADR 0287).
+- [x] Disable a feature without uninstalling it: `features.config`, Settings, `kazopkg disable|enable`, SDK (ADR 0288).
 - [ ] Full path with a real feature (Os-x86), question 286.

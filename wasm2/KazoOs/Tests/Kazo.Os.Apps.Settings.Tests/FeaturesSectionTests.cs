@@ -166,7 +166,7 @@ public sealed class FeaturesSectionTests
         await using Harness harness = await Harness.RenderAsync<InstalledFeaturesPanel>(Context(management), new FakeFeatureSettingsPages(), []);
 
         string html = harness.Html();
-        // ADR 0287 §5: the installed feature's card has its state; the uninstalled one, the install row.
+        // ADR 0288 §5: the installed feature's card has its state; the uninstalled one, the install row.
         Assert.Contains("Enabled", html, StringComparison.Ordinal);
         Assert.Contains("Only an administrator enables or disables a feature.", html, StringComparison.Ordinal);
         Assert.Contains("Reinstall", html, StringComparison.Ordinal);

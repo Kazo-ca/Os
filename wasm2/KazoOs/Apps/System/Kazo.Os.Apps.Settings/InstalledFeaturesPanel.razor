@@ -5,7 +5,7 @@
 @*
     Settings ▸ Features ▸ Installed features (ADR 0249 §1): each feature with its entry points, the
     permissions and roles it declares, the apps that depend on it, and its actions. Enabling and
-    disabling keep the feature installed (FeatureEnablementRow, ADR 0287); an uninstalled feature
+    disabling keep the feature installed (FeatureEnablementRow, ADR 0288); an uninstalled feature
     keeps the install row of InstalledAppsPanel; "Details" opens the app page (AppDetailsPanel).
 *@
 <div class="setting-group features-panel">
@@ -102,7 +102,7 @@
 
                 @if (feature.State is KazoAppInstallState.UninstalledForMachine or KazoAppInstallState.UninstalledForUser)
                 {
-                    @* ADR 0287 §5: a feature uninstalled through apps.config keeps the install row, with "Reinstall". *@
+                    @* ADR 0288 §5: a feature uninstalled through apps.config keeps the install row, with "Reinstall". *@
                     <InstalledAppsPanel OnlyAppId="@feature.App.Id" />
                 }
                 else

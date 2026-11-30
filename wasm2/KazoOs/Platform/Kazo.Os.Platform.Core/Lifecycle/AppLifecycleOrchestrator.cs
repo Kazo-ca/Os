@@ -824,7 +824,7 @@ public sealed class AppLifecycleOrchestrator
     /// <summary>
     /// Starts the enabled, automatic session services among <paramref name="appIds"/>, as
     /// <see cref="StartAllServicesAsync"/> does after a login: used when a feature is enabled again
-    /// (ADR 0287 §3), so its services come back without waiting for the next login.
+    /// (ADR 0288 §3), so its services come back without waiting for the next login.
     /// </summary>
     /// <param name="principal">Authenticated principal the services run as.</param>
     /// <param name="appIds">The apps whose automatic services may start; any other app is left alone.</param>

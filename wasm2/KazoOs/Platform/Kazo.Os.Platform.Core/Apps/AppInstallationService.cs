@@ -47,7 +47,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
     private readonly WebData.IWebSiteDatabaseStore? _webDatabases;
     private readonly IDisposable[] _sessionSubscriptions;
     private readonly SemaphoreSlim _gate = new(1, 1);
-    // ADR 0287: one disable or enable at a time, from the state read before the edit to the reload after.
+    // ADR 0288: one disable or enable at a time, from the state read before the edit to the reload after.
     private readonly SemaphoreSlim _featureChanges = new(1, 1);
     private readonly HashSet<string> _loggedWarnings = new(StringComparer.Ordinal);
     private readonly List<SettingsFilesWatcher> _watchers = [];
@@ -140,7 +140,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
 
         lock (_sync)
         {
-            // ADR 0287 §2: an uninstall wins over a disabled feature.
+            // ADR 0288 §2: an uninstall wins over a disabled feature.
             return _machineEffective.Contains(own) ? AppInstallationState.UninstalledForMachine
                 : _effective.Contains(own) ? AppInstallationState.UninstalledForUser
                 : _disabledEffective.Contains(own) ? AppInstallationState.Disabled
@@ -324,7 +324,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
             return refused;
         }
 
-        // ADR 0287 §2: the same set as an uninstall, the feature's entry points and dependents included.
+        // ADR 0288 §2: the same set as an uninstall, the feature's entry points and dependents included.
         IReadOnlyList<string> closure = GetUninstallClosure(featureId);
         string? system = closure.FirstOrDefault(_catalog.IsSystemApp);
         if (system is not null)
@@ -393,7 +393,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
             _featureChanges.Release();
         }
 
-        // ADR 0287 §3: the automatic services come back now, not at the next login.
+        // ADR 0288 §3: the automatic services come back now, not at the next login.
         if (_session.CurrentPrincipal is { } principal && enabled.Length > 0)
         {
             await _orchestrator.StartAutomaticServicesAsync(principal, enabled).ConfigureAwait(false);
@@ -402,7 +402,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
         return new AppInstallationResult(true, enabled, []);
     }
 
-    /// <summary>Refuses an ID that is not a feature the user may disable (ADR 0287 §1); <see langword="null"/> when it is one.</summary>
+    /// <summary>Refuses an ID that is not a feature the user may disable (ADR 0288 §1); <see langword="null"/> when it is one.</summary>
     private AppInstallationResult? ValidateFeature(string featureId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(featureId);
@@ -464,7 +464,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
             // ADR 0189 §3: another user's personal apps are not installed for this session.
             effective.UnionWith(AppsConfigDocument.ExpandDependents(_catalog, InstalledPackages?.GetHiddenFor(principal?.HomePath) ?? new HashSet<string>()));
 
-            // ADR 0287: a disabled feature stays installed, but neither it, its entry points nor the
+            // ADR 0288: a disabled feature stays installed, but neither it, its entry points nor the
             // apps that need it run.
             FeaturesConfigReadResult features = await ReadFeaturesFileAsync(cancellationToken).ConfigureAwait(false);
             HashSet<string> disabledEffective = ExpandGuarded(features.DisabledFeatureIds, FeaturesConfigDocument.MachinePath, "disabled");
@@ -514,7 +514,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
     /// </summary>
     /// <param name="listed">App IDs listed in the file.</param>
     /// <param name="path">The file, named in the warning.</param>
-    /// <param name="change">What the file does to them, named in the warning: <c>uninstalled</c> or <c>disabled</c> (ADR 0287).</param>
+    /// <param name="change">What the file does to them, named in the warning: <c>uninstalled</c> or <c>disabled</c> (ADR 0288).</param>
     private HashSet<string> ExpandGuarded(IEnumerable<string> listed, VirtualPath path, string change = "uninstalled")
     {
         List<string> accepted = [];
@@ -534,7 +534,7 @@ public sealed class AppInstallationService : IAppInstallationService, IAsyncDisp
         return AppsConfigDocument.ExpandDependents(_catalog, accepted);
     }
 
-    /// <summary>Reads <c>/etc/kazoos/features.config</c> as the system (ADR 0287); a missing or unreadable file disables nothing.</summary>
+    /// <summary>Reads <c>/etc/kazoos/features.config</c> as the system (ADR 0288); a missing or unreadable file disables nothing.</summary>
     private async ValueTask<FeaturesConfigReadResult> ReadFeaturesFileAsync(CancellationToken cancellationToken)
     {
         IAppFileSystemGateway system = CreateGateway(OsSettingsService.CreateSystemOperation(), ["system"]);

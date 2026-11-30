@@ -1,10 +1,11 @@
-> [Version française](../../../../fr/wasm/dev/adr/0287-disable-a-feature-without-uninstalling-it.md)
+> [Version française](../../../../fr/wasm/dev/adr/0288-disable-a-feature-without-uninstalling-it.md)
 
-# ADR 0287: disable a feature without uninstalling it
+# ADR 0288: disable a feature without uninstalling it
 
 ## Status
 
-Accepted on 2026-11-20.
+Accepted on 2026-11-20. First numbered 0287; renumbered 0288 on 2026-11-30,
+because the `todo-wins/base` series had merged another ADR 0287 first.
 
 - **Work item:** `feature/23-disable-feature-without-uninstall` (series
   `feature/base`).
