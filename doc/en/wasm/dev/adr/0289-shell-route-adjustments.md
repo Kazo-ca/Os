@@ -177,13 +177,13 @@ The order of the steps of ADR 0251 §2 does not change. This is added to it:
 
 ## Task list
 
-- [ ] Declarations: definition, manifest, schema, serialization, validator,
+- [x] Declarations: definition, manifest, schema, serialization, validator,
   generator (`KOSAPP0037`), package
-- [ ] SDK: `IFormatDetector`, `FormatDetection`, `ProgramLaunch`,
+- [x] SDK: `IFormatDetector`, `FormatDetection`, `ProgramLaunch`,
   `KazoProgram`, `IKazoShellProgramHost`, `KazoApps.GetFileTypeAsync`
-- [ ] Installation date in `features.config` and order of the detectors
-- [ ] Detection outside any app context, with a time limit
-- [ ] Associations for `execute`, `xdg-mime` and Settings
-- [ ] Launch: received program, refusal, separate instance, worker
-- [ ] Shell route, "Open with" and log
-- [ ] French and English documentation, change entry
+- [x] Installation date in `features.config` and order of the detectors
+- [x] Detection outside any app context, with a time limit
+- [x] Associations for `execute`, `xdg-mime` and Settings
+- [x] Launch: received program, refusal, separate instance, worker
+- [x] Shell route, "Open with" and log
+- [x] French and English documentation, change entry

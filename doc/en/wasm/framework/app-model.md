@@ -213,6 +213,16 @@ app that declares either is refused (`manifest.feature.only`, `KOSAPP0033`);
 a class the OS cannot create gives `KOSAPP0036`. See
 [`drive-providers.md`](drive-providers.md).
 
+#### Program formats: `FormatDetectors` and `execute` (ADR 0251, ADR 0289)
+
+A feature can recognize programs by their first bytes: each `FormatDetector`
+gives a class (`IFormatDetector`) and the MIME types it can answer. The
+manifest writes them in `formatDetectors`. An ordinary app that declares any is
+refused (`manifest.feature.only`); a class the OS cannot create gives
+`KOSAPP0037`. The `execute` action of `FileHandlers` says which windowed app or
+command runs a program launched by its path; an entry point declares it in
+`FeatureEntryPoint.FileHandlers`. See [`programs.md`](programs.md).
+
 ### Intents and URI schemes (ADR 0096)
 
 - `Intents` (`AppIntentDeclarationManifest(IntentId, PayloadSchemaAssetPath)`)
@@ -378,6 +388,7 @@ with the full name of the class at fault: `App.csproj : error KOSAPP0005: [Ns.My
 | `KOSAPP0032` | Feature (ADR 0260 §1): a `FeatureDefinition` overrides `EntryPoint`; a feature has no entry point of its own, only its `EntryPoints` run. |
 | `KOSAPP0033` | Feature (ADR 0260 §5): an ordinary app declares what only a feature can (the `Feature` kind outside a `FeatureDefinition`, the `SettingsPage` kind outside an entry point of a feature, ADR 0249, or the `drives.provide` capability, ADR 0282), or a feature is declared next to other apps in one project. |
 | `KOSAPP0036` | Drive provider (ADR 0282 §1): the class of a `DriveProviders` entry does not derive from `KazoDriveProvider`, is abstract, is not in the feature's assembly or has no public `()` or `(IFeatureServiceContext)` constructor; a reserved or malformed type also fails the build ([`drive-providers.md`](drive-providers.md)). |
+| `KOSAPP0037` | Format detector (ADR 0251 §1): the class of a `FormatDetectors` entry does not implement `IFormatDetector`, is abstract, is not in the feature's assembly or has no public parameterless constructor ([`programs.md`](programs.md)). |
 | `KOSAPP0040` | Manifest translations (ADR 0104 §4): unreadable `Resources/AppManifest.<culture>.resx`, invalid culture name, key other than `Name`, `Description`, `Terminal.Usage` (prefixed with the id in a multi-app project), `Terminal.Usage` for an app that is not a command, or a referenced `localization/` file that is unreadable at aggregation. See [`localization.md`](localization.md). |
 | `KOSAPP0090` | Invalid tool arguments. |
 | `KOSAPP0091` | App assembly cannot be loaded. |

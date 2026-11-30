@@ -142,7 +142,13 @@ need the shell (`shell.control`), it sends an `OpenFileIntent` or an
 3, 4). An `ExecuteCommandIntent` that runs `xdg-open` behaves the same way.
 `launch <app-id> [args]` remains the way to open a specific app.
 `xdg-mime default <app-id> <type>` chooses the app that opens a type for the
-user (ADR 0121).
+user (ADR 0121), and the one
+that runs a program of that type (ADR 0289).
+
+A program launched by its path (`./setup.exe`, `./a.out`) goes to the app that
+runs it, without an execute bit (ADR 0251). The shell's scripts (`#!`, `.sh`,
+`.bash`, `.hsh`) never take this route. See
+[`programs.md`](../framework/programs.md).
 
 A valid variable name follows `[A-Za-z_][A-Za-z0-9_]*` (ADR 0050, section 3):
 `IShellSession.SetVariable` and `UnsetVariable` throw `ArgumentException`

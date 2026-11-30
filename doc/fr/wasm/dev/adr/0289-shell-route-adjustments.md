@@ -184,13 +184,13 @@ L'ordre des étapes de l'ADR 0251 §2 ne change pas. Voici ce qui s'y ajoute :
 
 ## Liste des tâches
 
-- [ ] Déclarations : définition, manifeste, schéma, sérialisation, validateur,
+- [x] Déclarations : définition, manifeste, schéma, sérialisation, validateur,
   générateur (`KOSAPP0037`), paquet
-- [ ] SDK : `IFormatDetector`, `FormatDetection`, `ProgramLaunch`,
+- [x] SDK : `IFormatDetector`, `FormatDetection`, `ProgramLaunch`,
   `KazoProgram`, `IKazoShellProgramHost`, `KazoApps.GetFileTypeAsync`
-- [ ] Date d'installation dans `features.config` et ordre des détecteurs
-- [ ] Détection hors de tout contexte d'app, avec un délai
-- [ ] Associations pour `execute`, `xdg-mime` et Paramètres
-- [ ] Lancement : programme reçu, refus, instance séparée, worker
-- [ ] Route du shell, « Ouvrir avec » et journal
-- [ ] Documentation fr et en, entrée de changement
+- [x] Date d'installation dans `features.config` et ordre des détecteurs
+- [x] Détection hors de tout contexte d'app, avec un délai
+- [x] Associations pour `execute`, `xdg-mime` et Paramètres
+- [x] Lancement : programme reçu, refus, instance séparée, worker
+- [x] Route du shell, « Ouvrir avec » et journal
+- [x] Documentation fr et en, entrée de changement

@@ -1,0 +1,19 @@
+{
+  "id": "6a53cd9f-650a-4dbd-861e-01eae1de8117",
+  "category": "new",
+  "audience": [
+    "user",
+    "developer"
+  ],
+  "title": {
+    "en": "Run a program by its path in the Terminal",
+    "fr": "Exécuter un programme par son chemin dans le Terminal"
+  },
+  "description": {
+    "en": "Typing ./setup.exe or ./a.out in a shell now starts the app or command that can run it, without chmod +x. A feature can recognize a program by its content. If several apps can run it, the “Open with” window asks which one; the choice can be kept, and changed in Settings ▸ File associations or with xdg-mime default. Shell scripts (#!, .sh, .bash, .hsh) still always run in the shell. For developers: execute action of file handlers (windowed apps and commands), FeatureEntryPoint.FileHandlers, FeatureDefinition.FormatDetectors and IFormatDetector, KazoProgram.Current and RefuseAsync, KazoShellOptions.ProgramHost, KazoApps.GetFileTypeAsync (ADR 0251, ADR 0289).",
+    "fr": "Taper ./setup.exe ou ./a.out dans un shell démarre maintenant l’app ou la commande qui sait l’exécuter, sans chmod +x. Une fonctionnalité peut reconnaître un programme d’après son contenu. Si plusieurs apps peuvent l’exécuter, la fenêtre « Ouvrir avec » demande laquelle ; le choix peut être gardé, puis changé dans Paramètres ▸ Associations de fichiers ou avec xdg-mime default. Les scripts du shell (#!, .sh, .bash, .hsh) s’exécutent toujours dans le shell. Pour les développeurs : action execute des FileHandlers (apps fenêtrées et commandes), FeatureEntryPoint.FileHandlers, FeatureDefinition.FormatDetectors et IFormatDetector, KazoProgram.Current et RefuseAsync, KazoShellOptions.ProgramHost, KazoApps.GetFileTypeAsync (ADR 0251, ADR 0289)."
+  },
+  "links": [
+    "doc/en/wasm/framework/programs.md"
+  ]
+}
