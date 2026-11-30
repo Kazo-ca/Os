@@ -1,36 +1,4 @@
 #nullable enable
-Kazo.Os.Apps.Settings.StoragePanel
-Kazo.Os.Apps.Settings.StoragePanel.StoragePanel() -> void
-override Kazo.Os.Apps.Settings.StoragePanel.OnInitializedAsync() -> System.Threading.Tasks.Task!
-~override Kazo.Os.Apps.Settings.StoragePanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-Kazo.Os.Apps.Settings.FeatureRolesPanel
-Kazo.Os.Apps.Settings.FeatureRolesPanel.FeatureRolesPanel() -> void
-Kazo.Os.Apps.Settings.FeatureRolesPanel.Accounts.set -> void
-Kazo.Os.Apps.Settings.FeatureRolesPanel.Accounts.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Administration.KazoUserAccount!>!
-Kazo.Os.Apps.Settings.FeatureRolesPanel.CanManage.get -> bool
-Kazo.Os.Apps.Settings.FeatureRolesPanel.CanManage.set -> void
-Kazo.Os.Apps.Settings.FeatureRolesPanel.Changed.get -> Microsoft.AspNetCore.Components.EventCallback
-Kazo.Os.Apps.Settings.FeatureRolesPanel.Changed.set -> void
-override Kazo.Os.Apps.Settings.FeatureRolesPanel.OnInitializedAsync() -> System.Threading.Tasks.Task!
-~override Kazo.Os.Apps.Settings.FeatureRolesPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-Kazo.Os.Apps.Settings.FeatureSettingsPageView
-Kazo.Os.Apps.Settings.FeatureSettingsPageView.FeatureSettingsPageView() -> void
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.InstalledFeaturesPanel() -> void
-override Kazo.Os.Apps.Settings.FeatureSettingsPageView.OnParametersSetAsync() -> System.Threading.Tasks.Task!
-Kazo.Os.Apps.Settings.FeatureSettingsPageView.DisposeAsync() -> System.Threading.Tasks.ValueTask
-~override Kazo.Os.Apps.Settings.FeatureSettingsPageView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-Kazo.Os.Apps.Settings.FeatureSettingsPageView.Page.get -> Kazo.Os.AppSdk.Blazor.Settings.FeatureSettingsPageInfo!
-Kazo.Os.Apps.Settings.FeatureSettingsPageView.Page.set -> void
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Notice.get -> string?
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Notice.set -> void
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.ShowDetails.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.ShowDetails.set -> void
-override Kazo.Os.Apps.Settings.InstalledFeaturesPanel.OnInitializedAsync() -> System.Threading.Tasks.Task!
-Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Dispose() -> void
-~override Kazo.Os.Apps.Settings.InstalledFeaturesPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
-Kazo.Os.Apps.Settings.StoragePanel.OpenFeature.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
-Kazo.Os.Apps.Settings.StoragePanel.OpenFeature.set -> void
 Kazo.Os.Apps.Settings.FeatureEnablementRow
 Kazo.Os.Apps.Settings.FeatureEnablementRow.Apps.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Apps.KazoAppInstallInfo!>!
 Kazo.Os.Apps.Settings.FeatureEnablementRow.Apps.set -> void
@@ -39,4 +7,22 @@ Kazo.Os.Apps.Settings.FeatureEnablementRow.Changed.set -> void
 Kazo.Os.Apps.Settings.FeatureEnablementRow.Feature.get -> Kazo.Os.AppSdk.Apps.KazoAppInstallInfo!
 Kazo.Os.Apps.Settings.FeatureEnablementRow.Feature.set -> void
 Kazo.Os.Apps.Settings.FeatureEnablementRow.FeatureEnablementRow() -> void
+Kazo.Os.Apps.Settings.FeatureSettingsPageView
+Kazo.Os.Apps.Settings.FeatureSettingsPageView.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.Apps.Settings.FeatureSettingsPageView.FeatureSettingsPageView() -> void
+Kazo.Os.Apps.Settings.FeatureSettingsPageView.Page.get -> Kazo.Os.AppSdk.Blazor.Settings.FeatureSettingsPageInfo!
+Kazo.Os.Apps.Settings.FeatureSettingsPageView.Page.set -> void
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Dispose() -> void
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.InstalledFeaturesPanel() -> void
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Notice.get -> string?
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.Notice.set -> void
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.ShowDetails.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
+Kazo.Os.Apps.Settings.InstalledFeaturesPanel.ShowDetails.set -> void
+Kazo.Os.Apps.Settings.StoragePanel.OpenFeature.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
+Kazo.Os.Apps.Settings.StoragePanel.OpenFeature.set -> void
+override Kazo.Os.Apps.Settings.FeatureSettingsPageView.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override Kazo.Os.Apps.Settings.InstalledFeaturesPanel.OnInitializedAsync() -> System.Threading.Tasks.Task!
 ~override Kazo.Os.Apps.Settings.FeatureEnablementRow.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Kazo.Os.Apps.Settings.FeatureSettingsPageView.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Kazo.Os.Apps.Settings.InstalledFeaturesPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

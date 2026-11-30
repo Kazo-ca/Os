@@ -230,6 +230,20 @@ public sealed class DangerousCapabilityGate : IDangerousCapabilityGate
                         .WriteApprovedRealNetworkPortsAsync(manifest.Id, RealNetworkPorts.Normalize(manifest.RealNetworkPorts) ?? [], ct)
                         .ConfigureAwait(false);
                 }
+
+                if (pending.Any(DangerousCapabilityEvaluator.HostCapabilities.Contains))
+                {
+                    // ADR 0282 §4 and ADR 0284 §1: the hosts the window listed are the ones approved,
+                    // next to those another capability of the app had approved before.
+                    AppPermissionDecisions before = await _permissions.ReadAsync(ct).ConfigureAwait(false);
+                    await _permissions
+                        .WriteApprovedDirectNetworkHostsAsync(
+                            manifest.Id,
+                            DangerousCapabilityEvaluator.HostsToApprove(manifest, before.GetApprovedDirectNetworkHosts(manifest.Id), pending, []),
+                            ct)
+                        .ConfigureAwait(false);
+                }
+
                 approved = true;
                 string administrator = verification.LoginName ?? login ?? string.Empty;
                 RecordApprove(manifest.Id, capabilityList, principal, administrator, null, AuditOutcome.Success);
