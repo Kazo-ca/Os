@@ -153,6 +153,14 @@ internal sealed class AppExecutionContext : IAppExecutionContext
     public IAppUserAccountsGateway UserAccounts { get => Guarded(field); internal set; } = UnsupportedAdministrationGateways.UserAccounts;
 
     /// <inheritdoc />
+    public Kazo.Os.AppSdk.Programs.IAppProgramGateway Program =>
+        Guarded<Kazo.Os.AppSdk.Programs.IAppProgramGateway>(
+            (Kazo.Os.AppSdk.Programs.IAppProgramGateway?)ProgramGateway ?? Kazo.Os.AppSdk.Programs.NoAppProgramGateway.Instance);
+
+    /// <summary>Gets or sets the program this instance was launched to run; set once by the orchestrator (ADR 0289 §4).</summary>
+    internal Programs.AppProgramGateway? ProgramGateway { get; set; }
+
+    /// <inheritdoc />
     public Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway UserEvents { get => Guarded(field); internal set; } = Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway.Instance;
 
     /// <inheritdoc />

@@ -932,6 +932,11 @@ public sealed partial class AppPackageInstaller
         ArgumentNullException.ThrowIfNull(plan);
         AppPackage package = plan.Package;
         await WritePackageAsync(writer, plan, cancellationToken).ConfigureAwait(false);
+        if (plan.Home is null && package.Manifest.Kind == AppKind.Feature)
+        {
+            await RecordFeatureInstallAsync(writer, package.AppId, cancellationToken).ConfigureAwait(false);
+        }
+
         // The [installed] line is the commit point (ADR 0214 §3.3): until it changes, the previous version stays.
         await SetInstalledAsync(writer, plan.Home, package.AppId, plan.Source, cancellationToken).ConfigureAwait(false);
         await FinishPackageAsync(writer, plan, cancellationToken).ConfigureAwait(false);
@@ -947,6 +952,34 @@ public sealed partial class AppPackageInstaller
         _logger.LogInformation(
             "apps: {AppId} {Version} installed for {Scope} from {Source} (trust={Trust}, by={User})",
             package.AppId, package.Version, plan.Home ?? "the system", plan.Source.Name, plan.Trust, by);
+    }
+
+    /// <summary>
+    /// Writes when a feature is first installed (ADR 0289 §2), before the commit point, so a committed
+    /// feature has its date. An update keeps the date it has, or none for a feature installed before
+    /// dates existed. A date that cannot be written only changes the order of its format detectors.
+    /// </summary>
+    private async ValueTask RecordFeatureInstallAsync(IAppFileSystemGateway writer, string featureId, CancellationToken cancellationToken)
+    {
+        InstalledAppsReadResult installed = await ReadInstalledAsync(writer, cancellationToken).ConfigureAwait(false);
+        if (installed.Sources.ContainsKey(featureId))
+        {
+            return;
+        }
+
+        FileSystemError? error = await SettingsTextFile.EditAsync(
+                writer,
+                FeaturesConfigDocument.MachinePath,
+                content => FeaturesConfigDocument.MarkInstalled(content, featureId, _clock()),
+                createIfMissing: true,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (error is not null)
+        {
+            _logger.LogWarning(
+                "apps: the installation date of {AppId} could not be written to {Path}: {Error}",
+                featureId, FeaturesConfigDocument.MachinePath.Value, error.Code);
+        }
     }
 
     /// <summary>

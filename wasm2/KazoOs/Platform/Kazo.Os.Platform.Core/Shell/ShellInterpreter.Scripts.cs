@@ -22,6 +22,7 @@ public sealed partial class ShellInterpreter
     /// (<c>chmod +x</c>) and readable. A <c>#!</c> line picks the interpreter: a shell runs the
     /// script with <c>hsh</c>, another interpreter that is an installed command (<c>#!/usr/bin/env
     /// python</c>) gets the script path as its first argument; without one, the shell runs it.
+    /// Before all this, a program goes to the app that runs it (ADR 0251 §2), without the execute bit.
     /// </summary>
     private async Task<int> RunPathAsync(Exec exec, string path, IReadOnlyList<string> arguments, IReadOnlyList<(string Name, string Value)> assignments)
     {
@@ -32,6 +33,11 @@ public sealed partial class ShellInterpreter
             await exec.Err.WriteLineAsync(prefix + exec.Text["Shell.NoCallingAppPrograms", path]).ConfigureAwait(false);
             exec.Line.LastFailure = ShellFailure.Fault;
             return NotExecutableExitCode;
+        }
+
+        if (await TryRunProgramAsync(exec, path, arguments, assignments).ConfigureAwait(false) is { } programExitCode)
+        {
+            return programExitCode;
         }
 
         string content;

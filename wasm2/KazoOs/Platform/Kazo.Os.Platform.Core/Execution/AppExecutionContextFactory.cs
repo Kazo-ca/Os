@@ -360,7 +360,8 @@ public sealed class AppExecutionContextFactory
         AppCatalogGateway? catalogGateway = _appCatalog is null
             ? null
             : new AppCatalogGateway(
-                _appCatalog.Catalog, _appCatalog.Enablement, _appCatalog.FileAssociations, _appCatalog.Installation, principal, capabilities);
+                _appCatalog.Catalog, _appCatalog.Enablement, _appCatalog.FileAssociations, _appCatalog.Installation, principal, capabilities,
+                _appCatalog.ProgramFormats);
         AppManagementGateway? managementGateway = CreateManagementGateway(capabilities, manifest, principal, isRootElevated, language);
         AppClipboardGateway clipboardGateway = new(_clipboard, capabilities, process.SessionId, process.Pid);
 
@@ -696,6 +697,9 @@ public sealed record AppCatalogGatewayServices(
     Func<Elevation.IAdministratorAuthenticationAgent>? AuthenticationAgent = null,
     Func<Apps.AppAssetStore>? Assets = null)
 {
+    /// <summary>Finds the type of a file, behind <c>KazoApps.GetFileTypeAsync</c> (ADR 0289 §5); resolved at the first use.</summary>
+    public Func<Kazo.Os.Platform.Core.Programs.ProgramFormatService?>? ProgramFormats { get; init; }
+
     /// <summary>
     /// Gets the installer of apps from their GitHub repository (ADR 0182) behind
     /// <c>KazoAppPackages</c>; <see langword="null"/> leaves it unsupported.

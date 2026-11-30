@@ -2,12 +2,14 @@ using System.Diagnostics.CodeAnalysis;
 using Kazo.Os.App.Abstractions;
 using Kazo.Os.App.Abstractions.Policy;
 using Kazo.Os.AppSdk;
+using Kazo.Os.AppSdk.Programs;
 using Kazo.Os.AppSdk.Diagnostics;
 using Kazo.Os.Platform.Core.Apps.Packages;
 using Kazo.Os.Platform.Core.Discovery;
 using Kazo.Os.Platform.Core.Execution;
 using Kazo.Os.Platform.Core.Intents;
 using Kazo.Os.Platform.Core.Policy;
+using Kazo.Os.Platform.Core.Programs;
 using Kazo.Os.Platform.Core.Processes;
 using Kazo.Os.Simulation.Abstractions;
 using Kazo.Os.Simulation.Abstractions.Events;
@@ -163,7 +165,7 @@ public sealed class AppLifecycleOrchestrator
         }
 
         bool singleton = manifest.Kind == AppKind.Web || manifest.SingleInstancePerUser;
-        if (singleton && _processManager.TryGetSingleton(request.AppId, out _))
+        if (singleton && request.Program is null && _processManager.TryGetSingleton(request.AppId, out _))
         {
             return null;
         }
@@ -490,9 +492,11 @@ public sealed class AppLifecycleOrchestrator
         }
 
         // A web site is one process, like a service (ADR 0073): a second activation finds it running.
-        bool isImplicitlySingleton =
-            (descriptor.Manifest.Kind == AppKind.Window && descriptor.Manifest.SingleInstancePerUser)
-            || descriptor.Manifest.Kind is AppKind.Service or AppKind.Web;
+        // A program always gets its own instance (ADR 0251 §2, answer 241 A).
+        bool separateInstance = request.Program is not null && descriptor.Manifest is { Kind: AppKind.Window, SingleInstancePerUser: true };
+        bool isImplicitlySingleton = !separateInstance
+            && ((descriptor.Manifest.Kind == AppKind.Window && descriptor.Manifest.SingleInstancePerUser)
+                || descriptor.Manifest.Kind is AppKind.Service or AppKind.Web);
         if (isImplicitlySingleton && _processManager.TryGetSingleton(request.AppId, out ProcessRecord existing))
         {
             if (!request.SystemScope && RefuseForRole(descriptor.Manifest, request.Principal, isRootElevated: false) is { } singletonRefusal)
@@ -594,7 +598,9 @@ public sealed class AppLifecycleOrchestrator
             [request.CommandName ?? descriptor.Manifest.Terminal?.Name ?? request.AppId, .. request.Arguments],
             workingDirectory,
             environment,
-            SystemScope: request.SystemScope)
+            SystemScope: request.SystemScope,
+            // ADR 0289 §3: an ordinary launch never finds the instance that runs a program.
+            Auxiliary: separateInstance)
             {
                 Nice = request.Nice,
                 ResourceLimits = sessionLimits,
@@ -616,6 +622,11 @@ public sealed class AppLifecycleOrchestrator
         if (context is AppExecutionContext withIntent)
         {
             withIntent.Intent = request.Intent;
+        }
+
+        if (request.Program is { } program && context is AppExecutionContext withProgram)
+        {
+            request = AttachProgram(request, program, withProgram, descriptor.Manifest.Kind, process.Pid);
         }
 
         if (descriptor.Manifest.Kind != AppKind.Terminal
@@ -1354,10 +1365,62 @@ public sealed class AppLifecycleOrchestrator
         }
 
         ProcessRecord stopped = CompleteUnlessEnded(process, exitCode);
-        return new AppLaunchResult(
+        AppLaunchResult result = new(
             AppLaunchStatus.Launched, stopped, context, exitCode,
             bufferedOutput?.ToString() ?? string.Empty, bufferedError?.ToString() ?? string.Empty,
             PermissionDenials: permissionDenials);
+        return GetProgramRefusal(result) is { } refusal
+            ? result with { Status = AppLaunchStatus.Refused, ErrorCode = ProgramRefusedErrorCode, ErrorMessage = refusal }
+            : result;
+    }
+
+    /// <summary>The error code of a program its app refused (ADR 0289 §4).</summary>
+    public const string ProgramRefusedErrorCode = "lifecycle.program.refused";
+
+    /// <summary>
+    /// Gets why the launched app refused its program (ADR 0289 §4), or <see langword="null"/>. Read it
+    /// once the app has ended: a window app refuses while it initializes, after the launch returned.
+    /// </summary>
+    /// <param name="launch">The result of the launch.</param>
+    public static string? GetProgramRefusal(AppLaunchResult launch)
+    {
+        ArgumentNullException.ThrowIfNull(launch);
+        return (launch.Context as AppExecutionContext)?.ProgramGateway?.RefusalReason;
+    }
+
+    /// <summary>
+    /// Gives the new instance its program (ADR 0289 §4). Its streams are watched, since it may refuse
+    /// only before its first output, and a refusal closes a window.
+    /// </summary>
+    private AppLaunchRequest AttachProgram(
+        AppLaunchRequest request, ProgramLaunch program, AppExecutionContext context, AppKind kind, ProcessId pid)
+    {
+        AppProgramGateway gateway = new(program);
+        context.ProgramGateway = gateway;
+        if (kind == AppKind.Window)
+        {
+            gateway.Refused = () => _ = CloseRefusedWindowAsync(pid);
+        }
+
+        return request with
+        {
+            StandardOutput = gateway.Track(request.StandardOutput),
+            StandardError = gateway.Track(request.StandardError)
+        };
+    }
+
+    private async Task CloseRefusedWindowAsync(ProcessId pid)
+    {
+        // The app is still inside its call: let it return before its window closes.
+        await Task.Yield();
+        try
+        {
+            await StopAsync(pid, ProcessExitReason.CloseRequested).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _logger.LogWarning(exception, "exec: the window of process {Pid}, which refused its program, did not close", pid.Value);
+        }
     }
 
     /// <summary>

@@ -78,6 +78,12 @@ public sealed partial class ShellInterpreter
         Resolver = new ShellCommandResolver(catalog);
     }
 
+    /// <summary>
+    /// Gets what runs a program by its path (ADR 0251 §2), resolved at the first use. Without it, only
+    /// the program host of the shell is asked, then the file is read as a script.
+    /// </summary>
+    public Func<Programs.ShellProgramServices?>? Programs { get; init; }
+
     /// <summary>Gets the command lookup (installed or not), shared with <c>help</c> and completion.</summary>
     public ShellCommandResolver Resolver { get; }
 

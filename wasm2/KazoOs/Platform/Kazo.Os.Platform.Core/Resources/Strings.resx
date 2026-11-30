@@ -492,6 +492,12 @@ Cancel: decide at the next launch.</value>
   <data name="Shell.BadInterpreter" xml:space="preserve">
     <value>{0}: {1}: bad interpreter: No such file or directory</value>
   </data>
+  <data name="Shell.SeveralProgramApps" xml:space="preserve">
+    <value>{0}: several apps can run this program: {1}</value>
+  </data>
+  <data name="Shell.SeveralProgramAppsHint" xml:space="preserve">
+    <value>choose one with: xdg-mime default &lt;app&gt; {0}</value>
+  </data>
   <data name="Shell.BinaryFile" xml:space="preserve">
     <value>{0}: cannot execute binary file: Exec format error</value>
   </data>
