@@ -84,6 +84,7 @@ De plus, un point d'entrée de Feature ne pouvait pas déclarer de
 | Mise à jour, retour à une version précédente | La date ne change pas, comme l'état « désactivée » (ADR 0288 §7). |
 | Retrait du paquet | La date est oubliée avec la ligne `[disabled]`. Une nouvelle installation en donne une nouvelle. |
 | Désinstallation par `apps.config` (ADR 0048) ou désactivation (ADR 0288) | Le paquet reste, donc la date aussi. La Feature n'est pas interrogée tant qu'elle ne tourne pas. |
+| La date ne peut pas être écrite | L'installation échoue avant son point de validation (ADR 0214 §3.3). |
 | Date illisible | Comme une Feature sans date, avec un avertissement dans `syslog`. |
 | Même date, ou plusieurs Features sans date | L'ordre des identifiants. |
 
@@ -94,6 +95,8 @@ L'ordre des étapes de l'ADR 0251 §2 ne change pas. Voici ce qui s'y ajoute :
 - **Avant l'étape 2, les scripts (318 A).** Un fichier qui commence par `#!`,
   ou dont l'extension est `.sh`, `.bash` ou `.hsh`, va directement à
   l'étape 7. Il n'est proposé ni à l'hôte, ni aux détecteurs, ni à une app.
+  La règle suit les liens symboliques et accepte une marque d'ordre des octets
+  (BOM) avant `#!`.
 - **Fichier illisible.** Si l'usager ne peut pas lire les premiers octets, la
   route va à l'étape 7, qui donne la même erreur qu'aujourd'hui.
 - **Étape 2, l'hôte du shell (312 A).** `KazoShellOptions.ProgramHost` et
@@ -105,7 +108,9 @@ L'ordre des étapes de l'ADR 0251 §2 ne change pas. Voici ce qui s'y ajoute :
   veut dire « pas à moi ». Le Terminal le fournira au chantier de l'ADR 0252.
 - **Étape 4, candidats.** Quand un type est connu, un candidat déclare
   `execute` pour **ce type** : l'extension ne compte plus. Un programme DOS
-  nommé `.exe` ne va donc pas à l'app des `.exe` de Windows.
+  nommé `.exe` ne va donc pas à l'app des `.exe` de Windows. Une app qui exige
+  un rôle que l'usager n'a pas n'est pas candidate (ADR 0247 §2). S'il n'en
+  reste aucune autre, le shell répond « rôle requis », code 126.
 - **Étape 5, « Ouvrir avec » (315 A).** La fenêtre montre tous les candidats,
   commandes comprises. Cocher « Toujours utiliser cette app » enregistre le
   choix pour `execute`, sur le type s'il est connu, sinon sur l'extension.
@@ -136,7 +141,8 @@ L'ordre des étapes de l'ADR 0251 §2 ne change pas. Voici ce qui s'y ajoute :
     fenêtre. Cette fenêtre peut donc apparaître un instant.
 - Après un refus, le shell écrit une ligne dans `syslog`, retire le candidat
   et reprend à l'étape 5. Quand il n'en reste aucun, il affiche la dernière
-  raison et rend 126.
+  raison et rend 126. Tout texte d'une app ou d'un détecteur est affiché sans
+  caractère de contrôle, sur une ligne de 300 caractères au plus.
 - À l'intérieur de l'OS, `AppLaunchRequest` porte le programme, et le statut
   `Refused` s'ajoute aux résultats d'un lancement. Rien de cela n'est dans le
   SDK. `KazoProgram` fonctionne aussi dans une app lancée dans un worker.

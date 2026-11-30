@@ -8,7 +8,8 @@ namespace Kazo.Os.AppSdk.Programs;
 /// <remarks>
 /// The OS creates one instance per page with the public parameterless constructor and calls it
 /// <b>outside any app context</b>: no façade of the SDK (<c>KazoFile</c>, <c>KazoApps</c>…) works
-/// here. The answer depends only on what is passed. A detector that throws, takes more than two
+/// here. The answer depends only on what is passed. Two shells may call the same instance at once,
+/// and a call that took too long may still be running, so keep no state. A detector that throws, takes more than two
 /// seconds or answers a type it did not declare is ignored, and the next one is asked.
 /// </remarks>
 public interface IFormatDetector

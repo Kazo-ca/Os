@@ -37,6 +37,7 @@ file as a script. The first one that takes the file decides.
 | "Open with" cannot be shown (script, app without a window) | list of the candidates, `xdg-mime default` command, 126 |
 | every candidate refuses the program | the last reason, 126 |
 | a detector recognized the format, but no app runs it | "cannot execute binary file", 126; never read as a script |
+| the only candidates require a role the user does not hold | "role required", 126 |
 | nothing recognized the file | as before: execute bit, `#!`, script |
 
 `syslog` keeps every decision: `exec route=host`, `exec route=execute` or
@@ -111,7 +112,8 @@ public sealed class ProgramDetector : IFormatDetector
 - The class is concrete, in the feature's assembly, with a public parameterless
   constructor (`KOSAPP0037`). The OS creates one instance per page.
 - The detector runs **outside any app context**: the SDK façades do not work
-  there. Its answer depends only on what it receives.
+  there. Its answer depends only on what it receives. Two shells may call the
+  same instance at once: keep no state.
 - A detector that fails, takes more than 2 seconds or returns a type it does not
   declare is ignored, with a line in `syslog`. A loop without an `await` cannot
   be interrupted: the browser has a single thread.

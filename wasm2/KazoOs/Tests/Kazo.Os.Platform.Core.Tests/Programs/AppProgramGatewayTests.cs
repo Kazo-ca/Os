@@ -47,6 +47,20 @@ public sealed class AppProgramGatewayTests
     }
 
     [Fact]
+    public async Task An_empty_write_is_no_output()
+    {
+        AppProgramGateway gateway = new(Launch);
+        TextWriter tracked = gateway.Track(new StringWriter())!;
+
+        await tracked.WriteAsync(string.Empty);
+        tracked.Write((string?)null);
+        await tracked.WriteAsync(ReadOnlyMemory<char>.Empty);
+        await gateway.RefuseAsync("not for me");
+
+        Assert.Equal("not for me", gateway.RefusalReason);
+    }
+
+    [Fact]
     public async Task After_thirty_seconds_it_is_too_late()
     {
         ManualTime time = new();

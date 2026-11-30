@@ -669,6 +669,9 @@ public sealed partial class ShellInterpreterTests
                 Command<EchoCommand>("vmadmin") with
                 {
                     Id = FeatureRoleFixtures.Admin().Id,
+                    // ADR 0289 §3: a gated command that also runs programs.
+                    FileHandlers = [.. new[] { "application/x-fixture-gated", "application/x-fixture-private" }
+                        .Select(static type => new FileHandlerManifest(type, [], [FileHandlerActions.Execute], 0))],
                     Parent = FeatureRoleFixtures.FeatureId,
                     RequiresRole = FeatureRoleFixtures.Manager,
                     PublisherId = FeatureRoleFixtures.Manifests().Feature.PublisherId,

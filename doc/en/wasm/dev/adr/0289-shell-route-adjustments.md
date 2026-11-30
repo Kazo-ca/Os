@@ -80,6 +80,7 @@ Os-x86's `x86` command is one.
 | Update, rollback | The date does not change, like the "disabled" state (ADR 0288 §7). |
 | Package removal | The date is forgotten with the `[disabled]` line. A new installation gives a new one. |
 | Uninstall through `apps.config` (ADR 0048) or disable (ADR 0288) | The package stays, so the date does too. The feature is not asked while it does not run. |
+| The date cannot be written | The installation fails before its commit point (ADR 0214 §3.3). |
 | Unreadable date | Like a feature without a date, with a warning in `syslog`. |
 | Same date, or several features without a date | The order of the IDs. |
 
@@ -89,7 +90,8 @@ The order of the steps of ADR 0251 §2 does not change. This is added to it:
 
 - **Before step 2, scripts (318 A).** A file that starts with `#!`, or whose
   extension is `.sh`, `.bash` or `.hsh`, goes straight to step 7. It is offered
-  neither to the host, nor to the detectors, nor to an app.
+  neither to the host, nor to the detectors, nor to an app. The rule follows
+  symbolic links and accepts a byte order mark (BOM) before `#!`.
 - **Unreadable file.** If the user cannot read the first bytes, the route goes
   to step 7, which gives the same error as today.
 - **Step 2, the shell's host (312 A).** `KazoShellOptions.ProgramHost` and
@@ -101,7 +103,9 @@ The order of the steps of ADR 0251 §2 does not change. This is added to it:
   it in the work item of ADR 0252.
 - **Step 4, candidates.** When a type is known, a candidate declares `execute`
   for **that type**: the extension no longer counts. So a DOS program named
-  `.exe` does not go to the app for Windows `.exe` files.
+  `.exe` does not go to the app for Windows `.exe` files. An app that requires
+  a role the user does not hold is not a candidate (ADR 0247 §2). If no other
+  is left, the shell answers "role required", code 126.
 - **Step 5, "Open with" (315 A).** The window shows every candidate, commands
   included. Ticking "Always use this app" saves the choice for `execute`, on
   the type when it is known, on the extension otherwise.
@@ -131,7 +135,8 @@ The order of the steps of ADR 0251 §2 does not change. This is added to it:
     So that window may appear for a moment.
 - After a refusal, the shell writes a line to `syslog`, removes the candidate
   and resumes at step 5. When none is left, it shows the last reason and
-  returns 126.
+  returns 126. Any text from an app or a detector is shown without control
+  characters, on one line of 300 characters at most.
 - Inside the OS, `AppLaunchRequest` carries the program, and the `Refused`
   status joins the results of a launch. None of this is in the SDK.
   `KazoProgram` also works in an app launched in a worker.

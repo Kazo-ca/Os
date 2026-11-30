@@ -955,9 +955,10 @@ public sealed partial class AppPackageInstaller
     }
 
     /// <summary>
-    /// Writes when a feature is first installed (ADR 0289 §2), before the commit point, so a committed
-    /// feature has its date. An update keeps the date it has, or none for a feature installed before
-    /// dates existed. A date that cannot be written only changes the order of its format detectors.
+    /// Writes when a feature is first installed (ADR 0289 §2), before the commit point: without its
+    /// date, its format detectors would be asked before those of older features, so a date that cannot
+    /// be written stops the installation. An update keeps the date it has, or none for a feature
+    /// installed before dates existed.
     /// </summary>
     private async ValueTask RecordFeatureInstallAsync(IAppFileSystemGateway writer, string featureId, CancellationToken cancellationToken)
     {
@@ -967,19 +968,13 @@ public sealed partial class AppPackageInstaller
             return;
         }
 
-        FileSystemError? error = await SettingsTextFile.EditAsync(
+        Ensure(await SettingsTextFile.EditAsync(
                 writer,
                 FeaturesConfigDocument.MachinePath,
                 content => FeaturesConfigDocument.MarkInstalled(content, featureId, _clock()),
                 createIfMissing: true,
                 cancellationToken)
-            .ConfigureAwait(false);
-        if (error is not null)
-        {
-            _logger.LogWarning(
-                "apps: the installation date of {AppId} could not be written to {Path}: {Error}",
-                featureId, FeaturesConfigDocument.MachinePath.Value, error.Code);
-        }
+            .ConfigureAwait(false));
     }
 
     /// <summary>

@@ -192,6 +192,69 @@ public sealed partial class ShellInterpreterTests
     }
 
     [Fact]
+    public async Task A_script_behind_a_link_or_a_byte_order_mark_is_offered_to_no_one()
+    {
+        Fixture fixture = await Fixture.CreateAsync();
+        FakeProgramHost host = new(_ => 3);
+        fixture.UseHost(host);
+        await fixture.WriteFileAsync("/home/alice/real.sh", "echo linked");
+        await fixture.SetModeAsync("/home/alice/real.sh", AllExecute);
+        await fixture.WriteFileAsync("/home/alice/marked.ext", "\uFEFF#!/bin/sh\necho marked");
+        await fixture.SetModeAsync("/home/alice/marked.ext", AllExecute);
+        await fixture.RunAsync("ln -s real.sh middle.exe && ln -s /home/alice/middle.exe last.exe");
+
+        Output linked = await fixture.RunAsync("./last.exe");
+        await fixture.RunAsync("./marked.ext");
+
+        Assert.Equal((0, "linked\n"), (linked.ExitCode, linked.Stdout));
+        Assert.Empty(host.Programs);
+    }
+
+    [Fact]
+    public async Task An_app_whose_role_the_user_lacks_is_left_out()
+    {
+        Fixture fixture = await Fixture.CreateAsync();
+        await fixture.WriteFileAsync("/home/alice/shared", "GATED");
+        await fixture.WriteFileAsync("/home/alice/private", "PRIVATE");
+
+        // Both the gated command and another one run the first file: no question, the other one runs it.
+        Output shared = await fixture.RunAsync("./shared");
+        Output gated = await fixture.RunAsync("./private");
+
+        Assert.Equal(7, shared.ExitCode);
+        Assert.Equal((126, string.Empty), (gated.ExitCode, gated.Stdout));
+        Assert.Contains("./private", gated.Stderr);
+    }
+
+    [Fact]
+    public async Task The_reason_of_an_app_is_shown_as_plain_text()
+    {
+        Fixture fixture = await Fixture.CreateAsync();
+        await fixture.WriteFileAsync("/home/alice/photo.gif", "ONE");
+
+        Output output = await fixture.RunAsync("./photo.gif");
+
+        Assert.Equal(126, output.ExitCode);
+        Assert.DoesNotContain('\u001b', output.Stderr);
+        Assert.Single(output.Stderr.TrimEnd().Split('\n'));
+        Assert.True(output.Stderr.Length < 400);
+    }
+
+    [Fact]
+    public async Task Ctrl_c_while_the_window_is_open_interrupts_the_command()
+    {
+        Fixture fixture = await Fixture.CreateAsync();
+        using CancellationTokenSource interrupt = new();
+        fixture.Chooser = new InterruptedChooser(interrupt);
+        fixture.UseHost(null);
+        await fixture.WriteFileAsync("/home/alice/prog", "MANY");
+
+        Output output = await fixture.RunAsync("./prog", interrupt.Token);
+
+        Assert.Equal((130, string.Empty), (output.ExitCode, output.Stdout));
+    }
+
+    [Fact]
     public async Task The_host_of_the_shell_comes_first_in_its_own_context()
     {
         Fixture fixture = await Fixture.CreateAsync();
@@ -304,6 +367,9 @@ public sealed partial class ShellInterpreterTests
             ValueTask.FromResult(System.Text.Encoding.UTF8.GetString(header.Span) switch
             {
                 _ when extension == ".png" => FormatDetection.Mismatch("a program named like an image"),
+                _ when extension == ".gif" => FormatDetection.Mismatch("\u001b[2J\r\nadmin@kazoos:~$ " + new string('x', 5000)),
+                { } text when text.StartsWith("GATED", StringComparison.Ordinal) => FormatDetection.Of("application/x-fixture-gated"),
+                { } text when text.StartsWith("PRIVATE", StringComparison.Ordinal) => FormatDetection.Of("application/x-fixture-private"),
                 { } text when text.StartsWith("ONE", StringComparison.Ordinal) => FormatDetection.Of(OneType, ProgramDetail.Elf),
                 { } text when text.StartsWith("MANY", StringComparison.Ordinal) => FormatDetection.Of(ManyType),
                 { } text when text.StartsWith("REFUSED", StringComparison.Ordinal) => FormatDetection.Of("application/x-fixture-refused"),
@@ -320,6 +386,17 @@ public sealed partial class ShellInterpreterTests
         {
             Programs.Add(program);
             return ValueTask.FromResult(run(program));
+        }
+    }
+
+    /// <summary>The user presses Ctrl+C while the window is open.</summary>
+    private sealed class InterruptedChooser(CancellationTokenSource interrupt) : IProgramChooser
+    {
+        public async ValueTask<ProgramChoice> ChooseAsync(
+            IAppExecutionContext app, ProgramLaunch program, IReadOnlyList<string> appIds, CancellationToken cancellationToken)
+        {
+            await interrupt.CancelAsync();
+            return new ProgramChoice(ProgramChoiceStatus.Cancelled);
         }
     }
 
@@ -349,7 +426,7 @@ public sealed partial class ShellInterpreterTests
 
         private static IEnumerable<AppManifest> ProgramManifests()
         {
-            yield return Command<RunProgramCommand>("runone") with { FileHandlers = [Runs(OneType)] };
+            yield return Command<RunProgramCommand>("runone") with { FileHandlers = [Runs(OneType), Runs("application/x-fixture-gated")] };
             yield return Command<RunProgramCommand>("runext") with { FileHandlers = [Runs(null, ".ext"), Runs(null, ".exe")] };
             yield return Command<RunProgramCommand>("runmany") with { FileHandlers = [Runs(ManyType)] };
             yield return Command<RefuseProgramCommand>("refuser") with
@@ -367,7 +444,10 @@ public sealed partial class ShellInterpreterTests
                 [
                     new AppFormatDetectorManifest(
                         AppProvidedServiceManifest.NameOf(typeof(FixtureProgramDetector)),
-                        [OneType, ManyType, "application/x-fixture-refused", "application/x-fixture-orphan"])
+                        [
+                            OneType, ManyType, "application/x-fixture-refused", "application/x-fixture-orphan",
+                            "application/x-fixture-gated", "application/x-fixture-private"
+                        ])
                 ],
             };
         }

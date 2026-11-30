@@ -85,11 +85,11 @@ internal sealed class AppProgramGateway(ProgramLaunch launch, TimeProvider? time
 
         public override void Write(char value) => Forward().Write(value);
 
-        public override void Write(char[] buffer, int index, int count) => Forward().Write(buffer, index, count);
+        public override void Write(char[] buffer, int index, int count) => Forward(count).Write(buffer, index, count);
 
-        public override void Write(ReadOnlySpan<char> buffer) => Forward().Write(buffer);
+        public override void Write(ReadOnlySpan<char> buffer) => Forward(buffer.Length).Write(buffer);
 
-        public override void Write(string? value) => Forward().Write(value);
+        public override void Write(string? value) => Forward(value?.Length ?? 0).Write(value);
 
         public override void WriteLine() => Forward().WriteLine();
 
@@ -97,12 +97,12 @@ internal sealed class AppProgramGateway(ProgramLaunch launch, TimeProvider? time
 
         public override Task WriteAsync(char value) => Forward().WriteAsync(value);
 
-        public override Task WriteAsync(string? value) => Forward().WriteAsync(value);
+        public override Task WriteAsync(string? value) => Forward(value?.Length ?? 0).WriteAsync(value);
 
-        public override Task WriteAsync(char[] buffer, int index, int count) => Forward().WriteAsync(buffer, index, count);
+        public override Task WriteAsync(char[] buffer, int index, int count) => Forward(count).WriteAsync(buffer, index, count);
 
         public override Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) =>
-            Forward().WriteAsync(buffer, cancellationToken);
+            Forward(buffer.Length).WriteAsync(buffer, cancellationToken);
 
         public override Task WriteLineAsync() => Forward().WriteLineAsync();
 
@@ -121,9 +121,14 @@ internal sealed class AppProgramGateway(ProgramLaunch launch, TimeProvider? time
 
         public override Task FlushAsync(CancellationToken cancellationToken) => inner.FlushAsync(cancellationToken);
 
-        private TextWriter Forward()
+        /// <summary>Notes the output, unless nothing is written.</summary>
+        private TextWriter Forward(int length = 1)
         {
-            onWrite();
+            if (length > 0)
+            {
+                onWrite();
+            }
+
             return inner;
         }
     }

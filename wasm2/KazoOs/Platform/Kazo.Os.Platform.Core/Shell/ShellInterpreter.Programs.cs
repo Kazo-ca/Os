@@ -46,15 +46,22 @@ public sealed partial class ShellInterpreter
         if (format.MismatchReason is { } mismatch)
         {
             services.Logger.LogWarning("exec route=refused reason=header-extension-mismatch detector={Feature} path={Path}", format.DetectedBy, file.Path);
-            return await FailProgramAsync(exec, exec.Text["Shell.Error", path, mismatch]).ConfigureAwait(false);
+            return await FailProgramAsync(exec, exec.Text["Shell.Error", path, ToLine(mismatch)]).ConfigureAwait(false);
         }
 
         FileHandlerCandidates handlers = await services.Associations
             .GetProgramHandlersAsync(format.MediaType, file.Extension, exec.Session.Principal, exec.Token)
             .ConfigureAwait(false);
         ProgramLaunch program = new(file.Path, format.MediaType, format.Detail, [.. arguments]);
-        List<string> candidates = [.. handlers.AppIds];
-        string? preferred = handlers.DefaultAppId;
+        // ADR 0247 §2: like `help`, the route leaves out an app that requires a role the user does not hold.
+        List<string> candidates = [.. handlers.AppIds.Where(id => OpensTo(_catalog.Manifests[id], exec.Session.Principal))];
+        if (candidates.Count == 0 && handlers.AppIds.Count > 0)
+        {
+            services.Logger.LogInformation("exec route=refused reason=role-required path={Path}", program.Path);
+            return await FailProgramAsync(exec, exec.Text["Shell.RoleRequired", path]).ConfigureAwait(false);
+        }
+
+        string? preferred = handlers.DefaultAppId is { } defaultAppId && candidates.Contains(defaultAppId) ? defaultAppId : null;
         string? refusal = null;
         while (candidates.Count > 0)
         {
@@ -74,14 +81,14 @@ public sealed partial class ShellInterpreter
             }
 
             services.Logger.LogInformation(
-                "exec route=refused reason=refused-by-app app={App} path={Path}: {Refusal}", appId, program.Path, refusal);
+                "exec route=refused reason=refused-by-app app={App} path={Path}: {Refusal}", appId, program.Path, ToLine(refusal));
             candidates.Remove(appId);
             preferred = null;
         }
 
         if (refusal is not null)
         {
-            return await FailProgramAsync(exec, exec.Text["Shell.Error", path, refusal]).ConfigureAwait(false);
+            return await FailProgramAsync(exec, exec.Text["Shell.Error", path, ToLine(refusal)]).ConfigureAwait(false);
         }
 
         if (!format.IsDetected)
@@ -107,9 +114,9 @@ public sealed partial class ShellInterpreter
             using (KazoExecutionContext.Enter(session.Host!, session.CurrentDirectory))
             {
                 string fullPath = KazoPath.GetFullPath(path);
-                string? extension = FileAssociationResolver.GetExtension(VirtualPath.Parse(fullPath))?.ToLowerInvariant();
-                if (FileHandlerActions.IsShellScriptExtension(extension)
-                    || !await KazoFile.ExistsAsync(fullPath, exec.Token).ConfigureAwait(false))
+                string? extension = GetLowercaseExtension(fullPath);
+                if (!await KazoFile.ExistsAsync(fullPath, exec.Token).ConfigureAwait(false)
+                    || await IsNamedLikeAShellScriptAsync(fullPath, exec.Token).ConfigureAwait(false))
                 {
                     return null;
                 }
@@ -121,7 +128,7 @@ public sealed partial class ShellInterpreter
                     length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, exec.Token).ConfigureAwait(false);
                 }
 
-                return header.AsSpan(0, length).StartsWith("#!"u8) ? null : new ProgramFile(fullPath, header[..length], extension);
+                return IsShebang(header.AsSpan(0, length)) ? null : new ProgramFile(fullPath, header[..length], extension);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
@@ -129,6 +136,41 @@ public sealed partial class ShellInterpreter
             return null;
         }
     }
+
+    /// <summary>The shell reads a script as text, so a UTF-8 byte order mark may come before its <c>#!</c>.</summary>
+    private static bool IsShebang(ReadOnlySpan<byte> header)
+    {
+        ReadOnlySpan<byte> byteOrderMark = [0xEF, 0xBB, 0xBF];
+        return (header.StartsWith(byteOrderMark) ? header[byteOrderMark.Length..] : header).StartsWith("#!"u8);
+    }
+
+    /// <summary>Whether the file, or a file its symbolic links lead to, has the extension of a shell script.</summary>
+    private static async Task<bool> IsNamedLikeAShellScriptAsync(string path, CancellationToken cancellationToken)
+    {
+        string current = path;
+        for (int link = 0; link <= MaximumLinks; link++)
+        {
+            if (FileHandlerActions.IsShellScriptExtension(GetLowercaseExtension(current)))
+            {
+                return true;
+            }
+
+            if ((await KazoFileInfo.GetAsync(current, cancellationToken).ConfigureAwait(false)).LinkTarget is not { Length: > 0 } target)
+            {
+                return false;
+            }
+
+            current = KazoPath.GetFullPath(target, KazoPath.GetDirectoryName(current) ?? "/");
+        }
+
+        return false;
+    }
+
+    /// <summary>The depth at which the file system gives up on a chain of links (<c>ELOOP</c>).</summary>
+    private const int MaximumLinks = 40;
+
+    private static string? GetLowercaseExtension(string path) =>
+        FileAssociationResolver.GetExtension(VirtualPath.Parse(path))?.ToLowerInvariant();
 
     /// <summary>Step 2: the app that started the shell runs the program itself, or leaves it (<see langword="null"/>).</summary>
     private static async Task<int?> AskProgramHostAsync(
@@ -169,7 +211,7 @@ public sealed partial class ShellInterpreter
         {
             // The app may have started the program: another app must not run it a second time.
             logger?.LogWarning(exception, "exec route=host app={App} path={Path} failed", app.Manifest.Id, file.Path);
-            await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.Error", path, exception.Message]).ConfigureAwait(false);
+            await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.Error", path, ToLine(exception.Message)]).ConfigureAwait(false);
             exec.Line.LastFailure = ShellFailure.Fault;
             return 1;
         }
@@ -254,6 +296,18 @@ public sealed partial class ShellInterpreter
             assignments).ConfigureAwait(false);
         return (outcome.ExitCode, outcome.Refusal);
     }
+
+    /// <summary>
+    /// Text written by a feature or an app, as one plain line of the terminal: a control character
+    /// could move the cursor, change the colors or fake a prompt.
+    /// </summary>
+    private static string ToLine(string text)
+    {
+        string line = string.Concat(text.Select(static c => char.IsControl(c) ? ' ' : c)).Trim();
+        return line.Length <= MaximumReasonLength ? line : line[..MaximumReasonLength] + "…";
+    }
+
+    private const int MaximumReasonLength = 300;
 
     private static async Task<int> FailProgramAsync(Exec exec, params string[] lines)
     {

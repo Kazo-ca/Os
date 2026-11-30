@@ -38,6 +38,7 @@ fichier comme un script. La première qui prend le fichier décide.
 | « Ouvrir avec » ne peut pas s'afficher (script, app sans fenêtre) | liste des candidats, commande `xdg-mime default`, 126 |
 | toutes les candidates refusent le programme | la dernière raison, 126 |
 | un détecteur a reconnu le format, mais aucune app ne l'exécute | « impossible d'exécuter le fichier binaire », 126 ; jamais lu comme un script |
+| les seules candidates exigent un rôle que l'usager n'a pas | « rôle requis », 126 |
 | rien n'a reconnu le fichier | comme avant : bit d'exécution, `#!`, script |
 
 `syslog` garde chaque décision : `exec route=host`, `exec route=execute` ou
@@ -113,7 +114,8 @@ public sealed class ProgramDetector : IFormatDetector
 - La classe est concrète, dans l'assemblage de la Feature, avec un constructeur
   public sans paramètre (`KOSAPP0037`). L'OS en crée une instance par page.
 - Le détecteur tourne **hors de tout contexte d'app** : les façades du SDK n'y
-  fonctionnent pas. Sa réponse ne dépend que de ce qu'il reçoit.
+  fonctionnent pas. Sa réponse ne dépend que de ce qu'il reçoit. Deux shells
+  peuvent appeler la même instance en même temps : ne gardez aucun état.
 - Un détecteur qui échoue, prend plus de 2 secondes ou rend un type qu'il ne
   déclare pas est ignoré, avec une ligne dans `syslog`. Une boucle sans `await`
   ne peut pas être interrompue : le navigateur n'a qu'un fil.
