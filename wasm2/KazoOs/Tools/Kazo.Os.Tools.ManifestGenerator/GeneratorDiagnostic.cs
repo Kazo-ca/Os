@@ -178,6 +178,13 @@ public static class GeneratorCodes
     /// </summary>
     public const string DriveProvider = "KOSAPP0036";
 
+    /// <summary>
+    /// A format detector a feature declares (ADR 0251 §1) is not one the OS can create: the class is
+    /// not a concrete class of the feature's assembly implementing <c>IFormatDetector</c>, or it has no
+    /// public parameterless constructor.
+    /// </summary>
+    public const string FormatDetector = "KOSAPP0037";
+
     /// <summary>The tool was called with invalid arguments.</summary>
     public const string InvalidArguments = "KOSAPP0090";
 

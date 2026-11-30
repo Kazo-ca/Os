@@ -435,6 +435,13 @@ public interface IAppExecutionContext
     UserEvents.IAppUserEventsGateway UserEvents => Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway.Instance;
 
     /// <summary>
+    /// Gets the program this instance was launched to run, behind <see cref="Programs.KazoProgram"/>
+    /// (ADR 0251, ADR 0289 §4; no capability). Defaults to no program, so existing implementations
+    /// keep compiling; the trusted platform factory overrides it.
+    /// </summary>
+    Programs.IAppProgramGateway Program => Programs.NoAppProgramGateway.Instance;
+
+    /// <summary>
     /// Gets the session's effective accessibility preferences, behind
     /// <see cref="Accessibility.KazoAccessibility"/> (ADR 0105 section 3; no capability). Defaults to a
     /// gateway answering the defaults so existing implementations keep compiling; the trusted platform

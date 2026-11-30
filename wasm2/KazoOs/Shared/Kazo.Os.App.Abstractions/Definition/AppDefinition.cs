@@ -175,7 +175,7 @@ public abstract class AppDefinition
 /// </summary>
 /// <param name="MediaType">Normalized media type, when known.</param>
 /// <param name="Extensions">Normalized extensions including the leading dot.</param>
-/// <param name="Actions">Supported actions such as <c>open</c> or <c>edit</c>.</param>
+/// <param name="Actions">Supported actions: <c>open</c>, <c>edit</c> or <c>execute</c> (<see cref="FileHandlerActions"/>).</param>
 /// <param name="Priority">Non-negative tie-break preference; higher wins.</param>
 public sealed record FileHandler(
     string? MediaType,

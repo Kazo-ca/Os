@@ -326,6 +326,7 @@ public static class AppDefinitionInspector
 
             CheckProvidedServices(feature, assembly, subject, diagnostics);
             CheckDriveProviders(feature, assembly, subject, diagnostics);
+            CheckFormatDetectors(feature, assembly, subject, diagnostics);
         }
 
         if (diagnostics.Count > before)
@@ -514,6 +515,41 @@ public static class AppDefinitionInspector
             {
                 diagnostics.Add(new(GeneratorCodes.DriveProvider, subject,
                     $"{where}: {provider.FullName} needs a public constructor taking an IFeatureServiceContext, or none."));
+            }
+        }
+    }
+
+    private const string FormatDetectorTypeName = "Kazo.Os.AppSdk.Programs.IFormatDetector";
+
+    /// <summary>
+    /// ADR 0251 §1 (<c>KOSAPP0037</c>): each format detector names a concrete class of the feature's
+    /// assembly that implements <c>IFormatDetector</c>, with a public parameterless constructor: the OS
+    /// creates it without any context. The MIME types are checked by <see cref="AppManifestValidator"/>.
+    /// </summary>
+    private static void CheckFormatDetectors(FeatureDefinition feature, Assembly assembly, string subject, List<GeneratorDiagnostic> diagnostics)
+    {
+        foreach (FormatDetector declaration in feature.FormatDetectors)
+        {
+            if (declaration?.Type is not { IsClass: true, IsAbstract: false } type)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, "FormatDetectors: a detector must be a concrete class."));
+                continue;
+            }
+
+            if (type.Assembly != assembly)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject,
+                    $"FormatDetectors: {type.FullName} lives in '{type.Assembly.GetName().Name}', not in the feature's assembly '{assembly.GetName().Name}'."));
+            }
+
+            if (!type.GetInterfaces().Any(static contract => string.Equals(contract.FullName, FormatDetectorTypeName, StringComparison.Ordinal)))
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, $"FormatDetectors: {type.FullName} does not implement IFormatDetector."));
+            }
+
+            if (type.GetConstructor(Type.EmptyTypes) is null)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, $"FormatDetectors: {type.FullName} needs a public parameterless constructor."));
             }
         }
     }

@@ -50,14 +50,31 @@ public interface IAppCatalogGateway
     /// never written here. Needs <c>file-associations.read</c> and <c>filesystem.user-home.write</c>.
     /// </summary>
     /// <param name="target">Extension with its dot (<c>.md</c>) or media type (<c>x-scheme-handler/https</c>).</param>
-    /// <param name="action"><c>open</c> or <c>edit</c>.</param>
-    /// <param name="appId">New default, which must declare the target and action; <see langword="null"/> removes the user's choice.</param>
+    /// <param name="action"><c>open</c>, <c>edit</c> or <c>execute</c> (a program run by its path in a shell, ADR 0289 §5).</param>
+    /// <param name="appId">
+    /// New default, which must declare the target and action; <see langword="null"/> removes the user's
+    /// choice. A window app, or also a command for <c>execute</c>.
+    /// </param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <exception cref="AppGatewayAccessDeniedException">The app lacks one of the two capabilities.</exception>
     /// <exception cref="NotSupportedException">The gateway predates ADR 0121.</exception>
     ValueTask<KazoDefaultHandlerStatus> SetUserDefaultHandlerAsync(
         string target, string action, string? appId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("This catalog gateway cannot change the default handlers.");
+
+    /// <summary>
+    /// Finds the MIME type of a file from its first bytes and its extension, as the shell does for a
+    /// program (ADR 0289 §5): the format detectors of the features, then the type an installed app
+    /// declares for the extension.
+    /// </summary>
+    /// <param name="header">The first bytes of the file; only the first 64 count.</param>
+    /// <param name="extension">The extension with its dot, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">Cancels the detection.</param>
+    /// <returns>The type, or <see langword="null"/> when it is unknown or the extension contradicts the header.</returns>
+    /// <exception cref="NotSupportedException">The gateway predates ADR 0289.</exception>
+    ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This catalog gateway cannot find the type of a file.");
 }
 
 /// <summary>Installation state of an app for the session user (ADR 0048, section 4).</summary>
