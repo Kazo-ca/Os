@@ -328,7 +328,7 @@ public sealed partial class ShellInterpreterTests
         public List<IReadOnlyList<string>> Asked { get; } = [];
 
         public ValueTask<ProgramChoice> ChooseAsync(
-            IAppExecutionContext app, string path, IReadOnlyList<string> appIds, CancellationToken cancellationToken)
+            IAppExecutionContext app, ProgramLaunch program, IReadOnlyList<string> appIds, CancellationToken cancellationToken)
         {
             Asked.Add([.. appIds]);
             return ValueTask.FromResult(choice);

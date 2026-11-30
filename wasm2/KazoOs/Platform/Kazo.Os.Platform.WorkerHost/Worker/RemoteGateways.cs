@@ -232,6 +232,22 @@ internal sealed class RemoteLoggingGateway(RemoteProcessChannel channel) : IAppL
 }
 
 /// <summary>
+/// The program a process of a worker was launched to run (ADR 0289 §4): the OS decides whether it is
+/// still time to refuse it, since it sees the output of the process.
+/// </summary>
+internal sealed class RemoteProgramGateway(RemoteProcessChannel channel, Kazo.Os.AppSdk.Programs.ProgramLaunch? launch)
+    : Kazo.Os.AppSdk.Programs.IAppProgramGateway
+{
+    public Kazo.Os.AppSdk.Programs.ProgramLaunch? Launch => launch;
+
+    public async ValueTask RefuseAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        await channel.CallAsync(RemoteOps.ProgramRefuse, writer => writer.WriteString("r", reason), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>
 /// <see cref="Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway"/> in a worker (ADR 0254). A write is
 /// posted without waiting, like a log line, so the capability and the event are checked here first:
 /// a refused write fails in the app, not only in the OS's log. The OS checks both again and stamps
@@ -674,6 +690,17 @@ internal sealed class RemoteCatalogGateway(RemoteProcessChannel channel) : IAppC
 
     public async ValueTask<IReadOnlyList<KazoFileAssociation>> GetDefaultHandlersAsync(CancellationToken cancellationToken = default) =>
         WireCodec.ReadAssociations(await channel.CallAsync(RemoteOps.CatalogDefaults, null, cancellationToken).ConfigureAwait(false));
+
+    public async ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default) =>
+        (await channel.CallAsync(RemoteOps.CatalogFileType, writer =>
+        {
+            writer.WriteBase64String("h", header.Span);
+            if (extension is not null)
+            {
+                writer.WriteString("e", extension);
+            }
+        }, cancellationToken).ConfigureAwait(false)).GetOptionalString("mt");
 
     public async ValueTask<KazoDefaultHandlerStatus> SetUserDefaultHandlerAsync(
         string target, string action, string? appId, CancellationToken cancellationToken = default) =>

@@ -203,7 +203,7 @@ public sealed partial class ShellInterpreter
 
         ShellSession session = exec.Session;
         ProgramChoice choice = session.HostApp is { } app && services.Chooser is { } chooser
-            ? await chooser.ChooseAsync(app, program.Path, candidates, exec.Token).ConfigureAwait(false)
+            ? await chooser.ChooseAsync(app, program, candidates, exec.Token).ConfigureAwait(false)
             : new ProgramChoice(ProgramChoiceStatus.Unavailable);
         exec.Token.ThrowIfCancellationRequested();
         string? target = program.MediaType ?? extension;

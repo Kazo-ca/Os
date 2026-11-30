@@ -1023,6 +1023,9 @@
   <data name="FileAssociations.Action.Open" xml:space="preserve">
     <value>Ouvrir</value>
   </data>
+  <data name="FileAssociations.Action.Execute" xml:space="preserve">
+    <value>Exécuter au terminal</value>
+  </data>
   <data name="FileAssociations.Action.Edit" xml:space="preserve">
     <value>Modifier</value>
   </data>

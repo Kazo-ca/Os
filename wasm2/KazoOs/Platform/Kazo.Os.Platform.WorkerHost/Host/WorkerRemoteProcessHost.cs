@@ -216,6 +216,12 @@ public sealed class WorkerRemoteProcessHost : IRemoteProcessHost
         {
             WireCodec.WriteIntentDelivery(writer, "it", intent);
         }
+
+        if (context.Program.Launch is { } program)
+        {
+            WireCodec.WriteProgramLaunch(writer, "pg", program);
+        }
+
         writer.WriteEndObject();
 
         writer.WriteStartObject("env");

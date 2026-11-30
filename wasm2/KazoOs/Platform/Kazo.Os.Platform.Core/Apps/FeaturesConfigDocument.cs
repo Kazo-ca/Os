@@ -1,6 +1,10 @@
 using System.Globalization;
 using Kazo.Os.App.Abstractions;
+using Kazo.Os.Platform.Core.Execution;
+using Kazo.Os.Platform.Core.Settings;
+using Kazo.Os.Simulation.Abstractions.FileSystem;
 using Kazo.Os.Simulation.Abstractions.Settings;
+using Kazo.Os.Simulation.Abstractions.Time;
 
 namespace Kazo.Os.Platform.Core.Apps;
 
@@ -42,6 +46,17 @@ public static class FeaturesConfigDocument
         + "# need it do not run. Only feature IDs count. No data is deleted.\n"
         + "# [installed] is written by the OS: when each feature was first installed (ADR 0289).\n"
         + "[disabled]\n";
+
+    /// <summary>Reads the file as the system; <see langword="null"/> when it is absent or unreadable.</summary>
+    /// <param name="fileSystem">The file system.</param>
+    /// <param name="clock">The simulation clock.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static async ValueTask<string?> ReadContentAsync(
+        IFileSystemService fileSystem, ISimulationClock clock, CancellationToken cancellationToken = default)
+    {
+        AppFileSystemGateway system = new(fileSystem, clock, OsSettingsService.CreateSystemOperation(), ["system"]);
+        return (await SettingsTextFile.ReadAsync(system, MachinePath, cancellationToken).ConfigureAwait(false)).Content;
+    }
 
     /// <summary>
     /// Reads the disabled feature IDs of the file against a catalog. Never fails: a bad line is skipped

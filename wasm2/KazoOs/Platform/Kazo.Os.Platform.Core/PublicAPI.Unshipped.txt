@@ -73,6 +73,8 @@ Kazo.Os.Platform.Core.Execution.AppCatalogGatewayServices.ProgramFormats.get -> 
 Kazo.Os.Platform.Core.Execution.AppCatalogGatewayServices.ProgramFormats.init -> void
 Kazo.Os.Platform.Core.Execution.AppExecutionContextFactory.UserEvents.get -> Kazo.Os.Platform.Core.Diagnostics.IUserEventLog?
 Kazo.Os.Platform.Core.Execution.AppExecutionContextFactory.UserEvents.init -> void
+Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.ShellPrograms.get -> System.Func<Kazo.Os.Platform.Core.Programs.ShellProgramServices?>?
+Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.ShellPrograms.init -> void
 Kazo.Os.Platform.Core.Intents.FileAssociationResolver.GetProgramHandlersAsync(string? mediaType, string? extension, Kazo.Os.Simulation.Abstractions.Sessions.AuthenticatedPrincipal? user, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Intents.FileHandlerCandidates!>
 Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Program.get -> Kazo.Os.AppSdk.Programs.ProgramLaunch?
 Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Program.init -> void
@@ -81,7 +83,7 @@ Kazo.Os.Platform.Core.Lifecycle.AppLifecycleOrchestrator.StartAutomaticServicesA
 Kazo.Os.Platform.Core.Policy.DangerousCapabilityGate.UserEvents.get -> Kazo.Os.Platform.Core.Diagnostics.IUserEventLog?
 Kazo.Os.Platform.Core.Policy.DangerousCapabilityGate.UserEvents.init -> void
 Kazo.Os.Platform.Core.Programs.IProgramChooser
-Kazo.Os.Platform.Core.Programs.IProgramChooser.ChooseAsync(Kazo.Os.AppSdk.IAppExecutionContext! app, string! path, System.Collections.Generic.IReadOnlyList<string!>! appIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Programs.ProgramChoice!>
+Kazo.Os.Platform.Core.Programs.IProgramChooser.ChooseAsync(Kazo.Os.AppSdk.IAppExecutionContext! app, Kazo.Os.AppSdk.Programs.ProgramLaunch! program, System.Collections.Generic.IReadOnlyList<string!>! appIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Programs.ProgramChoice!>
 Kazo.Os.Platform.Core.Programs.ProgramChoice
 Kazo.Os.Platform.Core.Programs.ProgramChoice.<Clone>$() -> Kazo.Os.Platform.Core.Programs.ProgramChoice!
 Kazo.Os.Platform.Core.Programs.ProgramChoice.AlwaysUse.get -> bool
@@ -193,6 +195,7 @@ static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkDisabled(string? co
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkEnabled(string? content, string! featureId) -> string!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkInstalled(string? content, string! featureId, System.DateTimeOffset installedAt) -> string!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.Read(string? content, Kazo.Os.Platform.Core.AppCatalog! catalog) -> Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult!
+static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.ReadContentAsync(Kazo.Os.Simulation.Abstractions.FileSystem.IFileSystemService! fileSystem, Kazo.Os.Simulation.Abstractions.Time.ISimulationClock! clock, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.ReadInstallDates(string? content) -> Kazo.Os.Platform.Core.Apps.FeatureInstallDates!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.Empty.get -> Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.operator !=(Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? left, Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? right) -> bool

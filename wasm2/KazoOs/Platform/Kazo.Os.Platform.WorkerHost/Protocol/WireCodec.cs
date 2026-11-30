@@ -1328,6 +1328,28 @@ internal static class WireCodec
         element.TryGetProperty("ca", out _) ? ReadStrings(element, "ca") : null,
         element.GetOptionalString("ec"));
 
+    /// <summary>Writes the program a process was launched to run (ADR 0289 §4) as the object <paramref name="name"/>.</summary>
+    public static void WriteProgramLaunch(Utf8JsonWriter writer, string name, Kazo.Os.AppSdk.Programs.ProgramLaunch program)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("p", program.Path);
+        if (program.MediaType is { } mediaType)
+        {
+            writer.WriteString("mt", mediaType);
+        }
+
+        writer.WriteNumber("d", (int)program.Detail);
+        WriteStrings(writer, "a", program.Arguments);
+        writer.WriteEndObject();
+    }
+
+    /// <summary>Reads what <see cref="WriteProgramLaunch"/> wrote.</summary>
+    public static Kazo.Os.AppSdk.Programs.ProgramLaunch ReadProgramLaunch(JsonElement element) => new(
+        element.GetString("p"),
+        element.GetOptionalString("mt"),
+        (Kazo.Os.AppSdk.Programs.ProgramDetail)element.GetInt32("d"),
+        ReadStrings(element, "a"));
+
     /// <summary>Writes one intent delivered to a process (ADR 0096, section 5) as the object <paramref name="name"/>.</summary>
     public static void WriteIntentDelivery(Utf8JsonWriter writer, string name, AppIntentDelivery delivery)
     {

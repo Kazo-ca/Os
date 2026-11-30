@@ -1,4 +1,5 @@
 using Kazo.Os.AppSdk;
+using Kazo.Os.AppSdk.Programs;
 using Kazo.Os.Platform.Core.Intents;
 using Microsoft.Extensions.Logging;
 
@@ -28,11 +29,11 @@ public interface IProgramChooser
 {
     /// <summary>Asks the user which app runs the program. Never asks in the terminal.</summary>
     /// <param name="app">The app that started the shell: the window is modal to its own.</param>
-    /// <param name="path">The program.</param>
+    /// <param name="program">The program; « Always use this app » is saved for its type when it is known.</param>
     /// <param name="appIds">The apps to choose from, commands included.</param>
     /// <param name="cancellationToken">Closes the window: Ctrl+C.</param>
     ValueTask<ProgramChoice> ChooseAsync(
-        IAppExecutionContext app, string path, IReadOnlyList<string> appIds, CancellationToken cancellationToken);
+        IAppExecutionContext app, ProgramLaunch program, IReadOnlyList<string> appIds, CancellationToken cancellationToken);
 }
 
 /// <summary>What the shell needs to run a program by its path (ADR 0251 §2).</summary>
