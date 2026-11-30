@@ -144,6 +144,22 @@ public sealed class AppDefinitionInspectorTests
     }
 
     [Fact]
+    public void An_app_may_ask_for_the_permission_of_a_feature_it_depends_on()
+    {
+        InspectionResult result = Inspect(typeof(FeatureClientApp));
+
+        Assert.True(result.IsSuccess, string.Join("; ", result.Diagnostics.Select(d => $"{d.Code} {d.Message}")));
+        AppManifest manifest = Assert.Single(result.Manifests).Manifest;
+        Assert.Equal(["sample.programs.launch"], manifest.Capabilities);
+        Assert.Equal([new AppDependencyManifest("org.example.feature", "1.0.0")], manifest.Dependencies);
+    }
+
+    [Fact]
+    public void KOSAPP0009_permission_of_a_feature_without_a_dependency() =>
+        AssertSingleCode(
+            Inspect(typeof(FeaturePermissionWithoutDependencyApp)), GeneratorCodes.InvalidManifest, typeof(FeaturePermissionWithoutDependencyApp));
+
+    [Fact]
     public void Assembly_scan_finds_classes_marked_with_the_attribute_only()
     {
         InspectionResult result = AppDefinitionInspector.Inspect(Fixtures);
