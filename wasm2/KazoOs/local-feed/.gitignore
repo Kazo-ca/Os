@@ -1,0 +1,3 @@
+# ADR 0290: the contracts package of Os-x86, built from a named commit, is committed until it is on
+# nuget.org (the root .gitignore drops *.nupkg).
+!*.nupkg
