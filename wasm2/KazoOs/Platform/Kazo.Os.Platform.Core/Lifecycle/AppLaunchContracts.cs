@@ -1,6 +1,7 @@
 using Kazo.Os.App.Abstractions;
 using Kazo.Os.App.Abstractions.Policy;
 using Kazo.Os.AppSdk;
+using Kazo.Os.AppSdk.Programs;
 using Kazo.Os.Platform.Core.Policy;
 using Kazo.Os.Simulation.Abstractions.FileSystem;
 using Kazo.Os.Simulation.Abstractions.Processes;
@@ -96,6 +97,13 @@ public sealed record AppLaunchRequest(
     /// <see langword="null"/> inherits the parent's (<see cref="ProcessStartRequest.Nice"/>).
     /// </summary>
     public int? Nice { get; init; }
+
+    /// <summary>
+    /// Gets the program the app is launched to run (ADR 0251 §1), because its path was typed in a
+    /// shell: the new process reads it through <see cref="KazoProgram"/> and may refuse it. It always
+    /// starts a new instance, which never counts as the app's single instance (ADR 0289 §3).
+    /// </summary>
+    public ProgramLaunch? Program { get; init; }
 }
 
 /// <summary>Identifies the stable outcome of one launch attempt.</summary>
@@ -126,7 +134,14 @@ public enum AppLaunchStatus
     /// The entry point requires a role of its feature the user does not hold (ADR 0247 §2); the shell
     /// answers « rôle requis » with exit code 126.
     /// </summary>
-    RoleRequired
+    RoleRequired,
+
+    /// <summary>
+    /// The command refused the program it was launched for (ADR 0289 §4); its reason is the error
+    /// message. A window app is <see cref="Launched"/> first: <see cref="AppLifecycleOrchestrator.GetProgramRefusal"/>
+    /// tells whether it then refused.
+    /// </summary>
+    Refused
 }
 
 /// <summary>Contains the result of one launch attempt, including any fault, per `P1-APP-004`.</summary>

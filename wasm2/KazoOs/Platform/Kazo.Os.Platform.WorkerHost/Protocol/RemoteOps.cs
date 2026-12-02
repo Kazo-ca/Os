@@ -74,6 +74,10 @@ internal static class RemoteOps
     public const string CatalogHandlers = "cat.handlers";
     public const string CatalogDefaults = "cat.defaults";
     public const string CatalogSetDefault = "cat.setdef";
+    public const string CatalogFileType = "cat.filetype";
+
+    // The program a process was launched to run (ADR 0289 §4); its launch is in the start message.
+    public const string ProgramRefuse = "prg.refuse";
     public const string ServiceStart = "svc.start";
     public const string ServiceStop = "svc.stop";
     public const string ServiceGetMode = "svc.getmode";

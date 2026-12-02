@@ -294,7 +294,8 @@ public sealed class WorkerProcessHost
             environment.GetString("host"),
             identity.GetOptional("it") is { } intent ? WireCodec.ReadIntentDelivery(intent) : null)
         {
-            TimeZoneId = identity.GetOptionalString("tz")
+            TimeZoneId = identity.GetOptionalString("tz"),
+            Program = identity.GetOptional("pg") is { } program ? WireCodec.ReadProgramLaunch(program) : null
         };
 
         WorkerProcess process = new(this, pid, snapshot, root.GetFlag("in"), _clock);

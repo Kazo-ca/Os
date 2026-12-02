@@ -926,6 +926,24 @@ public static class EcosystemServiceCollectionExtensions
             (featureId, message) => provider.GetService<LogFileWriter>()?.Write(
                 LogFileTarget.ForApp(featureId), Kazo.Os.Simulation.Abstractions.Diagnostics.DiagnosticSeverity.Error, "drives", message),
             provider.GetService<ILogger<FeatureDriveProviderLoader>>()));
+        // ADR 0251 §2: programs run by their path. The format detectors of the features are asked in
+        // the installation order of their features, those that came with the host first (ADR 0289 §2).
+        services.TryAddScoped(provider => new Kazo.Os.Platform.Core.Programs.ProgramFormatService(
+            provider.GetRequiredService<AppCatalog>(),
+            provider.GetRequiredService<IAppEnablementRegistry>(),
+            (assemblyFileName, cancellationToken) => LoadFeatureAssemblyAsync(provider, assemblyFileName, cancellationToken),
+            cancellationToken => FeaturesConfigDocument.ReadContentAsync(
+                provider.GetRequiredService<IFileSystemService>(), provider.GetRequiredService<ISimulationClock>(), cancellationToken),
+            featureId => provider.GetService<InstalledPackageCatalog>()?.Contains(featureId) != true,
+            provider.GetService<ILogger<Kazo.Os.Platform.Core.Programs.ProgramFormatService>>()));
+        services.TryAddScoped<Kazo.Os.Platform.Core.Programs.IProgramChooser>(provider =>
+            new OpenWithProgramChooser(provider.GetRequiredService<DialogCoordinator>()));
+        services.TryAddScoped(provider => new Kazo.Os.Platform.Core.Programs.ShellProgramServices(
+            provider.GetRequiredService<Kazo.Os.Platform.Core.Programs.ProgramFormatService>(),
+            provider.GetRequiredService<FileAssociationResolver>(),
+            provider.GetService<Kazo.Os.Platform.Core.Programs.IProgramChooser>(),
+            provider.GetService<ILoggerFactory>()?.CreateLogger<ShellInterpreter>()
+                ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
         // ADR 0284 §2: the servers users typed, allowed to their provider while the drive is open.
         services.TryAddScoped<Kazo.Os.Platform.Core.Network.DriveServerHosts>();
         services.TryAddScoped(provider => new FeatureDriveSources(
@@ -986,6 +1004,7 @@ public static class EcosystemServiceCollectionExtensions
                 () => provider.GetRequiredService<IAdministratorAuthenticationAgent>(),
                 () => provider.GetRequiredService<AppAssetStore>())
             {
+                ProgramFormats = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ProgramFormatService>(),
                 Packages = () => provider.GetService<AppPackageInstaller>(),
                 // ADR 0189 §4: step 2 of a system install, drawn by the shell like the authentication prompt.
                 InstallApproval = () => provider.GetService<IAppInstallApprovalPrompt>(),
@@ -1211,7 +1230,10 @@ public static class EcosystemServiceCollectionExtensions
             provider.GetRequiredService<AppLifecycleOrchestrator>(),
             provider.GetRequiredService<AppCatalog>(),
             provider.GetRequiredService<IAppEnablementRegistry>(),
-            provider.GetRequiredService<IKernelMemoryLedger>()));
+            provider.GetRequiredService<IKernelMemoryLedger>())
+        {
+            Programs = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ShellProgramServices>(),
+        });
         // Shells hosted by terminal emulators through KazoShell (ADR 0056 section 7, shell.host).
         services.AddScoped<ShellHostService>(provider => new ShellHostService(
             provider.GetRequiredService<ShellInterpreter>(),
@@ -1227,6 +1249,7 @@ public static class EcosystemServiceCollectionExtensions
         {
             // ADR 0257 §2: a file no installed app opens gets the Store apps that declare its type.
             CatalogSuggestions = () => provider.GetService<CatalogAppSuggestions>(),
+            ShellPrograms = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ShellProgramServices>(),
         });
 
         services.AddSingleton<IFileSystemSelectedResourceHandleRegistry>(provider =>

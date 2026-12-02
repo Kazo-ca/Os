@@ -145,7 +145,7 @@ public sealed class AppIntentDispatcher
         _associations = associations ?? throw new ArgumentNullException(nameof(associations));
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
-        _shell = new ShellInterpreter(orchestrator, catalog, enablement);
+        _shell = new ShellInterpreter(orchestrator, catalog, enablement) { Programs = () => ShellPrograms?.Invoke() };
     }
 
     /// <summary>
@@ -153,6 +153,12 @@ public sealed class AppIntentDispatcher
     /// <see langword="null"/> (or a provider returning it) proposes nothing.
     /// </summary>
     public Func<CatalogAppSuggestions?>? CatalogSuggestions { get; init; }
+
+    /// <summary>
+    /// Gets what runs a program by its path in the commands an app sends (ADR 0251 §2);
+    /// <see langword="null"/> reads every file as a script, as before.
+    /// </summary>
+    public Func<Programs.ShellProgramServices?>? ShellPrograms { get; init; }
 
     /// <summary>Dispatches one intent request on behalf of an authenticated principal.</summary>
     /// <param name="request">Caller app, acting user, and typed intent.</param>

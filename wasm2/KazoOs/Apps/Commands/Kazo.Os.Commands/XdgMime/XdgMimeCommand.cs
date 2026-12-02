@@ -77,8 +77,9 @@ public sealed class XdgMimeCommand : TerminalAppBase
     }
 
     /// <summary>
-    /// Prints the type a file is matched by: <c>inode/directory</c> for a folder, else the media type
-    /// an installed app declares for its extension, else the extension itself, else
+    /// Prints the type a file is matched by: <c>inode/directory</c> for a folder, else the type the
+    /// shell would run it with (ADR 0289 §5: a feature's format detector, then the media type an
+    /// installed app declares for its extension), else the extension itself, else
     /// <c>application/octet-stream</c>. Kazo OS has no shared-mime-info database (ADR 0121, section 5).
     /// </summary>
     private static async Task<int> QueryFileTypeAsync(TerminalExecutionContext context, string file, CancellationToken cancellationToken)
@@ -106,22 +107,56 @@ public sealed class XdgMimeCommand : TerminalAppBase
         }
 
         string extension = Path.GetExtension(path).ToLowerInvariant();
+        string? mediaType;
+        try
+        {
+            mediaType = await KazoApps.GetFileTypeAsync(path, cancellationToken);
+        }
+        catch (Exception exception) when (exception is NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            // A file this user cannot read, or an older host: only the extension counts, as before.
+            mediaType = await GetDeclaredTypeAsync(extension, cancellationToken);
+        }
+
+        context.StandardOutput.WriteLine(mediaType ?? (extension.Length == 0 ? UnknownMediaType : extension));
+        return 0;
+    }
+
+    /// <summary>The media type an installed app declares for <paramref name="extension"/>, or <see langword="null"/>.</summary>
+    private static async Task<string?> GetDeclaredTypeAsync(string extension, CancellationToken cancellationToken)
+    {
         if (extension.Length == 0)
         {
-            context.StandardOutput.WriteLine(UnknownMediaType);
-            return 0;
+            return null;
         }
 
         IReadOnlyList<KazoAppInfo> apps = await KazoApps.GetInstalledAsync(cancellationToken);
-        string? mediaType = apps
+        return apps
             .SelectMany(static app => app.FileHandlers)
             .Where(handler => handler.MediaType is not null
                 && handler.Extensions.Any(e => string.Equals(e, extension, StringComparison.OrdinalIgnoreCase)))
             .Select(static handler => handler.MediaType!.ToLowerInvariant())
             .OrderBy(static type => type, StringComparer.Ordinal)
             .FirstOrDefault();
-        context.StandardOutput.WriteLine(mediaType ?? extension);
-        return 0;
+    }
+
+    /// <summary>
+    /// The actions <c>xdg-mime default</c> sets (ADR 0289 §5): <c>open</c> and <c>execute</c>, when the
+    /// app declares them for the type. Neither declared: <c>open</c>, so the OS says why it refuses.
+    /// </summary>
+    private static async Task<IReadOnlyList<string>> GetDefaultActionsAsync(string appId, string type, CancellationToken cancellationToken)
+    {
+        string target = type.Trim();
+        IReadOnlyList<KazoAppInfo> apps = await KazoApps.GetInstalledAsync(cancellationToken);
+        HashSet<string> declared = new(
+            apps.Where(app => string.Equals(app.Id, appId, StringComparison.Ordinal))
+                .SelectMany(static app => app.FileHandlers)
+                .Where(handler => string.Equals(handler.MediaType, target, StringComparison.OrdinalIgnoreCase)
+                    || handler.Extensions.Any(e => string.Equals(e, target, StringComparison.OrdinalIgnoreCase)))
+                .SelectMany(static handler => handler.Actions),
+            StringComparer.OrdinalIgnoreCase);
+        string[] actions = [.. new[] { "open", "execute" }.Where(declared.Contains)];
+        return actions.Length == 0 ? ["open"] : actions;
     }
 
     /// <summary>Makes <paramref name="app"/> the user's default for each type; stops at the first type that fails.</summary>
@@ -132,7 +167,16 @@ public sealed class XdgMimeCommand : TerminalAppBase
         string appId = app.EndsWith(".desktop", StringComparison.OrdinalIgnoreCase) ? app[..^".desktop".Length] : app;
         foreach (string type in types)
         {
-            KazoDefaultHandlerStatus status = await KazoApps.SetDefaultHandlerAsync(type, appId, "open", cancellationToken);
+            KazoDefaultHandlerStatus status = KazoDefaultHandlerStatus.Changed;
+            foreach (string action in await GetDefaultActionsAsync(appId, type, cancellationToken))
+            {
+                status = await KazoApps.SetDefaultHandlerAsync(type, appId, action, cancellationToken);
+                if (status != KazoDefaultHandlerStatus.Changed)
+                {
+                    break;
+                }
+            }
+
             int exitCode = status switch
             {
                 KazoDefaultHandlerStatus.Changed => 0,

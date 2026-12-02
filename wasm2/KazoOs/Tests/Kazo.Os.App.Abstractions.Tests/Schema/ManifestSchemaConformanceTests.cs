@@ -30,7 +30,9 @@ public sealed class ManifestSchemaConformanceTests
         "feature-provides-drive-form.valid.json",
         "feature-declares-permissions.valid.json",
         "feature-declares-roles.valid.json",
-        "feature-settings-page.valid.json"
+        "feature-settings-page.valid.json",
+        "feature-format-detectors.valid.json",
+        "terminal-runs-programs.valid.json"
     };
 
     public static TheoryData<string> InvalidFixtureNames => new()
@@ -55,7 +57,9 @@ public sealed class ManifestSchemaConformanceTests
         "invalid-drive-provider-bare-wildcard.json",
         "invalid-drive-provider-http-endpoint.json",
         "invalid-drive-provider-secret-server-address.json",
-        "invalid-permissions-on-service.json"
+        "invalid-permissions-on-service.json",
+        "invalid-format-detector-on-service.json",
+        "invalid-terminal-opens-files.json"
     };
 
     [Theory]

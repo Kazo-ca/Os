@@ -89,6 +89,16 @@ public sealed class ShellSession
     /// <summary>Gets the hosting app's context, or <see langword="null"/> for a detached shell.</summary>
     public IAppExecutionContext? Host { get; }
 
+    /// <summary>
+    /// Gets the app that started this shell through <c>KazoShell</c> (ADR 0289 §3): its
+    /// <see cref="ProgramHost"/> runs in its context, and "Open with" is modal to its window.
+    /// <see langword="null"/> for any other shell, scripts included.
+    /// </summary>
+    internal IAppExecutionContext? HostApp { get; init; }
+
+    /// <summary>Gets what <see cref="HostApp"/> runs programs with, before the OS looks for another app.</summary>
+    internal Kazo.Os.AppSdk.Shell.IKazoShellProgramHost? ProgramHost { get; init; }
+
     /// <summary>Gets the user the shell runs as.</summary>
     public AuthenticatedPrincipal Principal { get; }
 
@@ -374,6 +384,8 @@ public sealed class ShellSession
             LastBackgroundProcessId = LastBackgroundProcessId,
             IsSubshell = true,
             IsScript = IsScript,
+            HostApp = HostApp,
+            ProgramHost = ProgramHost,
             CallDepth = CallDepth
         };
         foreach ((string name, string value) in _shellVariables)

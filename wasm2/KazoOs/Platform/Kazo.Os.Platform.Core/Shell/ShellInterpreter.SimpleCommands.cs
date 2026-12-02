@@ -185,7 +185,12 @@ public sealed partial class ShellInterpreter
     }
 
     /// <summary>Starts a catalog command as a child of the shell's process, with its streams.</summary>
-    private async Task<int> LaunchCommandAsync(Exec exec, ShellCommandResolution resolution, IReadOnlyList<(string Name, string Value)> assignments)
+    private async Task<int> LaunchCommandAsync(
+        Exec exec, ShellCommandResolution resolution, IReadOnlyList<(string Name, string Value)> assignments) =>
+        (await RunCommandAsync(exec, resolution, assignments).ConfigureAwait(false)).ExitCode;
+
+    private async Task<StageOutcome> RunCommandAsync(
+        Exec exec, ShellCommandResolution resolution, IReadOnlyList<(string Name, string Value)> assignments)
     {
         ShellSession session = exec.Session;
         ShellExecutionOptions options = exec.Options;
@@ -227,7 +232,7 @@ public sealed partial class ShellInterpreter
         }
 
         exec.Line.LastFailure = outcome.Failure;
-        return outcome.ExitCode;
+        return outcome;
     }
 
     /// <summary>
@@ -257,7 +262,16 @@ public sealed partial class ShellInterpreter
     /// Ctrl+C closes it. An already running single-instance app is only focused.
     /// </summary>
     private async Task<int> LaunchApplicationAsync(
-        Exec exec, AppManifest application, string name, IReadOnlyList<string> arguments, IReadOnlyList<(string Name, string Value)> assignments)
+        Exec exec, AppManifest application, string name, IReadOnlyList<string> arguments, IReadOnlyList<(string Name, string Value)> assignments) =>
+        (await RunApplicationAsync(exec, application, name, arguments, assignments, program: null).ConfigureAwait(false)).ExitCode;
+
+    private async Task<(int ExitCode, string? Refusal)> RunApplicationAsync(
+        Exec exec,
+        AppManifest application,
+        string name,
+        IReadOnlyList<string> arguments,
+        IReadOnlyList<(string Name, string Value)> assignments,
+        Kazo.Os.AppSdk.Programs.ProgramLaunch? program)
     {
         ShellSession session = exec.Session;
         AppLaunchResult launch = await _orchestrator.LaunchAsync(
@@ -273,7 +287,10 @@ public sealed partial class ShellInterpreter
                 StandardOutput: exec.Out,
                 StandardError: exec.Err,
                 CommandName: name,
-                ProcessStarted: exec.ProcessStarted),
+                ProcessStarted: exec.ProcessStarted)
+            {
+                Program = program,
+            },
             fullScreen: null,
             exec.Token).ConfigureAwait(false);
 
@@ -281,36 +298,37 @@ public sealed partial class ShellInterpreter
         {
             case AppLaunchStatus.FocusedExisting:
                 exec.Line.LastFailure = ShellFailure.None;
-                return 0;
+                return (0, null);
             case AppLaunchStatus.Launched when launch.Process is { } process:
                 exec.Line.LastFailure = ShellFailure.None;
                 try
                 {
-                    return await _orchestrator.WaitForExitAsync(process.Pid, exec.Token).ConfigureAwait(false);
+                    int exitCode = await _orchestrator.WaitForExitAsync(process.Pid, exec.Token).ConfigureAwait(false);
+                    return (exitCode, AppLifecycleOrchestrator.GetProgramRefusal(launch));
                 }
                 catch (OperationCanceledException) when (exec.Token.IsCancellationRequested)
                 {
                     // Ctrl+C: SIGINT ends the GUI program, as it would under a Linux terminal.
                     await _orchestrator.InterruptAsync(process.Pid).ConfigureAwait(false);
-                    return InterruptedExitCode;
+                    return (InterruptedExitCode, null);
                 }
             case AppLaunchStatus.NotFound or AppLaunchStatus.Disabled:
                 await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.CommandNotFound", name]).ConfigureAwait(false);
                 exec.Line.LastFailure = launch.Status == AppLaunchStatus.NotFound ? ShellFailure.CommandNotFound : ShellFailure.Disabled;
-                return CommandNotFoundExitCode;
+                return (CommandNotFoundExitCode, null);
             case AppLaunchStatus.ElevationDenied:
                 await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.ElevationDenied", name]).ConfigureAwait(false);
                 exec.Line.LastFailure = ShellFailure.ElevationDenied;
-                return 1;
+                return (1, null);
             case AppLaunchStatus.RoleRequired:
                 // ADR 0247 §2: found but not executable for this user, like bash's 126.
                 await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.RoleRequired", name]).ConfigureAwait(false);
                 exec.Line.LastFailure = ShellFailure.RoleRequired;
-                return NotExecutableExitCode;
+                return (NotExecutableExitCode, null);
             default:
                 await exec.Err.WriteLineAsync(ErrorPrefix(exec) + exec.Text["Shell.Error", name, launch.ErrorMessage ?? launch.ErrorCode ?? string.Empty]).ConfigureAwait(false);
                 exec.Line.LastFailure = ShellFailure.Fault;
-                return 1;
+                return (1, null);
         }
     }
 
@@ -492,6 +510,7 @@ public sealed partial class ShellInterpreter
                 ProcessStarted: processStarted)
             {
                 Nice = nice,
+                Program = resolution.Program,
             },
             // Only a command writing to the terminal itself may take the screen over (nano, top,
             // htop, watch): `top -n1 | head` or `htop > f` fall back to their text output.
@@ -518,6 +537,9 @@ public sealed partial class ShellInterpreter
                 }
 
                 return StageOutcome.Completed(launch.ExitCode ?? 0, denials, elevation is not null);
+            case AppLaunchStatus.Refused:
+                // ADR 0289 §4: the route tries the next app, and shows the reason when none is left.
+                return StageOutcome.Failed(NotExecutableExitCode, ShellFailure.Fault) with { Refusal = launch.ErrorMessage ?? string.Empty };
             case AppLaunchStatus.NotFound:
                 await error.WriteLineAsync($"{caller}: " + texts["Shell.CommandNotFound", name]).ConfigureAwait(false);
                 return StageOutcome.Failed(CommandNotFoundExitCode, ShellFailure.CommandNotFound);
@@ -604,6 +626,9 @@ public sealed partial class ShellInterpreter
     /// <summary>What one launched command did.</summary>
     private sealed record StageOutcome(int ExitCode, ShellFailure Failure, IReadOnlyList<FileSystemError> Denials, bool Elevated)
     {
+        /// <summary>Gets why the command refused its program (ADR 0289 §4), or <see langword="null"/>.</summary>
+        public string? Refusal { get; init; }
+
         public static StageOutcome Completed(int exitCode, IReadOnlyList<FileSystemError> denials, bool elevated) =>
             new(exitCode, ShellFailure.None, denials, elevated);
 

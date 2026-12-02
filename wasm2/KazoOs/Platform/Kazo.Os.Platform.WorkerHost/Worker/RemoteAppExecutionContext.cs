@@ -71,6 +71,7 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
         Drives = new RemoteDriveGateway(channel);
         CloudAccounts = new RemoteCloudAccountsGateway(channel);
         UserEvents = new RemoteUserEventsGateway(channel, Capabilities);
+        Program = new RemoteProgramGateway(channel, snapshot.Program);
         CrossOriginIsolation = new RemoteCrossOriginIsolationGateway(channel);
         Clipboard = new RemoteClipboardGateway(channel);
         WebDatabase = new RemoteWebDatabaseGateway(channel, snapshot.Manifest.Id);
@@ -208,6 +209,8 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
     /// <inheritdoc />
     public Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway UserEvents { get; }
 
+    public Kazo.Os.AppSdk.Programs.IAppProgramGateway Program { get; }
+
     public IAppCrossOriginIsolationGateway CrossOriginIsolation { get; }
 
     public IAppClipboardGateway Clipboard { get; }
@@ -277,4 +280,7 @@ internal sealed record RemoteProcessSnapshot(
 {
     /// <summary>Gets the session's time zone when the process started (ADR 0193), or <see langword="null"/>.</summary>
     public string? TimeZoneId { get; init; }
+
+    /// <summary>Gets the program the process was launched to run (ADR 0289 §4), or <see langword="null"/>.</summary>
+    public Kazo.Os.AppSdk.Programs.ProgramLaunch? Program { get; init; }
 }

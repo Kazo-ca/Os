@@ -73,8 +73,11 @@ public static class KazoApps
     /// it comes before the machine's default for this user only.
     /// </summary>
     /// <param name="target">Extension with its dot (<c>.md</c>) or media type (<c>text/markdown</c>, <c>x-scheme-handler/https</c>).</param>
-    /// <param name="appId">App that must declare the target and action in its manifest.</param>
-    /// <param name="action"><c>open</c> (default) or <c>edit</c>.</param>
+    /// <param name="appId">
+    /// App that must declare the target and action in its manifest: a window app, or also a command
+    /// for <c>execute</c>.
+    /// </param>
+    /// <param name="action"><c>open</c> (default), <c>edit</c>, or <c>execute</c> for the programs run by their path in a shell (ADR 0289 §5).</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns><see cref="KazoDefaultHandlerStatus.Changed"/>, or why nothing changed.</returns>
     /// <exception cref="KazoUnauthorizedAccessException">This app lacks <c>file-associations.read</c> or <c>filesystem.user-home.write</c>.</exception>
@@ -92,7 +95,7 @@ public static class KazoApps
     /// default, or the chooser, applies again.
     /// </summary>
     /// <param name="target">Extension with its dot or media type, as given to <see cref="SetDefaultHandlerAsync"/>.</param>
-    /// <param name="action"><c>open</c> (default) or <c>edit</c>.</param>
+    /// <param name="action"><c>open</c> (default), <c>edit</c> or <c>execute</c>.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <exception cref="KazoUnauthorizedAccessException">This app lacks <c>file-associations.read</c> or <c>filesystem.user-home.write</c>.</exception>
     /// <exception cref="KazoExecutionContextMissingException">No app context is active.</exception>
@@ -102,6 +105,37 @@ public static class KazoApps
         ArgumentException.ThrowIfNullOrWhiteSpace(target);
         return ChangeDefaultHandlerAsync(target, action, null, cancellationToken);
     }
+
+    /// <summary>
+    /// Finds the MIME type of a file, as the shell does for a program (ADR 0289 §5): the format
+    /// detectors of the installed features read its first bytes, then comes the type an installed app
+    /// declares for its extension. Reads the file with the app's own rights.
+    /// </summary>
+    /// <param name="path">The file, absolute or relative to the working directory.</param>
+    /// <param name="cancellationToken">Cancels the read and the detection.</param>
+    /// <returns>The type, or <see langword="null"/> when it is unknown or the extension contradicts the content.</returns>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="NotSupportedException">The host predates ADR 0289.</exception>
+    /// <exception cref="KazoUnauthorizedAccessException">This app may not read the file.</exception>
+    /// <exception cref="KazoExecutionContextMissingException">No app context is active.</exception>
+    public static async Task<string?> GetFileTypeAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        byte[] header = new byte[ProgramHeaderLength];
+        int length;
+        await using (Stream stream = await IO.KazoFile.OpenReadAsync(path, cancellationToken).ConfigureAwait(false))
+        {
+            length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+        }
+
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        return await Gateway
+            .GetFileTypeAsync(header.AsMemory(0, length), extension.Length == 0 ? null : extension, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>What a format detector receives at most (ADR 0251 §1).</summary>
+    private const int ProgramHeaderLength = 64;
 
     /// <summary>Starts an installed app with arguments, like running it from the launcher.</summary>
     /// <param name="appId">Exact app ID.</param>

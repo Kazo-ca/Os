@@ -65,6 +65,13 @@ public abstract class FeatureDefinition : AppDefinition
     public virtual IReadOnlyList<KazoDriveProviderDeclaration> DriveProviders => [];
 
     /// <summary>
+    /// Gets the format detectors of the feature (ADR 0251 §1): the classes that recognize a program
+    /// from its first bytes and its extension when its path is typed in a shell. Detectors are asked
+    /// in the installation order of their features, and the first answer decides. Empty by default.
+    /// </summary>
+    public virtual IReadOnlyList<FormatDetector> FormatDetectors => [];
+
+    /// <summary>
     /// Gets the prefix of the permissions the feature declares (ADR 0246 §2): one lowercase segment,
     /// <c>x86</c>, that no built-in capability uses and no other installed feature took. Required
     /// when <see cref="ProvidedCapabilities"/> is not empty.
@@ -193,6 +200,12 @@ public sealed record FeatureEntryPoint(string Suffix, string Name, AppKind Kind,
     /// package, and an installed app runs on the page (ADR 0182 §6).
     /// </summary>
     public AppExecutionHost? Execution { get; init; }
+
+    /// <summary>
+    /// Gets the files the child handles (ADR 0289 §1): any action for a window, only
+    /// <see cref="FileHandlerActions.Execute"/> for a command. Empty by default.
+    /// </summary>
+    public IReadOnlyList<FileHandler> FileHandlers { get; init; } = [];
 
     /// <summary>Gets the child's resource weights, or <see langword="null"/> for the feature's.</summary>
     public AppResourceProfileManifest? Resources { get; init; }

@@ -219,7 +219,7 @@
         "properties": {
           "mediaType": { "type": "string", "minLength": 1 },
           "extensions": { "type": "array", "items": { "type": "string", "pattern": "^\\.[a-z0-9]+$" } },
-          "actions": { "type": "array", "items": { "enum": ["open", "edit"] } },
+          "actions": { "type": "array", "items": { "enum": ["open", "edit", "execute"] } },
           "priority": { "type": "integer", "minimum": 0 }
         }
       }
@@ -258,6 +258,24 @@
           "contract": { "type": "string", "pattern": "^[^,\\s]+, *[^,\\s=/\\\\]+$" },
           "implementation": { "type": "string", "pattern": "^[^,\\s]+, *[^,\\s=/\\\\]+$" },
           "entryPoint": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*){3,}$" }
+        }
+      }
+    },
+    "formatDetectors": {
+      "description": "Format detectors a feature provides (ADR 0251 §1): the class implementing IFormatDetector written 'Full.Type.Name, Assembly', and the MIME types it can answer. Only a feature declares them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["detector", "mediaTypes"],
+        "properties": {
+          "detector": { "type": "string", "pattern": "^[^,\\s]+, *[^,\\s=/\\\\]+$" },
+          "mediaTypes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*$" }
+          }
         }
       }
     },
@@ -476,9 +494,27 @@
     {
       "if": {
         "required": ["kind"],
-        "properties": { "kind": { "not": { "const": "window" } } }
+        "properties": { "kind": { "not": { "enum": ["window", "terminal"] } } }
       },
       "then": { "not": { "required": ["fileHandlers"] } }
+    },
+    {
+      "description": "The file handlers of a command only run programs (ADR 0251 §1).",
+      "if": {
+        "required": ["kind"],
+        "properties": { "kind": { "const": "terminal" } }
+      },
+      "then": {
+        "properties": { "fileHandlers": { "items": { "properties": { "actions": { "minItems": 1, "items": { "const": "execute" } } } } } }
+      }
+    },
+    {
+      "description": "Only a feature declares format detectors (ADR 0251 §1).",
+      "if": {
+        "required": ["kind"],
+        "properties": { "kind": { "not": { "const": "feature" } } }
+      },
+      "then": { "not": { "required": ["formatDetectors"] } }
     },
     {
       "if": {

@@ -63,6 +63,7 @@ public static partial class AppManifestValidator
         ValidateDirectNetworkHosts(manifest, errors);
         ValidateProvidedServices(manifest, errors);
         ValidateDriveProviders(manifest, errors);
+        ValidateFormatDetectors(manifest, errors);
         ValidateDeclaredTopicPermissions(manifest.Id, manifest.DeclaredTopicPermissions, errors);
         ValidateDependencies(manifest.Dependencies, errors);
         ValidateAssets(manifest.Assets, errors);
@@ -612,11 +613,7 @@ public static partial class AppManifestValidator
             AddError(errors, "manifest.terminal.forbidden", "terminal", "Only terminal apps can declare command metadata.");
         }
 
-        if (manifest.Kind != AppKind.Window && manifest.FileHandlers.Count > 0)
-        {
-            AddError(errors, "manifest.fileHandlers.forbidden", "fileHandlers", "Only window apps can declare file handlers.");
-        }
-
+        ValidateFileHandlerKind(manifest, errors);
         ValidateSettingsPage(manifest, errors);
 
         if (manifest.Kind != AppKind.Window && manifest.SupportsBack)
@@ -649,6 +646,7 @@ public static partial class AppManifestValidator
 
             ValidateUniqueValues(handler.Extensions, "fileHandlers.extensions", errors);
             ValidateUniqueValues(handler.Actions, "fileHandlers.actions", errors);
+            ValidateExecuteAction(handler, errors);
         }
     }
 

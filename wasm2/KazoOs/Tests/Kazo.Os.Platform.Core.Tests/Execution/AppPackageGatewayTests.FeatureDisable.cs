@@ -86,6 +86,50 @@ public sealed partial class AppPackageGatewayTests
         Assert.Equal("# kept\n[disabled]\norg.other=true\n", await harness.Settings.ReadAsync(FeaturesConfig));
     }
 
+    [Fact]
+    public async Task A_feature_keeps_the_date_of_its_first_installation_until_it_is_removed()
+    {
+        // ADR 0289 §2 (317 B).
+        Harness harness = await Harness.CreateAsync();
+        harness.PublishFeature(Trusted, "1.0.0");
+        FakeApproval approval = new(AppInstallApprovalOutcome.Approved);
+        AppManagementGateway gateway = await harness.CreateGatewayAsync(new CountingAgent(succeed: true), approval: approval);
+        await gateway.InstallPackageAsync(Trusted);
+        DateTimeOffset installed = Assert.Single(await ReadInstallDatesAsync(harness)).Value;
+        await harness.Settings.WriteAsRootAsync(FeaturesConfig, $"[installed]\n{AppPackageTests.FeatureId}=2020-01-02T03:04:05Z\n");
+
+        harness.PublishFeature(Trusted, "1.1.0");
+        await gateway.InstallPackageAsync(Trusted);
+        KeyValuePair<string, DateTimeOffset> updated = Assert.Single(await ReadInstallDatesAsync(harness));
+        harness.UseCatalogWithFeature();
+        gateway = await harness.CreateGatewayAsync(new CountingAgent(succeed: true), approval: approval);
+        await gateway.RemovePackageAsync(AppPackageTests.FeatureId);
+        IReadOnlyDictionary<string, DateTimeOffset> removed = await ReadInstallDatesAsync(harness);
+
+        Assert.True(installed > new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        Assert.Equal((AppPackageTests.FeatureId, new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero)), (updated.Key, updated.Value));
+        Assert.Empty(removed);
+    }
+
+    [Fact]
+    public async Task Updating_a_feature_installed_before_dates_existed_adds_none()
+    {
+        Harness harness = await Harness.CreateAsync();
+        harness.PublishFeature(Trusted, "1.0.0");
+        AppManagementGateway gateway = await harness.CreateGatewayAsync(
+            new CountingAgent(succeed: true), approval: new FakeApproval(AppInstallApprovalOutcome.Approved));
+        await gateway.InstallPackageAsync(Trusted);
+        await harness.Settings.WriteAsRootAsync(FeaturesConfig, "[disabled]\n");
+
+        harness.PublishFeature(Trusted, "1.1.0");
+        await gateway.InstallPackageAsync(Trusted);
+
+        Assert.Empty(await ReadInstallDatesAsync(harness));
+    }
+
+    private static async Task<IReadOnlyDictionary<string, DateTimeOffset>> ReadInstallDatesAsync(Harness harness) =>
+        Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.ReadInstallDates(await harness.Settings.ReadAsync(FeaturesConfig)).Dates;
+
     private sealed partial class Harness
     {
         /// <summary>The running catalog with the feature loaded, as after its install (ADR 0214 §1).</summary>

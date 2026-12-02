@@ -1,9 +1,34 @@
 #nullable enable
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.<Clone>$() -> Kazo.Os.App.Abstractions.AppFormatDetectorManifest!
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.AppFormatDetectorManifest(string! Detector, System.Collections.Generic.IReadOnlyList<string!>! MediaTypes) -> void
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.Deconstruct(out string! Detector, out System.Collections.Generic.IReadOnlyList<string!>! MediaTypes) -> void
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.Detector.get -> string!
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.Detector.init -> void
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.DetectorAssembly.get -> string!
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.DetectorType.get -> string!
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.Equals(Kazo.Os.App.Abstractions.AppFormatDetectorManifest? other) -> bool
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.MediaTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.App.Abstractions.AppFormatDetectorManifest.MediaTypes.init -> void
 Kazo.Os.App.Abstractions.AppKind.SettingsPage = 5 -> Kazo.Os.App.Abstractions.AppKind
+Kazo.Os.App.Abstractions.AppManifest.FormatDetectors.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.AppFormatDetectorManifest!>?
+Kazo.Os.App.Abstractions.AppManifest.FormatDetectors.init -> void
 Kazo.Os.App.Abstractions.AppManifest.SettingsPage.get -> Kazo.Os.App.Abstractions.SettingsPageOptions?
 Kazo.Os.App.Abstractions.AppManifest.SettingsPage.init -> void
+Kazo.Os.App.Abstractions.FeatureEntryPoint.FileHandlers.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.FileHandler!>!
+Kazo.Os.App.Abstractions.FeatureEntryPoint.FileHandlers.init -> void
 Kazo.Os.App.Abstractions.FeatureEntryPoint.SettingsPage.get -> Kazo.Os.App.Abstractions.SettingsPageOptions?
 Kazo.Os.App.Abstractions.FeatureEntryPoint.SettingsPage.init -> void
+Kazo.Os.App.Abstractions.FileHandlerActions
+Kazo.Os.App.Abstractions.FormatDetector
+Kazo.Os.App.Abstractions.FormatDetector.<Clone>$() -> Kazo.Os.App.Abstractions.FormatDetector!
+Kazo.Os.App.Abstractions.FormatDetector.Deconstruct(out System.Type! Type, out System.Collections.Generic.IReadOnlyList<string!>! MediaTypes) -> void
+Kazo.Os.App.Abstractions.FormatDetector.Equals(Kazo.Os.App.Abstractions.FormatDetector? other) -> bool
+Kazo.Os.App.Abstractions.FormatDetector.FormatDetector(System.Type! Type, System.Collections.Generic.IReadOnlyList<string!>! MediaTypes) -> void
+Kazo.Os.App.Abstractions.FormatDetector.MediaTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.App.Abstractions.FormatDetector.MediaTypes.init -> void
+Kazo.Os.App.Abstractions.FormatDetector.Type.get -> System.Type!
+Kazo.Os.App.Abstractions.FormatDetector.Type.init -> void
 Kazo.Os.App.Abstractions.SettingsPageOptions
 Kazo.Os.App.Abstractions.SettingsPageOptions.<Clone>$() -> Kazo.Os.App.Abstractions.SettingsPageOptions!
 Kazo.Os.App.Abstractions.SettingsPageOptions.Equals(Kazo.Os.App.Abstractions.SettingsPageOptions? other) -> bool
@@ -21,16 +46,34 @@ Kazo.Os.App.Abstractions.ShowSettingsPageIntent.PageId.get -> string!
 Kazo.Os.App.Abstractions.ShowSettingsPageIntent.PageId.init -> void
 Kazo.Os.App.Abstractions.ShowSettingsPageIntent.ShowSettingsPageIntent(string! PageId) -> void
 const Kazo.Os.App.Abstractions.AppCapabilities.EventsWrite = "events.write" -> string!
+const Kazo.Os.App.Abstractions.FileHandlerActions.Edit = "edit" -> string!
+const Kazo.Os.App.Abstractions.FileHandlerActions.Execute = "execute" -> string!
+const Kazo.Os.App.Abstractions.FileHandlerActions.Open = "open" -> string!
+override Kazo.Os.App.Abstractions.AppFormatDetectorManifest.Equals(object? obj) -> bool
+override Kazo.Os.App.Abstractions.AppFormatDetectorManifest.GetHashCode() -> int
+override Kazo.Os.App.Abstractions.AppFormatDetectorManifest.ToString() -> string!
+override Kazo.Os.App.Abstractions.FormatDetector.Equals(object? obj) -> bool
+override Kazo.Os.App.Abstractions.FormatDetector.GetHashCode() -> int
+override Kazo.Os.App.Abstractions.FormatDetector.ToString() -> string!
 override Kazo.Os.App.Abstractions.SettingsPageOptions.Equals(object? obj) -> bool
 override Kazo.Os.App.Abstractions.SettingsPageOptions.GetHashCode() -> int
 override Kazo.Os.App.Abstractions.SettingsPageOptions.ToString() -> string!
 override Kazo.Os.App.Abstractions.ShowSettingsPageIntent.Equals(object? obj) -> bool
 override Kazo.Os.App.Abstractions.ShowSettingsPageIntent.GetHashCode() -> int
 override Kazo.Os.App.Abstractions.ShowSettingsPageIntent.ToString() -> string!
+static Kazo.Os.App.Abstractions.AppFormatDetectorManifest.operator !=(Kazo.Os.App.Abstractions.AppFormatDetectorManifest? left, Kazo.Os.App.Abstractions.AppFormatDetectorManifest? right) -> bool
+static Kazo.Os.App.Abstractions.AppFormatDetectorManifest.operator ==(Kazo.Os.App.Abstractions.AppFormatDetectorManifest? left, Kazo.Os.App.Abstractions.AppFormatDetectorManifest? right) -> bool
+static Kazo.Os.App.Abstractions.FileHandlerActions.IsShellScriptExtension(string? extension) -> bool
+static Kazo.Os.App.Abstractions.FileHandlerActions.IsShellScriptMediaType(string? mediaType) -> bool
+static Kazo.Os.App.Abstractions.FormatDetector.operator !=(Kazo.Os.App.Abstractions.FormatDetector? left, Kazo.Os.App.Abstractions.FormatDetector? right) -> bool
+static Kazo.Os.App.Abstractions.FormatDetector.operator ==(Kazo.Os.App.Abstractions.FormatDetector? left, Kazo.Os.App.Abstractions.FormatDetector? right) -> bool
 static Kazo.Os.App.Abstractions.SettingsPageOptions.Default.get -> Kazo.Os.App.Abstractions.SettingsPageOptions!
 static Kazo.Os.App.Abstractions.SettingsPageOptions.Of(Kazo.Os.App.Abstractions.AppManifest! manifest) -> Kazo.Os.App.Abstractions.SettingsPageOptions!
 static Kazo.Os.App.Abstractions.SettingsPageOptions.operator !=(Kazo.Os.App.Abstractions.SettingsPageOptions? left, Kazo.Os.App.Abstractions.SettingsPageOptions? right) -> bool
 static Kazo.Os.App.Abstractions.SettingsPageOptions.operator ==(Kazo.Os.App.Abstractions.SettingsPageOptions? left, Kazo.Os.App.Abstractions.SettingsPageOptions? right) -> bool
 static Kazo.Os.App.Abstractions.ShowSettingsPageIntent.operator !=(Kazo.Os.App.Abstractions.ShowSettingsPageIntent? left, Kazo.Os.App.Abstractions.ShowSettingsPageIntent? right) -> bool
 static Kazo.Os.App.Abstractions.ShowSettingsPageIntent.operator ==(Kazo.Os.App.Abstractions.ShowSettingsPageIntent? left, Kazo.Os.App.Abstractions.ShowSettingsPageIntent? right) -> bool
+virtual Kazo.Os.App.Abstractions.FeatureDefinition.FormatDetectors.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.FormatDetector!>!
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.AppFormatDetectorManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.AppFormatDetectorManifest>
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.IReadOnlyListAppFormatDetectorManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.AppFormatDetectorManifest>>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.SettingsPageOptions.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.SettingsPageOptions>

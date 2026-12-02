@@ -603,7 +603,7 @@ public sealed partial class ShellInterpreterTests
 
     // ---- Fixture -------------------------------------------------------------------------
 
-    private sealed class Fixture
+    private sealed partial class Fixture
     {
         public const string HostAppId = "org.kazoos.terminal";
 
@@ -669,11 +669,15 @@ public sealed partial class ShellInterpreterTests
                 Command<EchoCommand>("vmadmin") with
                 {
                     Id = FeatureRoleFixtures.Admin().Id,
+                    // ADR 0289 §3: a gated command that also runs programs.
+                    FileHandlers = [.. new[] { "application/x-fixture-gated", "application/x-fixture-private" }
+                        .Select(static type => new FileHandlerManifest(type, [], [FileHandlerActions.Execute], 0))],
                     Parent = FeatureRoleFixtures.FeatureId,
                     RequiresRole = FeatureRoleFixtures.Manager,
                     PublisherId = FeatureRoleFixtures.Manifests().Feature.PublisherId,
                     Capabilities = [],
                 },
+                .. ProgramManifests(),
                 .. CatalogCommands
             ];
             AppManifest host = HostManifest();
@@ -716,7 +720,21 @@ public sealed partial class ShellInterpreterTests
             {
                 Roles = () => Roles,
             };
-            Interpreter = new ShellInterpreter(_orchestrator, catalog, enablement);
+            FileAssociationResolver associations = new(catalog, enablement, settings, fileSystem);
+            Interpreter = new ShellInterpreter(_orchestrator, catalog, enablement)
+            {
+                Programs = () => new Kazo.Os.Platform.Core.Programs.ShellProgramServices(
+                    new Kazo.Os.Platform.Core.Programs.ProgramFormatService(
+                        catalog,
+                        enablement,
+                        static (_, _) => ValueTask.FromResult<System.Reflection.Assembly?>(typeof(Fixture).Assembly),
+                        static _ => ValueTask.FromResult<string?>(null),
+                        static _ => false),
+                    associations,
+                    Chooser,
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance),
+            };
+            Associations = associations;
             ShellHost = new ShellHostService(Interpreter, Manager, new FakeElevationService(Tickets));
             Dispatcher = new AppIntentDispatcher(
                 _orchestrator, catalog, enablement,

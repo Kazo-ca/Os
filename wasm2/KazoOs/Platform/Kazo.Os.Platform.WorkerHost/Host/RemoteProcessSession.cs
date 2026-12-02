@@ -953,6 +953,22 @@ internal sealed class RemoteProcessSession
             case RemoteOps.UserEventWrite:
                 c.UserEvents.Write(WireCodec.ReadUserEvent(a));
                 return static _ => { };
+            case RemoteOps.CatalogFileType:
+            {
+                string? mediaType = await c.Catalog
+                    .GetFileTypeAsync(a.GetProperty("h").GetBytesFromBase64(), a.GetOptionalString("e"), cancellationToken)
+                    .ConfigureAwait(false);
+                return writer =>
+                {
+                    if (mediaType is not null)
+                    {
+                        writer.WriteString("mt", mediaType);
+                    }
+                };
+            }
+            case RemoteOps.ProgramRefuse:
+                await c.Program.RefuseAsync(a.GetString("r"), cancellationToken).ConfigureAwait(false);
+                return static _ => { };
             case RemoteOps.UserEventRead:
             {
                 IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry> entries =

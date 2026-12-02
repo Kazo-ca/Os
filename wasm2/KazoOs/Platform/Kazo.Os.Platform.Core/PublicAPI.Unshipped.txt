@@ -4,6 +4,15 @@ Kazo.Os.Platform.Core.Administration.SystemAdministrationGatewayServices.Audit.i
 Kazo.Os.Platform.Core.Apps.AppInstallationService.DisableFeatureAsync(string! featureId, Kazo.Os.Simulation.Abstractions.Gateways.IAppFileSystemGateway! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Apps.AppInstallationResult!>
 Kazo.Os.Platform.Core.Apps.AppInstallationService.EnableFeatureAsync(string! featureId, Kazo.Os.Simulation.Abstractions.Gateways.IAppFileSystemGateway! writer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Apps.AppInstallationResult!>
 Kazo.Os.Platform.Core.Apps.AppInstallationState.Disabled = 5 -> Kazo.Os.Platform.Core.Apps.AppInstallationState
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.<Clone>$() -> Kazo.Os.Platform.Core.Apps.FeatureInstallDates!
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Dates.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.DateTimeOffset>!
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Dates.init -> void
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<string!, System.DateTimeOffset>! Dates, out System.Collections.Generic.IReadOnlyList<string!>! Warnings) -> void
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Equals(Kazo.Os.Platform.Core.Apps.FeatureInstallDates? other) -> bool
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.FeatureInstallDates(System.Collections.Generic.IReadOnlyDictionary<string!, System.DateTimeOffset>! Dates, System.Collections.Generic.IReadOnlyList<string!>! Warnings) -> void
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Warnings.init -> void
 Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument
 Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult
 Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.<Clone>$() -> Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult!
@@ -60,11 +69,68 @@ Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.PrimaryGroupId.init -> void
 Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.UserEventOwner(Kazo.Os.Simulation.Abstractions.Sessions.LocalUserId UserId, Kazo.Os.Simulation.Abstractions.Sessions.LocalGroupId PrimaryGroupId) -> void
 Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.UserId.get -> Kazo.Os.Simulation.Abstractions.Sessions.LocalUserId
 Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.UserId.init -> void
+Kazo.Os.Platform.Core.Execution.AppCatalogGatewayServices.ProgramFormats.get -> System.Func<Kazo.Os.Platform.Core.Programs.ProgramFormatService?>?
+Kazo.Os.Platform.Core.Execution.AppCatalogGatewayServices.ProgramFormats.init -> void
 Kazo.Os.Platform.Core.Execution.AppExecutionContextFactory.UserEvents.get -> Kazo.Os.Platform.Core.Diagnostics.IUserEventLog?
 Kazo.Os.Platform.Core.Execution.AppExecutionContextFactory.UserEvents.init -> void
+Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.ShellPrograms.get -> System.Func<Kazo.Os.Platform.Core.Programs.ShellProgramServices?>?
+Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.ShellPrograms.init -> void
+Kazo.Os.Platform.Core.Intents.FileAssociationResolver.GetProgramHandlersAsync(string? mediaType, string? extension, Kazo.Os.Simulation.Abstractions.Sessions.AuthenticatedPrincipal? user, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Intents.FileHandlerCandidates!>
+Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Program.get -> Kazo.Os.AppSdk.Programs.ProgramLaunch?
+Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Program.init -> void
+Kazo.Os.Platform.Core.Lifecycle.AppLaunchStatus.Refused = 8 -> Kazo.Os.Platform.Core.Lifecycle.AppLaunchStatus
 Kazo.Os.Platform.Core.Lifecycle.AppLifecycleOrchestrator.StartAutomaticServicesAsync(Kazo.Os.Simulation.Abstractions.Sessions.AuthenticatedPrincipal! principal, System.Collections.Generic.IReadOnlyCollection<string!>! appIds) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Core.Lifecycle.AppLaunchResult!>!>!
 Kazo.Os.Platform.Core.Policy.DangerousCapabilityGate.UserEvents.get -> Kazo.Os.Platform.Core.Diagnostics.IUserEventLog?
 Kazo.Os.Platform.Core.Policy.DangerousCapabilityGate.UserEvents.init -> void
+Kazo.Os.Platform.Core.Programs.IProgramChooser
+Kazo.Os.Platform.Core.Programs.IProgramChooser.ChooseAsync(Kazo.Os.AppSdk.IAppExecutionContext! app, Kazo.Os.AppSdk.Programs.ProgramLaunch! program, System.Collections.Generic.IReadOnlyList<string!>! appIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Programs.ProgramChoice!>
+Kazo.Os.Platform.Core.Programs.ProgramChoice
+Kazo.Os.Platform.Core.Programs.ProgramChoice.<Clone>$() -> Kazo.Os.Platform.Core.Programs.ProgramChoice!
+Kazo.Os.Platform.Core.Programs.ProgramChoice.AlwaysUse.get -> bool
+Kazo.Os.Platform.Core.Programs.ProgramChoice.AlwaysUse.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramChoice.AppId.get -> string?
+Kazo.Os.Platform.Core.Programs.ProgramChoice.AppId.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramChoice.Deconstruct(out Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus Status, out string? AppId, out bool AlwaysUse) -> void
+Kazo.Os.Platform.Core.Programs.ProgramChoice.Equals(Kazo.Os.Platform.Core.Programs.ProgramChoice? other) -> bool
+Kazo.Os.Platform.Core.Programs.ProgramChoice.ProgramChoice(Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus Status, string? AppId = null, bool AlwaysUse = false) -> void
+Kazo.Os.Platform.Core.Programs.ProgramChoice.Status.get -> Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus
+Kazo.Os.Platform.Core.Programs.ProgramChoice.Status.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus
+Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus.Cancelled = 1 -> Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus
+Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus.Selected = 0 -> Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus
+Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus.Unavailable = 2 -> Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus
+Kazo.Os.Platform.Core.Programs.ProgramFormat
+Kazo.Os.Platform.Core.Programs.ProgramFormat.<Clone>$() -> Kazo.Os.Platform.Core.Programs.ProgramFormat!
+Kazo.Os.Platform.Core.Programs.ProgramFormat.Deconstruct(out string? MediaType, out Kazo.Os.AppSdk.Programs.ProgramDetail Detail) -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormat.Detail.get -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.Platform.Core.Programs.ProgramFormat.Detail.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormat.DetectedBy.get -> string?
+Kazo.Os.Platform.Core.Programs.ProgramFormat.DetectedBy.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormat.Equals(Kazo.Os.Platform.Core.Programs.ProgramFormat? other) -> bool
+Kazo.Os.Platform.Core.Programs.ProgramFormat.IsDetected.get -> bool
+Kazo.Os.Platform.Core.Programs.ProgramFormat.MediaType.get -> string?
+Kazo.Os.Platform.Core.Programs.ProgramFormat.MediaType.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormat.MismatchReason.get -> string?
+Kazo.Os.Platform.Core.Programs.ProgramFormat.MismatchReason.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormat.ProgramFormat(string? MediaType, Kazo.Os.AppSdk.Programs.ProgramDetail Detail = Kazo.Os.AppSdk.Programs.ProgramDetail.None) -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormatService
+Kazo.Os.Platform.Core.Programs.ProgramFormatService.DetectorTimeout.get -> System.TimeSpan
+Kazo.Os.Platform.Core.Programs.ProgramFormatService.DetectorTimeout.init -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormatService.ProgramFormatService(Kazo.Os.Platform.Core.AppCatalog! catalog, Kazo.Os.Platform.Core.Lifecycle.IAppEnablementRegistry! enablement, Kazo.Os.Platform.Core.Features.FeatureAssemblyLoader! load, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<string?>>! readFeaturesConfig, System.Func<string!, bool>! isBuiltIn, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Core.Programs.ProgramFormatService!>? logger = null) -> void
+Kazo.Os.Platform.Core.Programs.ProgramFormatService.ResolveAsync(System.ReadOnlyMemory<byte> header, string? extension, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Programs.ProgramFormat!>
+Kazo.Os.Platform.Core.Programs.ShellProgramServices
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.<Clone>$() -> Kazo.Os.Platform.Core.Programs.ShellProgramServices!
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Associations.get -> Kazo.Os.Platform.Core.Intents.FileAssociationResolver!
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Associations.init -> void
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Chooser.get -> Kazo.Os.Platform.Core.Programs.IProgramChooser?
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Chooser.init -> void
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Deconstruct(out Kazo.Os.Platform.Core.Programs.ProgramFormatService! Formats, out Kazo.Os.Platform.Core.Intents.FileAssociationResolver! Associations, out Kazo.Os.Platform.Core.Programs.IProgramChooser? Chooser, out Microsoft.Extensions.Logging.ILogger! Logger) -> void
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Equals(Kazo.Os.Platform.Core.Programs.ShellProgramServices? other) -> bool
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Formats.get -> Kazo.Os.Platform.Core.Programs.ProgramFormatService!
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Formats.init -> void
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.Logger.init -> void
+Kazo.Os.Platform.Core.Programs.ShellProgramServices.ShellProgramServices(Kazo.Os.Platform.Core.Programs.ProgramFormatService! Formats, Kazo.Os.Platform.Core.Intents.FileAssociationResolver! Associations, Kazo.Os.Platform.Core.Programs.IProgramChooser? Chooser, Microsoft.Extensions.Logging.ILogger! Logger) -> void
 Kazo.Os.Platform.Core.Roles.FeatureOperationTickets.Issue(string! featureId, string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, string! authenticatedBy, string! userId, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject = null) -> Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!
 Kazo.Os.Platform.Core.Roles.FeatureOperationTickets.TryConsume(System.Guid token, string! featureId, string! operation, string! userId, out Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject) -> Kazo.Os.AppSdk.Features.KazoAuthenticationTicket?
 Kazo.Os.Platform.Core.Roles.FeatureRoleService.Changed -> System.EventHandler?
@@ -76,7 +142,10 @@ Kazo.Os.Platform.Core.Sessions.GuestAccountService.UserEvents.get -> Kazo.Os.Pla
 Kazo.Os.Platform.Core.Sessions.GuestAccountService.UserEvents.init -> void
 Kazo.Os.Platform.Core.Sessions.LocalAccountService.UserEvents.get -> Kazo.Os.Platform.Core.Diagnostics.IUserEventLog?
 Kazo.Os.Platform.Core.Sessions.LocalAccountService.UserEvents.init -> void
-const Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.DefaultContent = "# Features disabled for every user of this machine (ADR 0288).\n# One feature ID per line under [disabled], set to true. Remove the line (or set it to false)\n# to enable it again. A disabled feature stays installed: its entry points and the apps that\n# need it do not run. Only feature IDs count. No data is deleted.\n[disabled]\n" -> string!
+Kazo.Os.Platform.Core.Shell.ShellInterpreter.Programs.get -> System.Func<Kazo.Os.Platform.Core.Programs.ShellProgramServices?>?
+Kazo.Os.Platform.Core.Shell.ShellInterpreter.Programs.init -> void
+const Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.DefaultContent = "# Features disabled for every user of this machine (ADR 0288).\n# One feature ID per line under [disabled], set to true. Remove the line (or set it to false)\n# to enable it again. A disabled feature stays installed: its entry points and the apps that\n# need it do not run. Only feature IDs count. No data is deleted.\n# [installed] is written by the OS: when each feature was first installed (ADR 0289).\n[disabled]\n" -> string!
+const Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.InstalledSection = "installed" -> string!
 const Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.Section = "disabled" -> string!
 const Kazo.Os.Platform.Core.Diagnostics.FileUserEventLog.MaxKindLength = 128 -> int
 const Kazo.Os.Platform.Core.Diagnostics.FileUserEventLog.MaxMessageLength = 2048 -> int
@@ -91,7 +160,12 @@ const Kazo.Os.Platform.Core.Diagnostics.LogFileTarget.PrivateDirectoryMode = 457
 const Kazo.Os.Platform.Core.Diagnostics.LogFileTarget.PublicDirectoryMode = 493 -> ushort
 const Kazo.Os.Platform.Core.Diagnostics.LogFileTarget.UserEventsFileName = "events.log" -> string!
 const Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.SettingsPageArgumentPrefix = "--page=" -> string!
+const Kazo.Os.Platform.Core.Lifecycle.AppLifecycleOrchestrator.ProgramRefusedErrorCode = "lifecycle.program.refused" -> string!
 const Kazo.Os.Platform.Core.Lifecycle.AppLifecycleOrchestrator.SettingsPageNotLaunchableErrorCode = "lifecycle.settings-page.not-launchable" -> string!
+const Kazo.Os.Platform.Core.Programs.ProgramFormatService.HeaderLength = 64 -> int
+override Kazo.Os.Platform.Core.Apps.FeatureInstallDates.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Core.Apps.FeatureInstallDates.GetHashCode() -> int
+override Kazo.Os.Platform.Core.Apps.FeatureInstallDates.ToString() -> string!
 override Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.GetHashCode() -> int
 override Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.ToString() -> string!
@@ -104,10 +178,25 @@ override Kazo.Os.Platform.Core.Diagnostics.UserEventAuthor.ToString() -> string!
 override Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.GetHashCode() -> int
 override Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.ToString() -> string!
+override Kazo.Os.Platform.Core.Programs.ProgramChoice.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Core.Programs.ProgramChoice.GetHashCode() -> int
+override Kazo.Os.Platform.Core.Programs.ProgramChoice.ToString() -> string!
+override Kazo.Os.Platform.Core.Programs.ProgramFormat.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Core.Programs.ProgramFormat.GetHashCode() -> int
+override Kazo.Os.Platform.Core.Programs.ProgramFormat.ToString() -> string!
+override Kazo.Os.Platform.Core.Programs.ShellProgramServices.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Core.Programs.ShellProgramServices.GetHashCode() -> int
+override Kazo.Os.Platform.Core.Programs.ShellProgramServices.ToString() -> string!
+static Kazo.Os.Platform.Core.Apps.FeatureInstallDates.operator !=(Kazo.Os.Platform.Core.Apps.FeatureInstallDates? left, Kazo.Os.Platform.Core.Apps.FeatureInstallDates? right) -> bool
+static Kazo.Os.Platform.Core.Apps.FeatureInstallDates.operator ==(Kazo.Os.Platform.Core.Apps.FeatureInstallDates? left, Kazo.Os.Platform.Core.Apps.FeatureInstallDates? right) -> bool
+static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.Forget(string? content, string! featureId) -> string!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MachinePath.get -> Kazo.Os.App.Abstractions.VirtualPath
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkDisabled(string? content, string! featureId) -> string!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkEnabled(string? content, string! featureId) -> string!
+static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.MarkInstalled(string? content, string! featureId, System.DateTimeOffset installedAt) -> string!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.Read(string? content, Kazo.Os.Platform.Core.AppCatalog! catalog) -> Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult!
+static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.ReadContentAsync(Kazo.Os.Simulation.Abstractions.FileSystem.IFileSystemService! fileSystem, Kazo.Os.Simulation.Abstractions.Time.ISimulationClock! clock, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+static Kazo.Os.Platform.Core.Apps.FeaturesConfigDocument.ReadInstallDates(string? content) -> Kazo.Os.Platform.Core.Apps.FeatureInstallDates!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.Empty.get -> Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult!
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.operator !=(Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? left, Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? right) -> bool
 static Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult.operator ==(Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? left, Kazo.Os.Platform.Core.Apps.FeaturesConfigReadResult? right) -> bool
@@ -124,6 +213,13 @@ static Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.Of(Kazo.Os.Simulation.Ab
 static Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.Of(Kazo.Os.Simulation.Abstractions.Sessions.LocalUser! user) -> Kazo.Os.Platform.Core.Diagnostics.UserEventOwner!
 static Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.operator !=(Kazo.Os.Platform.Core.Diagnostics.UserEventOwner? left, Kazo.Os.Platform.Core.Diagnostics.UserEventOwner? right) -> bool
 static Kazo.Os.Platform.Core.Diagnostics.UserEventOwner.operator ==(Kazo.Os.Platform.Core.Diagnostics.UserEventOwner? left, Kazo.Os.Platform.Core.Diagnostics.UserEventOwner? right) -> bool
+static Kazo.Os.Platform.Core.Lifecycle.AppLifecycleOrchestrator.GetProgramRefusal(Kazo.Os.Platform.Core.Lifecycle.AppLaunchResult! launch) -> string?
+static Kazo.Os.Platform.Core.Programs.ProgramChoice.operator !=(Kazo.Os.Platform.Core.Programs.ProgramChoice? left, Kazo.Os.Platform.Core.Programs.ProgramChoice? right) -> bool
+static Kazo.Os.Platform.Core.Programs.ProgramChoice.operator ==(Kazo.Os.Platform.Core.Programs.ProgramChoice? left, Kazo.Os.Platform.Core.Programs.ProgramChoice? right) -> bool
+static Kazo.Os.Platform.Core.Programs.ProgramFormat.operator !=(Kazo.Os.Platform.Core.Programs.ProgramFormat? left, Kazo.Os.Platform.Core.Programs.ProgramFormat? right) -> bool
+static Kazo.Os.Platform.Core.Programs.ProgramFormat.operator ==(Kazo.Os.Platform.Core.Programs.ProgramFormat? left, Kazo.Os.Platform.Core.Programs.ProgramFormat? right) -> bool
+static Kazo.Os.Platform.Core.Programs.ShellProgramServices.operator !=(Kazo.Os.Platform.Core.Programs.ShellProgramServices? left, Kazo.Os.Platform.Core.Programs.ShellProgramServices? right) -> bool
+static Kazo.Os.Platform.Core.Programs.ShellProgramServices.operator ==(Kazo.Os.Platform.Core.Programs.ShellProgramServices? left, Kazo.Os.Platform.Core.Programs.ShellProgramServices? right) -> bool
 static readonly Kazo.Os.Platform.Core.Diagnostics.FileUserEventLog.RateLimitInterval -> System.TimeSpan
 static readonly Kazo.Os.Platform.Core.Diagnostics.LogFileTarget.UserLogDirectory -> Kazo.Os.App.Abstractions.VirtualPath
 *REMOVED*Kazo.Os.Platform.Core.Roles.FeatureOperationTickets.Issue(string! featureId, string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, string! authenticatedBy, string! userId) -> Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!

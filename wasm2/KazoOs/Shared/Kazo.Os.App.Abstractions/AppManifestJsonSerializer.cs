@@ -75,6 +75,7 @@ public static class AppManifestJsonSerializer
             "directNetworkHosts",
             "providedServices",
             "driveProviders",
+            "formatDetectors",
             "capabilityPrefix",
             "providedCapabilities",
             "roles",
@@ -202,6 +203,11 @@ public static class AppManifestJsonSerializer
                 ? null
                 : [.. manifest.DriveProviders.OrderBy(item => item.Type, StringComparer.Ordinal)
                     .Select(item => item with { Hosts = [.. (item.Hosts ?? []).OrderBy(host => host, StringComparer.Ordinal)] })],
+            // ADR 0251: likewise for the format detectors, with their types sorted.
+            FormatDetectors = manifest.FormatDetectors is not { Count: > 0 }
+                ? null
+                : [.. manifest.FormatDetectors.OrderBy(item => item.Detector, StringComparer.Ordinal)
+                    .Select(item => item with { MediaTypes = [.. (item.MediaTypes ?? []).Order(StringComparer.Ordinal)] })],
             // ADR 0246: likewise for the permissions a feature declares.
             ProvidedCapabilities = manifest.ProvidedCapabilities is not { Count: > 0 }
                 ? null
@@ -310,6 +316,9 @@ public static class AppManifestJsonSerializer
                 case "driveProviders":
                     ValidateArray(property.Value, $"{path}.driveProviders", ["type", "name", "provider", "connection", "icon", "hosts"]);
                     ValidateDriveProviderConnections(property.Value, $"{path}.driveProviders");
+                    break;
+                case "formatDetectors":
+                    ValidateArray(property.Value, $"{path}.formatDetectors", ["detector", "mediaTypes"]);
                     break;
                 case "providedCapabilities":
                     ValidateArray(property.Value, $"{path}.providedCapabilities", ["id", "risk", "title", "riskStatement", "covers"]);
@@ -459,6 +468,7 @@ public static class AppManifestJsonSerializer
 [JsonSerializable(typeof(WebAppManifest))]
 [JsonSerializable(typeof(WebBlazorManifest))]
 [JsonSerializable(typeof(AppDriveProviderManifest))]
+[JsonSerializable(typeof(AppFormatDetectorManifest))]
 [JsonSerializable(typeof(AppDriveConnectionManifest))]
 [JsonSerializable(typeof(AppDriveOAuthManifest))]
 [JsonSerializable(typeof(AppDriveOAuthClientManifest))]

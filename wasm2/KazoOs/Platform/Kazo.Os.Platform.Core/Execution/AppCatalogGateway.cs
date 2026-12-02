@@ -29,6 +29,7 @@ internal sealed class AppCatalogGateway : IAppCatalogGateway
     private readonly Func<IAppInstallationService>? _installation;
     private readonly AuthenticatedPrincipal? _user;
     private readonly ICapabilityChecker? _capabilities;
+    private readonly Func<Programs.ProgramFormatService?>? _formats;
     private readonly AppAmbientContextBinding _ambient = new();
     private readonly Lock _gate = new();
     private EventHandler? _changed;
@@ -41,13 +42,15 @@ internal sealed class AppCatalogGateway : IAppCatalogGateway
     /// <param name="installation">Installation service, resolved on the first <see cref="Changed"/> subscription.</param>
     /// <param name="user">User the app runs as: whose own default handlers apply (ADR 0121).</param>
     /// <param name="capabilities">The app's capability checker, for the default handlers.</param>
+    /// <param name="formats">Finds the type of a file (ADR 0289 §5), when the host can.</param>
     public AppCatalogGateway(
         AppCatalog catalog,
         IAppEnablementRegistry enablement,
         Func<FileAssociationResolver>? resolver,
         Func<IAppInstallationService>? installation,
         AuthenticatedPrincipal? user = null,
-        ICapabilityChecker? capabilities = null)
+        ICapabilityChecker? capabilities = null,
+        Func<Programs.ProgramFormatService?>? formats = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _enablement = enablement ?? throw new ArgumentNullException(nameof(enablement));
@@ -55,6 +58,7 @@ internal sealed class AppCatalogGateway : IAppCatalogGateway
         _installation = installation;
         _user = user;
         _capabilities = capabilities;
+        _formats = formats;
     }
 
     /// <inheritdoc />
@@ -158,6 +162,15 @@ internal sealed class AppCatalogGateway : IAppCatalogGateway
             UserDefaultHandlerChangeStatus.FileInvalid => KazoDefaultHandlerStatus.FileInvalid,
             _ => KazoDefaultHandlerStatus.WriteFailed
         };
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default)
+    {
+        Programs.ProgramFormatService formats = _formats?.Invoke()
+            ?? throw new NotSupportedException("This host cannot find the type of a file.");
+        return (await formats.ResolveAsync(header, extension, cancellationToken).ConfigureAwait(false)).MediaType;
     }
 
     /// <summary>Checks <paramref name="capability"/> and returns the resolver, or explains why the host cannot answer.</summary>

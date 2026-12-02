@@ -1,5 +1,6 @@
 #nullable enable
 Kazo.Os.AppSdk.Administration.IAppUserAccountsGateway.ReadEventsAsync(string! loginName, Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>
+Kazo.Os.AppSdk.Apps.IAppCatalogGateway.GetFileTypeAsync(System.ReadOnlyMemory<byte> header, string? extension, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
 Kazo.Os.AppSdk.Apps.IAppManagementGateway.DisableFeatureAsync(string! featureId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Apps.KazoDisableReport!>
 Kazo.Os.AppSdk.Apps.IAppManagementGateway.EnableFeatureAsync(string! featureId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
 Kazo.Os.AppSdk.Apps.KazoAppInfo.ProvidedCapabilities.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -19,7 +20,63 @@ Kazo.Os.AppSdk.Apps.KazoDisableReport.KazoDisableReport(System.Collections.Gener
 Kazo.Os.AppSdk.Apps.KazoDisableReport.StoppedProcesses.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Apps.KazoRunningProcessInfo!>!
 Kazo.Os.AppSdk.Apps.KazoDisableReport.StoppedProcesses.init -> void
 Kazo.Os.AppSdk.Features.IKazoFeatureAuthentication.AuthenticateAsync(string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!>
+Kazo.Os.AppSdk.IAppExecutionContext.Program.get -> Kazo.Os.AppSdk.Programs.IAppProgramGateway!
 Kazo.Os.AppSdk.IAppExecutionContext.UserEvents.get -> Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway!
+Kazo.Os.AppSdk.Programs.FormatDetection
+Kazo.Os.AppSdk.Programs.FormatDetection.<Clone>$() -> Kazo.Os.AppSdk.Programs.FormatDetection!
+Kazo.Os.AppSdk.Programs.FormatDetection.Detail.get -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.FormatDetection.Equals(Kazo.Os.AppSdk.Programs.FormatDetection? other) -> bool
+Kazo.Os.AppSdk.Programs.FormatDetection.MediaType.get -> string?
+Kazo.Os.AppSdk.Programs.FormatDetection.MismatchReason.get -> string?
+Kazo.Os.AppSdk.Programs.IAppProgramGateway
+Kazo.Os.AppSdk.Programs.IAppProgramGateway.Launch.get -> Kazo.Os.AppSdk.Programs.ProgramLaunch?
+Kazo.Os.AppSdk.Programs.IAppProgramGateway.RefuseAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Programs.IFormatDetector
+Kazo.Os.AppSdk.Programs.IFormatDetector.DetectAsync(System.ReadOnlyMemory<byte> header, string? extension, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Programs.FormatDetection?>
+Kazo.Os.AppSdk.Programs.KazoProgram
+Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.DosBatch = 6 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.Elf = 5 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.Mz = 4 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.Ne = 3 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.None = 0 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.PeConsole = 1 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramDetail.PeGraphical = 2 -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramLaunch
+Kazo.Os.AppSdk.Programs.ProgramLaunch.<Clone>$() -> Kazo.Os.AppSdk.Programs.ProgramLaunch!
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Arguments.init -> void
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Deconstruct(out string! Path, out string? MediaType, out Kazo.Os.AppSdk.Programs.ProgramDetail Detail, out System.Collections.Generic.IReadOnlyList<string!>! Arguments) -> void
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Detail.get -> Kazo.Os.AppSdk.Programs.ProgramDetail
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Detail.init -> void
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Equals(Kazo.Os.AppSdk.Programs.ProgramLaunch? other) -> bool
+Kazo.Os.AppSdk.Programs.ProgramLaunch.MediaType.get -> string?
+Kazo.Os.AppSdk.Programs.ProgramLaunch.MediaType.init -> void
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Path.get -> string!
+Kazo.Os.AppSdk.Programs.ProgramLaunch.Path.init -> void
+Kazo.Os.AppSdk.Programs.ProgramLaunch.ProgramLaunch(string! Path, string? MediaType, Kazo.Os.AppSdk.Programs.ProgramDetail Detail, System.Collections.Generic.IReadOnlyList<string!>! Arguments) -> void
+Kazo.Os.AppSdk.Shell.IKazoShellProgramHost
+Kazo.Os.AppSdk.Shell.IKazoShellProgramHost.TryRunAsync(Kazo.Os.AppSdk.Shell.KazoShellProgram! program, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int?>
+Kazo.Os.AppSdk.Shell.KazoShellOptions.ProgramHost.get -> Kazo.Os.AppSdk.Shell.IKazoShellProgramHost?
+Kazo.Os.AppSdk.Shell.KazoShellOptions.ProgramHost.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram
+Kazo.Os.AppSdk.Shell.KazoShellProgram.<Clone>$() -> Kazo.Os.AppSdk.Shell.KazoShellProgram!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Arguments.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Equals(Kazo.Os.AppSdk.Shell.KazoShellProgram? other) -> bool
+Kazo.Os.AppSdk.Shell.KazoShellProgram.FullScreen.get -> Kazo.Os.AppSdk.IFullScreenTerminalSession?
+Kazo.Os.AppSdk.Shell.KazoShellProgram.FullScreen.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Header.get -> System.ReadOnlyMemory<byte>
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Header.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.KazoShellProgram() -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Path.get -> string!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.Path.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardError.get -> System.IO.TextWriter!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardError.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardInput.get -> System.IO.TextReader!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardInput.init -> void
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardOutput.get -> System.IO.TextWriter!
+Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardOutput.init -> void
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway.ReadAsync(Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway.Write(Kazo.Os.AppSdk.UserEvents.KazoUserEvent! userEvent) -> void
@@ -113,6 +170,15 @@ const Kazo.Os.AppSdk.UserEvents.KazoUserEventProperties.SubjectType = "subject.t
 override Kazo.Os.AppSdk.Apps.KazoDisableReport.Equals(object? obj) -> bool
 override Kazo.Os.AppSdk.Apps.KazoDisableReport.GetHashCode() -> int
 override Kazo.Os.AppSdk.Apps.KazoDisableReport.ToString() -> string!
+override Kazo.Os.AppSdk.Programs.FormatDetection.Equals(object? obj) -> bool
+override Kazo.Os.AppSdk.Programs.FormatDetection.GetHashCode() -> int
+override Kazo.Os.AppSdk.Programs.FormatDetection.ToString() -> string!
+override Kazo.Os.AppSdk.Programs.ProgramLaunch.Equals(object? obj) -> bool
+override Kazo.Os.AppSdk.Programs.ProgramLaunch.GetHashCode() -> int
+override Kazo.Os.AppSdk.Programs.ProgramLaunch.ToString() -> string!
+override Kazo.Os.AppSdk.Shell.KazoShellProgram.Equals(object? obj) -> bool
+override Kazo.Os.AppSdk.Shell.KazoShellProgram.GetHashCode() -> int
+override Kazo.Os.AppSdk.Shell.KazoShellProgram.ToString() -> string!
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.Equals(object? obj) -> bool
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.GetHashCode() -> int
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.ToString() -> string!
@@ -129,10 +195,21 @@ static Kazo.Os.AppSdk.Administration.KazoUserAccounts.ReadEventsAsync(Kazo.Os.Ap
 static Kazo.Os.AppSdk.Administration.KazoUserAccounts.ReadEventsAsync(string! loginName, Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter? filter = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>!
 static Kazo.Os.AppSdk.Apps.KazoAppManagement.DisableFeatureAsync(string! featureId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Apps.KazoDisableReport!>!
 static Kazo.Os.AppSdk.Apps.KazoAppManagement.EnableFeatureAsync(string! featureId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Kazo.Os.AppSdk.Apps.KazoApps.GetFileTypeAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 static Kazo.Os.AppSdk.Apps.KazoApps.ShowSettingsPageAsync(string! pageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Kazo.Os.AppSdk.Apps.KazoDisableReport.operator !=(Kazo.Os.AppSdk.Apps.KazoDisableReport? left, Kazo.Os.AppSdk.Apps.KazoDisableReport? right) -> bool
 static Kazo.Os.AppSdk.Apps.KazoDisableReport.operator ==(Kazo.Os.AppSdk.Apps.KazoDisableReport? left, Kazo.Os.AppSdk.Apps.KazoDisableReport? right) -> bool
 static Kazo.Os.AppSdk.Features.KazoFeatureAuthentication.AuthenticateAsync(string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!>
+static Kazo.Os.AppSdk.Programs.FormatDetection.Mismatch(string! reason) -> Kazo.Os.AppSdk.Programs.FormatDetection!
+static Kazo.Os.AppSdk.Programs.FormatDetection.Of(string! mediaType, Kazo.Os.AppSdk.Programs.ProgramDetail detail = Kazo.Os.AppSdk.Programs.ProgramDetail.None) -> Kazo.Os.AppSdk.Programs.FormatDetection!
+static Kazo.Os.AppSdk.Programs.FormatDetection.operator !=(Kazo.Os.AppSdk.Programs.FormatDetection? left, Kazo.Os.AppSdk.Programs.FormatDetection? right) -> bool
+static Kazo.Os.AppSdk.Programs.FormatDetection.operator ==(Kazo.Os.AppSdk.Programs.FormatDetection? left, Kazo.Os.AppSdk.Programs.FormatDetection? right) -> bool
+static Kazo.Os.AppSdk.Programs.KazoProgram.Current.get -> Kazo.Os.AppSdk.Programs.ProgramLaunch?
+static Kazo.Os.AppSdk.Programs.KazoProgram.RefuseAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Kazo.Os.AppSdk.Programs.ProgramLaunch.operator !=(Kazo.Os.AppSdk.Programs.ProgramLaunch? left, Kazo.Os.AppSdk.Programs.ProgramLaunch? right) -> bool
+static Kazo.Os.AppSdk.Programs.ProgramLaunch.operator ==(Kazo.Os.AppSdk.Programs.ProgramLaunch? left, Kazo.Os.AppSdk.Programs.ProgramLaunch? right) -> bool
+static Kazo.Os.AppSdk.Shell.KazoShellProgram.operator !=(Kazo.Os.AppSdk.Shell.KazoShellProgram? left, Kazo.Os.AppSdk.Shell.KazoShellProgram? right) -> bool
+static Kazo.Os.AppSdk.Shell.KazoShellProgram.operator ==(Kazo.Os.AppSdk.Shell.KazoShellProgram? left, Kazo.Os.AppSdk.Shell.KazoShellProgram? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEventSubject.operator !=(Kazo.Os.AppSdk.UserEvents.KazoEventSubject? left, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEventSubject.operator ==(Kazo.Os.AppSdk.UserEvents.KazoEventSubject? left, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEvents.ReadAsync(Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter? filter = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>!
