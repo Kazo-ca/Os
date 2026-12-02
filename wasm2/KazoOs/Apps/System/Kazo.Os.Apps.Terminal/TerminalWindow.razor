@@ -6,11 +6,21 @@
 @*
     Thin host around the reusable tabbed console (Shared/Kazo.Os.AppSdk.Terminal): each tab is a
     TerminalPanel with its own hsh shell, child of this window's process (ADR 0058, section 4).
-    This window only supplies its AppContext and closes itself when the last tab closes.
+    This window supplies its AppContext, the Os-x86 program host and session tabs (ADR 0252 §1),
+    and closes itself when the last tab closes.
 *@
-<TerminalTabs AppContext="AppContext" CallerAppId="org.kazoos.terminal" OnLastTabClosed="CloseWindowAsync" />
+<TerminalTabs AppContext="AppContext"
+              CallerAppId="org.kazoos.terminal"
+              ProgramHost="_programHost"
+              TabProvider="_tabProvider"
+              OnLastTabClosed="CloseWindowAsync" />
 
 @code {
+    // ADR 0252 §1: the Terminal runs console programs itself and opens Os-x86 sessions, through
+    // Ix86 when the Feature is there; without it, both step aside (ADR 0290, 334 A and 335 A).
+    private readonly Kazo.Os.Apps.Terminal.X86.X86ProgramHost _programHost = new();
+    private readonly Kazo.Os.Apps.Terminal.X86.X86TabProvider _tabProvider = new();
+
     /// <summary>
     /// The last tab closed (<c>exit</c>, Ctrl+D, its ×): the console's own process stops, which
     /// closes its window, as gnome-terminal quits with its last tab.

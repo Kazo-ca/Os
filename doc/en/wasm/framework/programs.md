@@ -18,7 +18,10 @@ file as a script. The first one that takes the file decides.
 1. **Shell script.** A file that starts with `#!`, or whose extension is `.sh`,
    `.bash` or `.hsh`, always stays with the shell.
 2. **The app that started the shell**, if it gave a `ProgramHost`. A script run
-   in that shell does not use this host.
+   in that shell does not use this host. The Kazo Terminal gives one
+   (`X86ProgramHost`, [ADR 0290](../dev/adr/0290-terminal-guest-program-adjustments.md) §5): it runs
+   in the tab what Os-x86 accepts (a Windows console program today) and leaves
+   everything else to the route.
 3. **The format.** The features' detectors receive the first 64 bytes and the
    extension. If none answers, the type comes from the `FileHandlers` of the
    installed apps. If the extension contradicts the header, the file is refused

@@ -34,6 +34,16 @@
 *@
 <div class="terminal-container" data-terminal-panel>
     <div class="terminal-surface" @ref="_surfaceRef"></div>
+    @if (_escapeChord.IsPending)
+    {
+        @* ADR 0252 §3, ADR 0290 (337 A): the Escape chord waits for its second key. *@
+        <div class="terminal-chord" role="status" data-terminal-chord>@L["Panel.EscapeChord"]</div>
+    }
+    @if (_viewportTooSmall is { } minimum)
+    {
+        @* ADR 0252 §5, ADR 0290 (338 A): the command needs a larger window; it decides what to do. *@
+        <div class="terminal-viewport-warning" role="status" data-terminal-viewport-warning>@L["Panel.ViewportTooSmall", minimum.Columns, minimum.Rows]</div>
+    }
 </div>
 
 @code {
@@ -95,6 +105,14 @@
     /// <summary>Gets or sets whether the welcome banner is printed before the first prompt.</summary>
     [Parameter]
     public bool ShowBanner { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the program host of the panel's shell (ADR 0251 §2, ADR 0252 §1): the app that
+    /// hosts the panel runs some programs typed in it itself, in this panel. Read when the shell
+    /// starts; <see langword="null"/> leaves every program to the OS.
+    /// </summary>
+    [Parameter]
+    public IKazoShellProgramHost? ProgramHost { get; set; }
 
     /// <summary>Gets or sets whether the terminal takes the keyboard focus once it is mounted.</summary>
     [Parameter]
@@ -159,6 +177,8 @@
     private bool _atLineStart = true;
     private bool _promptVisible;
     private bool _alternateScreen;
+    // ADR 0290 (330 A): a program on a stream owns the screen (no alternate screen of ours).
+    private bool _streaming;
     private bool _atLineStartBeforeAlternateScreen = true;
     private int _columns = 80;
     private int _rows = 24;
@@ -173,6 +193,16 @@
     private DotNetObjectReference<TerminalPanel>? _dotNetReference;
     private string? _startError;
     private bool _disposed;
+    // ADR 0252 §3: the Escape chord of the running full-screen command, and its 500 ms timer.
+    private readonly TerminalEscapeChord _escapeChord = new();
+    private CancellationTokenSource? _chordTimer;
+    // ADR 0252 §5: the minimum size the running command asked for, while the window is smaller.
+    private TerminalViewport? _viewportTooSmall;
+    // ADR 0252 §2: the rows the last frame made of cells left on screen, and the frame waiting to
+    // be drawn (two frames arriving in one turn: the last one wins).
+    private TerminalAnsi.CellFrameRows? _cellFrameRows;
+    private TerminalScreenFrame? _pendingCellFrame;
+    private bool _cellFrameScheduled;
 
     protected override async Task OnInitializedAsync()
     {
@@ -189,7 +219,8 @@
             _shell = await KazoShell.StartAsync(AppContext, new KazoShellOptions
             {
                 WorkingDirectory = InitialCwd,
-                CredentialPrompt = _credentialPrompt
+                CredentialPrompt = _credentialPrompt,
+                ProgramHost = ProgramHost
             }, AppContext.CancellationToken);
         }
         catch (Exception exception) when (exception is KazoUnauthorizedAccessException or NotSupportedException or InvalidOperationException)
@@ -322,12 +353,156 @@
     [JSInvokable]
     public Task OnTerminalData(string data)
     {
+        if (_fullScreenSession is { IsStreaming: true } stream)
+        {
+            // ADR 0290 (330 A): a program on a stream reads the keyboard's bytes as they are,
+            // Ctrl+C included, as on a pseudo-terminal.
+            PostStreamInput(stream, data);
+            return Task.CompletedTask;
+        }
+
+        if (_streaming)
+        {
+            // The stream is ending: what xterm.js answers now to the program's last queries
+            // (cursor position, device attributes) must never be typed at the prompt.
+            return Task.CompletedTask;
+        }
+
         foreach (TerminalKeyEvent key in TerminalInputDecoder.Decode(data))
         {
             DispatchKey(key);
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Ctrl+Pause (Ctrl+Break), which xterm.js does not send as data: it stops the running command,
+    /// as Ctrl+C does at the prompt, even when a full-screen program receives Ctrl+C itself
+    /// (ADR 0252 §4, code 130). Closing the tab or the window also stops it (ADR 0290, 337).
+    /// </summary>
+    [JSInvokable]
+    public Task OnBreak()
+    {
+        if (!_disposed)
+        {
+            CancelActiveCommand();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Sends keyboard bytes to a program on a stream, through the Escape chord when it asked for it.</summary>
+    private void PostStreamInput(TerminalFullScreenSession stream, string data)
+    {
+        if (!stream.Options.EscapeChord)
+        {
+            stream.TryPostInput(data);
+            return;
+        }
+
+        if (_escapeChord.IsPending)
+        {
+            StopChordTimer();
+            foreach (string part in _escapeChord.ResolveInput(data))
+            {
+                stream.TryPostInput(part);
+            }
+
+            return;
+        }
+
+        if (TerminalEscapeChord.IsChordStart(data))
+        {
+            StartChord();
+            return;
+        }
+
+        stream.TryPostInput(data);
+    }
+
+    /// <summary>A lone Escape: wait 500 ms for the second key of the chord (ADR 0252 §3).</summary>
+    private void StartChord()
+    {
+        StopChordTimer();
+        _escapeChord.Begin();
+        CancellationTokenSource timer = new();
+        _chordTimer = timer;
+        _ = ExpireChordAsync(timer.Token);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ExpireChordAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TerminalEscapeChord.Delay, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (cancellationToken.IsCancellationRequested || !_escapeChord.IsPending)
+            {
+                return;
+            }
+
+            if (_fullScreenSession is { IsStreaming: true } stream)
+            {
+                stream.TryPostInput(_escapeChord.ExpireInput());
+            }
+            else if (_fullScreenSession is { IsActive: true } session)
+            {
+                session.TryPostKey(_escapeChord.Expire());
+            }
+            else
+            {
+                _escapeChord.Cancel();
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>Stops the chord's timer and hides its indicator.</summary>
+    private void StopChordTimer()
+    {
+        _chordTimer?.Cancel();
+        _chordTimer?.Dispose();
+        _chordTimer = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Delivers one decoded key to a full-screen command, through the Escape chord when it asked for it.</summary>
+    private void PostFullScreenKey(TerminalFullScreenSession session, TerminalKeyEvent key)
+    {
+        if (!session.Options.EscapeChord)
+        {
+            session.TryPostKey(key);
+            return;
+        }
+
+        if (_escapeChord.IsPending)
+        {
+            StopChordTimer();
+            foreach (TerminalKeyEvent resolved in _escapeChord.Resolve(key))
+            {
+                session.TryPostKey(resolved);
+            }
+
+            return;
+        }
+
+        if (TerminalEscapeChord.IsChordStart(key))
+        {
+            StartChord();
+            return;
+        }
+
+        session.TryPostKey(key);
     }
 
     /// <summary>
@@ -340,7 +515,15 @@
         ArgumentNullException.ThrowIfNull(evt);
         if (TryMapToTerminalKey(evt, out TerminalKeyEvent key))
         {
-            DispatchKey(key);
+            if (_fullScreenSession is { IsStreaming: true } stream && key.Key != TerminalKey.Break)
+            {
+                // A program on a stream reads bytes: the key as an xterm would send it.
+                PostStreamInput(stream, TerminalKeyEncoder.Encode(key));
+            }
+            else
+            {
+                DispatchKey(key);
+            }
         }
 
         return Task.CompletedTask;
@@ -353,9 +536,20 @@
             return;
         }
 
+        if (key.Key == TerminalKey.Break)
+        {
+            // Ctrl+Pause belongs to the terminal, never to the program (ADR 0252 §4).
+            if (key.Control)
+            {
+                CancelActiveCommand();
+            }
+
+            return;
+        }
+
         if (_fullScreenSession is { IsActive: true } session)
         {
-            session.TryPostKey(key);
+            PostFullScreenKey(session, key);
             return;
         }
 
@@ -766,7 +960,7 @@
         await UpdateTitleAsync(TerminalHistory.ToSingleLine(rawLine));
         _activeCts = CancellationTokenSource.CreateLinkedTokenSource(external);
         _commandOutput = new StringBuilder();
-        _fullScreenSession = new TerminalFullScreenSession(ApplyFullScreenStateAsync);
+        _fullScreenSession = new TerminalFullScreenSession(ApplyFullScreenStateAsync, WriteStreamAsync);
         _fullScreenSession.UpdateViewport(_columns, _rows);
         _standardInput = new TerminalInputReader();
         _inputLine.Clear();
@@ -1052,14 +1246,20 @@
     /// Sends bytes to the terminal, translating newlines as a tty does (ONLCR). Writes made in
     /// the same turn are sent together; before the terminal is mounted they are kept.
     /// </summary>
-    private void Write(string text)
+    private void Write(string text) => Write(text, translateNewLines: true);
+
+    /// <summary>
+    /// Sends bytes to the terminal. <paramref name="translateNewLines"/> is the tty's ONLCR; a
+    /// program on a stream already went through its own pseudo-terminal, so its bytes go as they are.
+    /// </summary>
+    private void Write(string text, bool translateNewLines)
     {
         if (string.IsNullOrEmpty(text))
         {
             return;
         }
 
-        string translated = TerminalAnsi.TranslateOutput(text);
+        string translated = translateNewLines ? TerminalAnsi.TranslateOutput(text) : text;
         lock (_outputSync)
         {
             _pendingOutput.Append(translated);
@@ -1206,6 +1406,26 @@
         }
 
         _fullScreenSession?.UpdateViewport(columns, rows);
+        if (_fullScreenSession is { IsActive: true } session)
+        {
+            // The whole frame is drawn again for the new size, and the size warning updated.
+            _cellFrameRows = null;
+            UpdateViewportWarning(session);
+        }
+    }
+
+    /// <summary>Shows or hides "the window is too small" for the running command (ADR 0252 §5).</summary>
+    private void UpdateViewportWarning(TerminalFullScreenSession session)
+    {
+        TerminalViewport? minimum = session.IsActive ? session.Options.MinimumViewport : null;
+        TerminalViewport? tooSmall = minimum is { } needed && (_columns < needed.Columns || _rows < needed.Rows)
+            ? needed
+            : null;
+        if (tooSmall != _viewportTooSmall)
+        {
+            _viewportTooSmall = tooSmall;
+            _ = InvokeAsync(StateHasChanged);
+        }
     }
 
     /// <summary>
@@ -1245,6 +1465,9 @@
         }
 
         _disposed = true;
+        _chordTimer?.Cancel();
+        _chordTimer?.Dispose();
+        _chordTimer = null;
         AppContext.Accessibility.Changed -= OnAccessibilityChanged;
         _activeCts?.Cancel();
         // Closing the panel ends its shell's process and every command still running in it.
@@ -1287,28 +1510,164 @@
     /// A full-screen command entered, drew on, or left the alternate screen: the same bytes a
     /// curses program writes (smcup, cursor addressing, rmcup).
     /// </summary>
-    private Task ApplyFullScreenStateAsync(TerminalScreenFrame? frame, bool active)
+    private async Task ApplyFullScreenStateAsync(TerminalScreenFrame? frame, bool active)
     {
-        if (active && !_alternateScreen)
+        TerminalFullScreenSession? session = _fullScreenSession;
+        if (active && !_alternateScreen && !_streaming)
         {
-            _alternateScreen = true;
-            _atLineStartBeforeAlternateScreen = _atLineStart;
-            Write(TerminalAnsi.EnterAlternateScreen);
+            if (session is { Options.Stream: true })
+            {
+                // ADR 0290 (330 A): a stream takes the screen as it is; the program asks for the
+                // alternate screen itself, as a curses program on a pseudo-terminal does.
+                _streaming = true;
+            }
+            else
+            {
+                _alternateScreen = true;
+                _atLineStartBeforeAlternateScreen = _atLineStart;
+                Write(TerminalAnsi.EnterAlternateScreen);
+            }
+
+            _cellFrameRows = null;
+            await SetProgramInputAsync(true);
+            if (session is not null)
+            {
+                UpdateViewportWarning(session);
+            }
         }
 
         if (active && frame is not null)
         {
-            Write(TerminalAnsi.RenderFrame(frame, _columns, _rows));
+            if (frame.HasCells)
+            {
+                ScheduleCellFrame(frame);
+            }
+            else
+            {
+                _cellFrameRows = null;
+                Write(TerminalAnsi.RenderFrame(frame, _columns, _rows));
+            }
         }
 
-        if (!active && _alternateScreen)
+        if (!active && (_alternateScreen || _streaming))
         {
-            _alternateScreen = false;
-            Write(TerminalAnsi.LeaveAlternateScreen);
-            // rmcup restores the cursor where the command found it.
-            _atLineStart = _atLineStartBeforeAlternateScreen;
+            _pendingCellFrame = null;
+            _cellFrameRows = null;
+            _viewportTooSmall = null;
+            if (_escapeChord.IsPending)
+            {
+                _escapeChord.Cancel();
+                StopChordTimer();
+            }
+
+            if (_streaming)
+            {
+                // Still "streaming" until xterm.js has read the program's last bytes: its answers
+                // to them are dropped (OnTerminalData), never typed at the prompt.
+                await LeaveStreamAsync();
+                _streaming = false;
+            }
+            else
+            {
+                _alternateScreen = false;
+                Write(TerminalAnsi.LeaveAlternateScreen);
+                // rmcup restores the cursor where the command found it.
+                _atLineStart = _atLineStartBeforeAlternateScreen;
+            }
+
+            await SetProgramInputAsync(false);
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    /// <summary>A program on a stream wrote text: it goes to the terminal as it is (ADR 0290).</summary>
+    private Task WriteStreamAsync(string text)
+    {
+        Write(text, translateNewLines: false);
+        if (_commandOutput is { } output && output.Length < MaxCommandOutput)
+        {
+            output.Append(text.Length <= MaxCommandOutput - output.Length ? text : text[..(MaxCommandOutput - output.Length)]);
         }
 
+        AppendTranscript(text);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A stream ended: whatever the program left (the alternate screen, colours, a hidden cursor,
+    /// mouse reporting, bracketed paste, application keys) is undone before the prompt comes back,
+    /// as a shell's <c>reset</c> would (the JavaScript <c>leaveProgram</c>).
+    /// </summary>
+    private async Task LeaveStreamAsync()
+    {
+        FlushOutput();
+        IJSObjectReference? terminal = _terminal;
+        if (terminal is not null)
+        {
+            try
+            {
+                // xterm.js parses writes later: it answers once the program's bytes are on screen.
+                _atLineStart = await terminal.InvokeAsync<bool>("leaveProgram") || _atLineStart;
+            }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+            {
+                // The panel is closing.
+            }
+        }
+
+        Write(TerminalAnsi.Reset + TerminalAnsi.Csi + "?25h");
+    }
+
+    /// <summary>
+    /// Tells xterm.js that a program owns the keyboard (ADR 0252 §4): Ctrl+C then goes to the
+    /// program even with a selection; Ctrl+Shift+C and Ctrl+Insert still copy.
+    /// </summary>
+    private async Task SetProgramInputAsync(bool active)
+    {
+        IJSObjectReference? terminal = _terminal;
+        if (terminal is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await terminal.InvokeVoidAsync("setProgramInput", active);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException)
+        {
+            // The panel is closing.
+        }
+    }
+
+    /// <summary>
+    /// Draws a frame made of cells at the end of the turn: when a program renders faster than the
+    /// screen, the frames of one turn merge and the last one wins (ADR 0252 §2).
+    /// </summary>
+    private void ScheduleCellFrame(TerminalScreenFrame frame)
+    {
+        _pendingCellFrame = frame;
+        if (_cellFrameScheduled)
+        {
+            return;
+        }
+
+        _cellFrameScheduled = true;
+        _ = DrawCellFrameSoonAsync();
+    }
+
+    private async Task DrawCellFrameSoonAsync()
+    {
+        await Task.Yield();
+        _cellFrameScheduled = false;
+        if (_pendingCellFrame is not { } frame || !_alternateScreen)
+        {
+            _pendingCellFrame = null;
+            return;
+        }
+
+        _pendingCellFrame = null;
+        Write(TerminalAnsi.RenderCellFrame(frame, _columns, _rows, _cellFrameRows, out TerminalAnsi.CellFrameRows drawn), translateNewLines: false);
+        _cellFrameRows = drawn;
     }
 }

@@ -429,7 +429,10 @@ public sealed class AppLifecycleOrchestrator
     /// they represent one command execution rather than a persistent instance.
     /// </summary>
     /// <param name="request">Target app, acting principal, and launch arguments.</param>
-    /// <param name="fullScreen">Optional alternate-screen session available only to Terminal apps.</param>
+    /// <param name="fullScreen">
+    /// Optional alternate-screen session: a Terminal app's own, or a window's through
+    /// <see cref="KazoConsole.Terminal"/> (ADR 0290, answer 332 A).
+    /// </param>
     /// <param name="cancellationToken">Cancels this launch or synchronous command execution.</param>
     public async Task<AppLaunchResult> LaunchAsync(
         AppLaunchRequest request,
@@ -639,7 +642,10 @@ public sealed class AppLifecycleOrchestrator
             concrete.Console = new AttachedAppConsole(
                 request.StandardInput ?? TextReader.Null,
                 new ForgivingTextWriter(request.StandardOutput ?? TextWriter.Null),
-                new ForgivingTextWriter(request.StandardError ?? TextWriter.Null));
+                new ForgivingTextWriter(request.StandardError ?? TextWriter.Null),
+                // ADR 0290 (332 A): the shell passes its screen only when the window writes to
+                // the terminal itself; the window may then show a program's console there.
+                fullScreen);
         }
 
         try
@@ -2074,7 +2080,8 @@ public sealed class AppLifecycleOrchestrator
 }
 
 /// <summary>The streams of an instance started by a shell (ADR 0064).</summary>
-internal sealed class AttachedAppConsole(TextReader input, TextWriter output, TextWriter error) : IAppConsoleGateway
+internal sealed class AttachedAppConsole(
+    TextReader input, TextWriter output, TextWriter error, IFullScreenTerminalSession? terminal = null) : IAppConsoleGateway
 {
     public bool IsAttached => true;
 
@@ -2083,6 +2090,9 @@ internal sealed class AttachedAppConsole(TextReader input, TextWriter output, Te
     public TextWriter Out { get; } = output;
 
     public TextWriter Error { get; } = error;
+
+    /// <summary>ADR 0290 (332 A): the terminal's screen for a window started from it.</summary>
+    public IFullScreenTerminalSession? Terminal { get; } = terminal;
 }
 
 /// <summary>

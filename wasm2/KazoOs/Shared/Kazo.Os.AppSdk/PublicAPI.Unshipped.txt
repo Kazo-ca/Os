@@ -20,8 +20,14 @@ Kazo.Os.AppSdk.Apps.KazoDisableReport.KazoDisableReport(System.Collections.Gener
 Kazo.Os.AppSdk.Apps.KazoDisableReport.StoppedProcesses.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Apps.KazoRunningProcessInfo!>!
 Kazo.Os.AppSdk.Apps.KazoDisableReport.StoppedProcesses.init -> void
 Kazo.Os.AppSdk.Features.IKazoFeatureAuthentication.AuthenticateAsync(string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!>
+Kazo.Os.AppSdk.IAppConsoleGateway.Terminal.get -> Kazo.Os.AppSdk.IFullScreenTerminalSession?
 Kazo.Os.AppSdk.IAppExecutionContext.Program.get -> Kazo.Os.AppSdk.Programs.IAppProgramGateway!
 Kazo.Os.AppSdk.IAppExecutionContext.UserEvents.get -> Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway!
+Kazo.Os.AppSdk.IFullScreenTerminalSession.Options.get -> Kazo.Os.AppSdk.TerminalSessionOptions!
+Kazo.Os.AppSdk.IFullScreenTerminalSession.Options.set -> void
+Kazo.Os.AppSdk.IFullScreenTerminalSession.ReadInputAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string!>
+Kazo.Os.AppSdk.IFullScreenTerminalSession.ViewportChanged -> System.EventHandler?
+Kazo.Os.AppSdk.IFullScreenTerminalSession.WriteAsync(string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Kazo.Os.AppSdk.Programs.FormatDetection
 Kazo.Os.AppSdk.Programs.FormatDetection.<Clone>$() -> Kazo.Os.AppSdk.Programs.FormatDetection!
 Kazo.Os.AppSdk.Programs.FormatDetection.Detail.get -> Kazo.Os.AppSdk.Programs.ProgramDetail
@@ -77,6 +83,71 @@ Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardInput.get -> System.IO.TextReader!
 Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardInput.init -> void
 Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardOutput.get -> System.IO.TextWriter!
 Kazo.Os.AppSdk.Shell.KazoShellProgram.StandardOutput.init -> void
+Kazo.Os.AppSdk.TerminalCell
+Kazo.Os.AppSdk.TerminalCell.Background.get -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalCell.Background.init -> void
+Kazo.Os.AppSdk.TerminalCell.Deconstruct(out char Glyph, out Kazo.Os.AppSdk.TerminalColor Foreground, out Kazo.Os.AppSdk.TerminalColor Background, out Kazo.Os.AppSdk.TerminalCellStyle Style) -> void
+Kazo.Os.AppSdk.TerminalCell.Equals(Kazo.Os.AppSdk.TerminalCell other) -> bool
+Kazo.Os.AppSdk.TerminalCell.Foreground.get -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalCell.Foreground.init -> void
+Kazo.Os.AppSdk.TerminalCell.Glyph.get -> char
+Kazo.Os.AppSdk.TerminalCell.Glyph.init -> void
+Kazo.Os.AppSdk.TerminalCell.Style.get -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCell.Style.init -> void
+Kazo.Os.AppSdk.TerminalCell.TerminalCell() -> void
+Kazo.Os.AppSdk.TerminalCell.TerminalCell(char Glyph, Kazo.Os.AppSdk.TerminalColor Foreground = Kazo.Os.AppSdk.TerminalColor.White, Kazo.Os.AppSdk.TerminalColor Background = Kazo.Os.AppSdk.TerminalColor.Black, Kazo.Os.AppSdk.TerminalCellStyle Style = Kazo.Os.AppSdk.TerminalCellStyle.None) -> void
+Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCellStyle.Blink = 8 -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCellStyle.Bold = 1 -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCellStyle.Inverse = 4 -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCellStyle.None = 0 -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalCellStyle.Underline = 2 -> Kazo.Os.AppSdk.TerminalCellStyle
+Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Black = 0 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Blue = 4 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightBlack = 8 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightBlue = 12 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightCyan = 14 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightGreen = 10 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightMagenta = 13 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightRed = 9 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightWhite = 15 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.BrightYellow = 11 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Cyan = 6 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Green = 2 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Magenta = 5 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Red = 1 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.White = 7 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalColor.Yellow = 3 -> Kazo.Os.AppSdk.TerminalColor
+Kazo.Os.AppSdk.TerminalKey.Break = 28 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F1 = 14 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F10 = 23 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F11 = 24 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F12 = 25 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F2 = 15 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F3 = 16 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F4 = 17 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F5 = 18 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F6 = 19 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F7 = 20 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F8 = 21 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.F9 = 22 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.Insert = 26 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalKey.Tab = 27 -> Kazo.Os.AppSdk.TerminalKey
+Kazo.Os.AppSdk.TerminalScreenFrame.CellColumns.get -> int
+Kazo.Os.AppSdk.TerminalScreenFrame.CellRows.get -> int
+Kazo.Os.AppSdk.TerminalScreenFrame.GetCell(int row, int column) -> Kazo.Os.AppSdk.TerminalCell
+Kazo.Os.AppSdk.TerminalScreenFrame.HasCells.get -> bool
+Kazo.Os.AppSdk.TerminalSessionOptions
+Kazo.Os.AppSdk.TerminalSessionOptions.<Clone>$() -> Kazo.Os.AppSdk.TerminalSessionOptions!
+Kazo.Os.AppSdk.TerminalSessionOptions.Equals(Kazo.Os.AppSdk.TerminalSessionOptions? other) -> bool
+Kazo.Os.AppSdk.TerminalSessionOptions.EscapeChord.get -> bool
+Kazo.Os.AppSdk.TerminalSessionOptions.EscapeChord.init -> void
+Kazo.Os.AppSdk.TerminalSessionOptions.MinimumViewport.get -> Kazo.Os.AppSdk.TerminalViewport?
+Kazo.Os.AppSdk.TerminalSessionOptions.MinimumViewport.init -> void
+Kazo.Os.AppSdk.TerminalSessionOptions.Stream.get -> bool
+Kazo.Os.AppSdk.TerminalSessionOptions.Stream.init -> void
+Kazo.Os.AppSdk.TerminalSessionOptions.TerminalSessionOptions() -> void
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway.ReadAsync(Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter! filter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>
 Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway.Write(Kazo.Os.AppSdk.UserEvents.KazoUserEvent! userEvent) -> void
@@ -179,6 +250,10 @@ override Kazo.Os.AppSdk.Programs.ProgramLaunch.ToString() -> string!
 override Kazo.Os.AppSdk.Shell.KazoShellProgram.Equals(object? obj) -> bool
 override Kazo.Os.AppSdk.Shell.KazoShellProgram.GetHashCode() -> int
 override Kazo.Os.AppSdk.Shell.KazoShellProgram.ToString() -> string!
+override Kazo.Os.AppSdk.TerminalCell.GetHashCode() -> int
+override Kazo.Os.AppSdk.TerminalSessionOptions.Equals(object? obj) -> bool
+override Kazo.Os.AppSdk.TerminalSessionOptions.GetHashCode() -> int
+override Kazo.Os.AppSdk.TerminalSessionOptions.ToString() -> string!
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.Equals(object? obj) -> bool
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.GetHashCode() -> int
 override Kazo.Os.AppSdk.UserEvents.KazoEventSubject.ToString() -> string!
@@ -200,6 +275,7 @@ static Kazo.Os.AppSdk.Apps.KazoApps.ShowSettingsPageAsync(string! pageId, System
 static Kazo.Os.AppSdk.Apps.KazoDisableReport.operator !=(Kazo.Os.AppSdk.Apps.KazoDisableReport? left, Kazo.Os.AppSdk.Apps.KazoDisableReport? right) -> bool
 static Kazo.Os.AppSdk.Apps.KazoDisableReport.operator ==(Kazo.Os.AppSdk.Apps.KazoDisableReport? left, Kazo.Os.AppSdk.Apps.KazoDisableReport? right) -> bool
 static Kazo.Os.AppSdk.Features.KazoFeatureAuthentication.AuthenticateAsync(string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!>
+static Kazo.Os.AppSdk.KazoConsole.Terminal.get -> Kazo.Os.AppSdk.IFullScreenTerminalSession?
 static Kazo.Os.AppSdk.Programs.FormatDetection.Mismatch(string! reason) -> Kazo.Os.AppSdk.Programs.FormatDetection!
 static Kazo.Os.AppSdk.Programs.FormatDetection.Of(string! mediaType, Kazo.Os.AppSdk.Programs.ProgramDetail detail = Kazo.Os.AppSdk.Programs.ProgramDetail.None) -> Kazo.Os.AppSdk.Programs.FormatDetection!
 static Kazo.Os.AppSdk.Programs.FormatDetection.operator !=(Kazo.Os.AppSdk.Programs.FormatDetection? left, Kazo.Os.AppSdk.Programs.FormatDetection? right) -> bool
@@ -210,6 +286,13 @@ static Kazo.Os.AppSdk.Programs.ProgramLaunch.operator !=(Kazo.Os.AppSdk.Programs
 static Kazo.Os.AppSdk.Programs.ProgramLaunch.operator ==(Kazo.Os.AppSdk.Programs.ProgramLaunch? left, Kazo.Os.AppSdk.Programs.ProgramLaunch? right) -> bool
 static Kazo.Os.AppSdk.Shell.KazoShellProgram.operator !=(Kazo.Os.AppSdk.Shell.KazoShellProgram? left, Kazo.Os.AppSdk.Shell.KazoShellProgram? right) -> bool
 static Kazo.Os.AppSdk.Shell.KazoShellProgram.operator ==(Kazo.Os.AppSdk.Shell.KazoShellProgram? left, Kazo.Os.AppSdk.Shell.KazoShellProgram? right) -> bool
+static Kazo.Os.AppSdk.TerminalCell.Blank.get -> Kazo.Os.AppSdk.TerminalCell
+static Kazo.Os.AppSdk.TerminalCell.operator !=(Kazo.Os.AppSdk.TerminalCell left, Kazo.Os.AppSdk.TerminalCell right) -> bool
+static Kazo.Os.AppSdk.TerminalCell.operator ==(Kazo.Os.AppSdk.TerminalCell left, Kazo.Os.AppSdk.TerminalCell right) -> bool
+static Kazo.Os.AppSdk.TerminalScreenFrame.FromCells(Kazo.Os.AppSdk.TerminalCell[,]! cells, Kazo.Os.AppSdk.TerminalCursor cursor, string? accessibleLabel = null) -> Kazo.Os.AppSdk.TerminalScreenFrame!
+static Kazo.Os.AppSdk.TerminalSessionOptions.Default.get -> Kazo.Os.AppSdk.TerminalSessionOptions!
+static Kazo.Os.AppSdk.TerminalSessionOptions.operator !=(Kazo.Os.AppSdk.TerminalSessionOptions? left, Kazo.Os.AppSdk.TerminalSessionOptions? right) -> bool
+static Kazo.Os.AppSdk.TerminalSessionOptions.operator ==(Kazo.Os.AppSdk.TerminalSessionOptions? left, Kazo.Os.AppSdk.TerminalSessionOptions? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEventSubject.operator !=(Kazo.Os.AppSdk.UserEvents.KazoEventSubject? left, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEventSubject.operator ==(Kazo.Os.AppSdk.UserEvents.KazoEventSubject? left, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoEvents.ReadAsync(Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter? filter = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry!>!>!
@@ -223,3 +306,5 @@ static Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter.operator !=(Kazo.Os.AppSdk.
 static Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter.operator ==(Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter? left, Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter? right) -> bool
 static Kazo.Os.AppSdk.UserEvents.KazoUserEventProperties.IsReserved(string! key) -> bool
 static Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway.Instance.get -> Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway!
+~override Kazo.Os.AppSdk.TerminalCell.Equals(object obj) -> bool
+~override Kazo.Os.AppSdk.TerminalCell.ToString() -> string

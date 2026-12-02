@@ -12,6 +12,7 @@
     font-size: 0.875rem;
     box-sizing: border-box;
     overflow: hidden;
+    position: relative;
 }
 
 /* xterm's FitAddon sizes the grid from this element, so it must take the whole free space. */
@@ -30,4 +31,32 @@
    bottom would show as a black band on Kazo OS's background. */
 .terminal-surface ::deep .xterm-viewport {
     background-color: var(--kos-bg-base, #0d1114);
+}
+
+/* ADR 0252 §3: the Escape chord waits for its second key (500 ms), shown top right (ADR 0290, 337). */
+.terminal-chord {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.6rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--kos-accent, #42d392);
+    border-radius: 0.25rem;
+    background: var(--kos-bg-elevated, #1b2126);
+    color: var(--kos-accent, #42d392);
+    font-size: 0.75rem;
+    pointer-events: none;
+}
+
+/* ADR 0252 §5: the command needs a larger window (ADR 0290, answer 338 A). */
+.terminal-viewport-warning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.2rem 0.6rem;
+    background: var(--kos-bg-elevated, #1b2126);
+    color: var(--kos-warning, #e3b341);
+    font-size: 0.75rem;
+    text-align: center;
+    pointer-events: none;
 }
