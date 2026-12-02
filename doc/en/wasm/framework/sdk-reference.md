@@ -160,7 +160,7 @@ parameter of `RunCoreAsync` for a service, `context.App` for a command).
 | `KazoTimeZone` (`Kazo.Os.AppSdk.Globalization`), `IAppExecutionContext.TimeZone` | The process's time zone (`TZ`, else the session's): `Current`, `Now`, `ToLocal`, `TryFind`, `Resolve`, `GetId`, `FormatOffset`, `Available` | none | [`time-zone.md`](time-zone.md) |
 | `KazoSpecialFolder` | `UserProfile`, `Desktop`, `MyDocuments`, `ApplicationData`, `LocalApplicationData` | none | [`app-sdk.md`](app-sdk.md#current-user-adr-0056-1) |
 | `KazoUser` | `Current`, `Describe(context)`, `Root` → `KazoUserInfo(LoginName, DisplayName, HomeDirectory, IsAdministrator)` | none | [`app-sdk.md`](app-sdk.md#current-user-adr-0056-1) |
-| `KazoConsole` (`IAppConsoleGateway`) | `Out`, `Error`, `In`, `IsAttached`, `Write`, `WriteLine[Async]`, `ReadLineAsync`: the instance's standard streams; those of the shell that launched it (a windowed app launched by name writes to the terminal), `/dev/null` from the desktop (ADR 0064) | none | [`shell-interpreter.md`](../dev/shell-interpreter.md#apps-launched-by-name) |
+| `KazoConsole` (`IAppConsoleGateway`) | `Out`, `Error`, `In`, `IsAttached`, `Write`, `WriteLine[Async]`, `ReadLineAsync`: the instance's standard streams; those of the shell that launched it (a windowed app launched by name writes to the terminal), `/dev/null` from the desktop (ADR 0064) | none | [`shell-interpreter.md`](../dev/shell-interpreter.md#apps-launched-by-name); `Terminal`: the screen of the terminal that started a window, or `null` (ADR 0290, 332 A). |
 
 ### Files (`Kazo.Os.AppSdk.IO`)
 
@@ -329,7 +329,7 @@ reads them here. See [`accessibility.md`](../dev/accessibility.md).
 | `KazoProgram`, `ProgramLaunch`, `ProgramDetail`; `IFormatDetector`, `FormatDetection` | `KazoProgram.Current` and `RefuseAsync(reason)`: the program the app must run, or its refusal. `IFormatDetector`: recognize a format in a feature (ADR 0251, ADR 0289) | none | [`programs.md`](programs.md) |
 | `KazoShellOptions`, `KazoShellExecution`, `KazoShellCompletion`, `KazoCredentialPrompt` | Options, stream of an execution, completion, password entry | — | [`shell-host.md`](shell-host.md), [`terminal-console.md`](../dev/terminal-console.md) |
 | `IShellSession` (`TerminalExecutionContext.Shell`) | For a command: `WorkingDirectory`, `Environment`, `History`, `ChangeDirectoryAsync`, `SetVariable`, `UnsetVariable`, `GetCommands` (in the shell's language; `GetCommands(culture)` in another, ADR 0104), `Exit`; ADR 0064: `GetVariable`, `AssignVariable`, `RunAsync`, `Jobs` (`ShellJobInfo`), `KillJob` | `shell.control` | [`shell-commands.md`](../dev/shell-commands.md) |
-| `IFullScreenTerminalSession` (`TerminalExecutionContext.FullScreen`) | Alternate screen: `Viewport`, `EnterAlternateScreenAsync`, `RenderAsync`, `ReadKeyAsync`, `LeaveAlternateScreenAsync` | — | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md) |
+| `IFullScreenTerminalSession` (`TerminalExecutionContext.FullScreen`) | Alternate screen: `Viewport`, `EnterAlternateScreenAsync`, `RenderAsync`, `ReadKeyAsync`, `LeaveAlternateScreenAsync`; `Options` (`TerminalSessionOptions`: `EscapeChord`, `MinimumViewport`, `Stream`), `WriteAsync`, `ReadInputAsync`, `ViewportChanged`; `TerminalScreenFrame.FromCells`, `TerminalCell`, `TerminalColor`, `TerminalCellStyle`; `TerminalKey.F1`…`F12`, `Insert`, `Tab`, `Break` (ADR 0252, ADR 0290) | — | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md) |
 | `ShellErrorText` | Short message for a file error, for a command | — | [`app-sdk.md`](app-sdk.md) |
 
 ### Administration (`Kazo.Os.AppSdk.Administration`)
@@ -505,7 +505,8 @@ for a 1.x app is in [`sdk-packages.md`](sdk-packages.md#sdk-20).
 
 | Component | Parameters | Document |
 |---|---|---|
-| `TerminalPanel` | `CallerAppId`, `InitialUsername`, `InitialCwd`, `UseVirtualKeyboard`, `ShowBanner`, `FocusOnStart`, `OnExitRequested`, `OnTitleChanged`; hosts an `hsh` (capability `shell.host`); implements `IKazoTerminal` (`RunCommandAsync`, `SetWorkingDirectoryAsync`, `SendInputAsync`, `ReadOutput`, `ClearAsync`, events) | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md), [`shell-host.md`](shell-host.md) |
+| `TerminalPanel` | `CallerAppId`, `InitialUsername`, `InitialCwd`, `UseVirtualKeyboard`, `ShowBanner`, `FocusOnStart`, `OnExitRequested`, `OnTitleChanged`, `ProgramHost`; hosts an `hsh` (capability `shell.host`); implements `IKazoTerminal` (`RunCommandAsync`, `SetWorkingDirectoryAsync`, `SendInputAsync`, `ReadOutput`, `ClearAsync`, events) | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md), [`shell-host.md`](shell-host.md) |
+| `KazoVtConsole`, `TerminalTabs.TabProvider` (`ITerminalTabProvider`, `TerminalTabChoice`, `ITerminalConsoleStream`) | VT screen without a shell (`WriteAsync`, `OnInput`, `OnViewportChanged`, `OnBreak`, `EscapeChord`); consoles offered by the tabs' "+" button (ADR 0290, 331 A and 335 A); see [`terminal-api.md`](terminal-api.md). |
 | `TerminalTabs` | `CallerAppId`, `InitialCwd`, `OnLastTabClosed`; one `hsh` per tab | [`terminal-console.md`](../dev/terminal-console.md) |
 
 ### Craft apps (`Kazo.Os.AppSdk.Craft`)

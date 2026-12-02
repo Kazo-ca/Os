@@ -19,7 +19,10 @@ fichier comme un script. La première qui prend le fichier décide.
 1. **Script du shell.** Un fichier qui commence par `#!`, ou dont l'extension
    est `.sh`, `.bash` ou `.hsh`, reste toujours au shell.
 2. **L'app qui a démarré le shell**, si elle a donné un `ProgramHost`. Un
-   script lancé dans ce shell n'utilise pas cet hôte.
+   script lancé dans ce shell n'utilise pas cet hôte. Le Terminal de Kazo en donne
+   un (`X86ProgramHost`, [ADR 0290](../dev/adr/0290-terminal-guest-program-adjustments.md) §5) :
+   il exécute dans l'onglet ce qu'Os-x86 accepte (un programme console Windows
+   aujourd'hui) et laisse le reste à la suite de la route.
 3. **Le format.** Les détecteurs des Features reçoivent les 64 premiers octets
    et l'extension. Si aucun ne répond, le type vient des `FileHandlers` des
    apps installées. Si l'extension contredit l'en-tête, le fichier est refusé

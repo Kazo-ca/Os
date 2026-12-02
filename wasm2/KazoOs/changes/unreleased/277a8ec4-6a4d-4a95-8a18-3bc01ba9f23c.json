@@ -1,0 +1,20 @@
+{
+  "id": "277a8ec4-6a4d-4a95-8a18-3bc01ba9f23c",
+  "category": "new",
+  "audience": [
+    "user",
+    "developer"
+  ],
+  "title": {
+    "en": "The Terminal shows guest programs",
+    "fr": "Le Terminal affiche les programmes invités"
+  },
+  "description": {
+    "en": "With the Os-x86 feature installed, a Windows console program typed in the Terminal (./hello.exe) runs in the tab, and the + button opens a shell in one of your x86 virtual machines. Full-screen programs now get F1 to F12 and Insert, the Escape chord (Esc then a letter for Alt, Esc then 1 to 0, - or = for F1 to F12, for the keys Kazo keeps), and Ctrl+C even when text is selected; Ctrl+Insert copies and Ctrl+Pause stops the program, as does closing the tab. For developers: the stream mode of IFullScreenTerminalSession (Options, WriteAsync, ReadInputAsync, ViewportChanged), frames made of cells (TerminalScreenFrame.FromCells, TerminalCell, TerminalColor), TerminalKey.F1 to F12, Insert, Tab and Break, KazoConsole.Terminal for a window started from the Terminal, the KazoVtConsole component and console tabs (ITerminalTabProvider).",
+    "fr": "Avec la fonctionnalité Os-x86 installée, un programme console Windows tapé dans le Terminal (./hello.exe) s’exécute dans l’onglet, et le bouton + ouvre un shell dans l’une de vos machines virtuelles x86. Les programmes plein écran reçoivent maintenant F1 à F12 et Insert, l’accord Échap (Échap puis une lettre pour Alt, Échap puis 1 à 0, - ou = pour F1 à F12, pour les touches que Kazo garde) et Ctrl+C même quand du texte est sélectionné ; Ctrl+Insert copie et Ctrl+Pause arrête le programme, comme fermer l’onglet. Pour les développeurs : le mode flux d’IFullScreenTerminalSession (Options, WriteAsync, ReadInputAsync, ViewportChanged), les trames faites de cellules (TerminalScreenFrame.FromCells, TerminalCell, TerminalColor), TerminalKey.F1 à F12, Insert, Tab et Break, KazoConsole.Terminal pour une fenêtre lancée depuis le Terminal, le composant KazoVtConsole et les onglets de console (ITerminalTabProvider)."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0252-terminal-shows-a-guest-program.md",
+    "doc/en/wasm/dev/adr/0290-terminal-guest-program-adjustments.md"
+  ]
+}
