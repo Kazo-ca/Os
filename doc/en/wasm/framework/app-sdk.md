@@ -273,8 +273,8 @@ await KazoAppManagement.ReinstallAsync("org.kazoos.calculator", KazoInstallScope
   `Damaged` (tampered resource, ADR 0098 §5); `KazoAppInstallInfo.Problem`
   then gives the reason, displayed by Settings. `Disabled`: installed, but a
   feature an administrator disabled (the feature, its entry point, or an app
-  that depends on it, ADR 0287).
-- `DisableFeatureAsync(id)` and `EnableFeatureAsync(id)` (ADR 0287): disable a
+  that depends on it, ADR 0288).
+- `DisableFeatureAsync(id)` and `EnableFeatureAsync(id)` (ADR 0288): disable a
   feature for the whole machine without uninstalling it, then enable it again;
   an administrator authenticates. `DisableFeatureAsync` returns a
   `KazoDisableReport` (apps disabled, processes stopped); `PlanUninstallAsync`

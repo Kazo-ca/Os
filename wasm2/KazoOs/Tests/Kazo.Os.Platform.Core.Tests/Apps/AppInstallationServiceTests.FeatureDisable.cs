@@ -9,7 +9,7 @@ using Kazo.Os.Simulation.Abstractions.Sessions;
 
 namespace Kazo.Os.Platform.Core.Tests.Apps;
 
-/// <summary>ADR 0287: a feature disabled in <c>/etc/kazoos/features.config</c> stays installed but does not run.</summary>
+/// <summary>ADR 0288: a feature disabled in <c>/etc/kazoos/features.config</c> stays installed but does not run.</summary>
 public sealed partial class AppInstallationServiceTests
 {
     private const string FeatureUser = "org.test.feature-user";
@@ -95,7 +95,7 @@ public sealed partial class AppInstallationServiceTests
             harness.Settings.FileSystem, harness.Settings.Clock, OsSettingsService.CreateUserOperation(alice),
             [.. alice.GroupIds.Select(static id => id.ToString())]);
 
-        // ADR 0287 §1: only the OS's writer, once an administrator authenticated, changes the system file.
+        // ADR 0288 §1: only the OS's writer, once an administrator authenticated, changes the system file.
         await Assert.ThrowsAnyAsync<UnauthorizedAccessException>(() => harness.Installation.DisableFeatureAsync(Feature, asAlice).AsTask());
 
         Assert.Null(await harness.Settings.ReadAsync(FeaturesConfig));

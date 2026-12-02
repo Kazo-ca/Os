@@ -4,7 +4,7 @@ using Kazo.Os.Simulation.Abstractions.Settings;
 namespace Kazo.Os.Platform.Core.Apps;
 
 /// <summary>
-/// The <c>/etc/kazoos/features.config</c> file of ADR 0287: an ADR 0011 <c>.config</c> document read
+/// The <c>/etc/kazoos/features.config</c> file of ADR 0288: an ADR 0011 <c>.config</c> document read
 /// without a schema, where only the keys of the <c>[disabled]</c> section count. A feature listed there
 /// stays installed but does not run, nor do its entry points and the apps that need it.
 /// </summary>
@@ -26,7 +26,7 @@ public static class FeaturesConfigDocument
 
     /// <summary>Header of the file written by the first disable, so an administrator edits a real, documented file.</summary>
     public const string DefaultContent =
-        "# Features disabled for every user of this machine (ADR 0287).\n"
+        "# Features disabled for every user of this machine (ADR 0288).\n"
         + "# One feature ID per line under [disabled], set to true. Remove the line (or set it to false)\n"
         + "# to enable it again. A disabled feature stays installed: its entry points and the apps that\n"
         + "# need it do not run. Only feature IDs count. No data is deleted.\n"
@@ -42,7 +42,7 @@ public static class FeaturesConfigDocument
     /// The last occurrence of a key wins. <c>true</c> disables, <c>false</c> does nothing; another value
     /// is a warning. An ID unknown to this build is ignored silently (the same file may serve several
     /// builds); an ID that is not a feature (an entry point, an ordinary or a system app) is ignored with
-    /// a warning, so the file cannot stop what ADR 0287 does not cover.
+    /// a warning, so the file cannot stop what ADR 0288 does not cover.
     /// </remarks>
     public static FeaturesConfigReadResult Read(string? content, AppCatalog catalog)
     {
@@ -113,7 +113,7 @@ public static class FeaturesConfigDocument
     }
 }
 
-/// <summary>Disabled feature IDs read from <c>/etc/kazoos/features.config</c> (ADR 0287).</summary>
+/// <summary>Disabled feature IDs read from <c>/etc/kazoos/features.config</c> (ADR 0288).</summary>
 /// <param name="DisabledFeatureIds">Known, non-system feature IDs set to <c>true</c>.</param>
 /// <param name="Warnings">One <c>/var/log/syslog</c> line per ignored line.</param>
 public sealed record FeaturesConfigReadResult(IReadOnlySet<string> DisabledFeatureIds, IReadOnlyList<string> Warnings)

@@ -6,7 +6,7 @@ Une **fonctionnalité** (ADR 0260) n'a pas de fenêtre à elle. Ses pages
 d'administration vivent dans Paramètres, section « Fonctionnalités »
 ([ADR 0249](../dev/adr/0249-settings-features-section.md), ajustée par
 l'[ADR 0285](../dev/adr/0285-settings-features-section-adjustments.md) et
-l'[ADR 0287](../dev/adr/0287-disable-a-feature-without-uninstalling-it.md)).
+l'[ADR 0288](../dev/adr/0288-disable-a-feature-without-uninstalling-it.md)).
 
 ## Ce que voit l'usager
 
@@ -24,7 +24,7 @@ l'[ADR 0287](../dev/adr/0287-disable-a-feature-without-uninstalling-it.md)).
   avec son id et ses permissions. Une erreur de la page reste dans sa zone
   (« Os-x86 a rencontré un problème », *Réessayer*) ; Paramètres continue.
 
-## Désactiver une Feature (ADR 0287)
+## Désactiver une Feature (ADR 0288)
 
 - Désactiver une Feature **ne la désinstalle pas** (réponse 283 B). Elle reste
   installée pour le Store et `kazopkg` ; ses fichiers, ses données, ses rôles et
@@ -121,8 +121,8 @@ await KazoApps.ShowSettingsPageAsync("ca.kazo.x86.admin");
 | --- | --- | --- |
 | `IFeatureSettingsPages` | `Kazo.Os.AppSdk.Blazor.Settings` | Contrat injecté dans Paramètres : `GetPages`, `OpenAsync`, `Changed`. L'OS ne répond qu'à Paramètres. |
 | `FeatureSettingsPages` | `Platform.Blazor/Settings` | Lit le catalogue à chaud, filtre (activation, rôle, mobile), démarre le processus de la page (`StartAuxiliaryAsync`) et rend son composant dans son contexte, sous `AppErrorBoundary` (*Réessayer* seulement). |
-| `InstalledFeaturesPanel` | Paramètres | Page « Fonctionnalités installées » ; l'état et *Activer*/*Désactiver* de chaque Feature (`FeatureEnablementRow`, ADR 0287) ; une Feature désinstallée garde la ligne d'installation d'`InstalledAppsPanel` ; *Détails* ouvre `AppDetailsPanel`. |
-| `FeaturesConfigDocument`, `AppInstallationService` | `Platform.Core/Apps` | `/etc/kazoos/features.config` ; `DisableFeatureAsync`/`EnableFeatureAsync`, état `Disabled` (ADR 0287). |
+| `InstalledFeaturesPanel` | Paramètres | Page « Fonctionnalités installées » ; l'état et *Activer*/*Désactiver* de chaque Feature (`FeatureEnablementRow`, ADR 0288) ; une Feature désinstallée garde la ligne d'installation d'`InstalledAppsPanel` ; *Détails* ouvre `AppDetailsPanel`. |
+| `FeaturesConfigDocument`, `AppInstallationService` | `Platform.Core/Apps` | `/etc/kazoos/features.config` ; `DisableFeatureAsync`/`EnableFeatureAsync`, état `Disabled` (ADR 0288). |
 | `FeatureSettingsPageView` | Paramètres | Ouvre la page, l'arrête quand Paramètres la quitte, propose *Rouvrir* si l'OS l'a arrêtée. |
 | `ShowSettingsPageIntent` | `AppIntentDispatcher` | Paramètres avec `--page=<id>`. |
 
@@ -133,5 +133,5 @@ await KazoApps.ShowSettingsPageAsync("ca.kazo.x86.admin");
 - [x] `FeatureSettingsPages`, processus de page, rôle, mobile, barrière d'erreur.
 - [x] Paramètres : groupe, « Fonctionnalités installées », pages, `--page=<id>`.
 - [x] Tests : manifeste, plateforme, noyau, intention, Paramètres.
-- [x] Désactiver une Feature sans la désinstaller : `features.config`, Paramètres, `kazopkg disable|enable`, SDK (ADR 0287).
+- [x] Désactiver une Feature sans la désinstaller : `features.config`, Paramètres, `kazopkg disable|enable`, SDK (ADR 0288).
 - [ ] Parcours complet avec une Feature réelle (Os-x86), question 286.

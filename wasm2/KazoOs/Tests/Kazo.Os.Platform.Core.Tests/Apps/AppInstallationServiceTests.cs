@@ -382,7 +382,7 @@ public sealed partial class AppInstallationServiceTests
 
         /// <summary>Boots like the Ecosystem host: settings defaults, the apps.config migration, then the service.</summary>
         /// <param name="boot">Whether to boot the settings and start the service.</param>
-        /// <param name="extra">More catalog apps, such as one that needs the feature (ADR 0287).</param>
+        /// <param name="extra">More catalog apps, such as one that needs the feature (ADR 0288).</param>
         internal static async Task<Harness> CreateAsync(bool boot = true, params AppManifest[] extra)
         {
             Harness harness = new(new SettingsFilesHarness(), extra);

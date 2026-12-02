@@ -147,7 +147,7 @@ public static class KazoAppManagement
     }
 
     /// <summary>
-    /// Disables a feature for every user without uninstalling it (ADR 0287): it, its entry points and
+    /// Disables a feature for every user without uninstalling it (ADR 0288): it, its entry points and
     /// the apps that need it stop and no longer show; nothing is deleted. <see cref="PlanUninstallAsync"/>
     /// tells beforehand which apps and processes it stops.
     /// </summary>
@@ -156,7 +156,7 @@ public static class KazoAppManagement
     /// <exception cref="ArgumentException">The app is not in the catalog.</exception>
     /// <exception cref="InvalidOperationException">The ID is not a feature, or a system app needs it.</exception>
     /// <exception cref="KazoUnauthorizedAccessException">This app lacks <c>apps.manage</c>, or no administrator authenticated.</exception>
-    /// <exception cref="NotSupportedException">The host predates ADR 0287.</exception>
+    /// <exception cref="NotSupportedException">The host predates ADR 0288.</exception>
     /// <exception cref="KazoExecutionContextMissingException">No app context is active.</exception>
     public static async Task<KazoDisableReport> DisableFeatureAsync(string featureId, CancellationToken cancellationToken = default)
     {
@@ -172,7 +172,7 @@ public static class KazoAppManagement
     }
 
     /// <summary>
-    /// Enables a disabled feature again (ADR 0287), with its entry points and the apps that need it,
+    /// Enables a disabled feature again (ADR 0288), with its entry points and the apps that need it,
     /// and starts their automatic services for the session user.
     /// </summary>
     /// <param name="featureId">Exact ID of a feature.</param>
@@ -181,7 +181,7 @@ public static class KazoAppManagement
     /// <exception cref="ArgumentException">The app is not in the catalog.</exception>
     /// <exception cref="InvalidOperationException">The ID is not a feature.</exception>
     /// <exception cref="KazoUnauthorizedAccessException">This app lacks <c>apps.manage</c>, or no administrator authenticated.</exception>
-    /// <exception cref="NotSupportedException">The host predates ADR 0287.</exception>
+    /// <exception cref="NotSupportedException">The host predates ADR 0288.</exception>
     /// <exception cref="KazoExecutionContextMissingException">No app context is active.</exception>
     public static async Task<IReadOnlyList<string>> EnableFeatureAsync(string featureId, CancellationToken cancellationToken = default)
     {

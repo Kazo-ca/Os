@@ -19,7 +19,7 @@ public enum AppInstallationState
     System = 4,
 
     /// <summary>
-    /// Installed, but a feature disabled in <c>/etc/kazoos/features.config</c> (ADR 0287): the feature
+    /// Installed, but a feature disabled in <c>/etc/kazoos/features.config</c> (ADR 0288): the feature
     /// itself, one of its entry points, or an app that needs it. It does not run until an administrator
     /// enables the feature again.
     /// </summary>
@@ -132,7 +132,7 @@ public interface IAppInstallationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Disables a feature for the whole machine without uninstalling it (ADR 0287): writes its line in
+    /// Disables a feature for the whole machine without uninstalling it (ADR 0288): writes its line in
     /// <c>/etc/kazoos/features.config</c>, then stops and hides the feature, its entry points and the
     /// apps that need it, dependents first. Nothing is deleted.
     /// </summary>
@@ -145,7 +145,7 @@ public interface IAppInstallationService
         ValueTask.FromResult(AppInstallationResult.Failed($"apps.feature.unsupported:{featureId}"));
 
     /// <summary>
-    /// Enables a disabled feature again (ADR 0287): removes its line from <c>/etc/kazoos/features.config</c>,
+    /// Enables a disabled feature again (ADR 0288): removes its line from <c>/etc/kazoos/features.config</c>,
     /// enables it with its entry points and dependents, dependencies first, and starts their automatic
     /// services for the session user.
     /// </summary>

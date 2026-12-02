@@ -11,7 +11,7 @@ using Kazo.Os.Simulation.Abstractions.Gateways;
 namespace Kazo.Os.Platform.Core.Tests.Execution;
 
 /// <summary>
-/// ADR 0287 §4 and §7 through the management gateway: an administrator disables or enables a feature,
+/// ADR 0288 §4 and §7 through the management gateway: an administrator disables or enables a feature,
 /// nothing else can be disabled, and removing a feature's package forgets its "disabled" line.
 /// </summary>
 public sealed partial class AppPackageGatewayTests

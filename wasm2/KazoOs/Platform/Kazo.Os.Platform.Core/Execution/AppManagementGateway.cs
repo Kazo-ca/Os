@@ -266,7 +266,7 @@ internal sealed partial class AppManagementGateway : IAppManagementGateway
     }
 
     /// <summary>
-    /// Requires <c>apps.manage</c> and a feature ID (ADR 0287 §4), refused before any prompt: no password
+    /// Requires <c>apps.manage</c> and a feature ID (ADR 0288 §4), refused before any prompt: no password
     /// is asked for an impossible change.
     /// </summary>
     private AppManifest RequireFeature(string featureId)

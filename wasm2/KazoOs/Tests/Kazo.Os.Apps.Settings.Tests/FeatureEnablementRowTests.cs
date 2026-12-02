@@ -15,7 +15,7 @@ using Xunit;
 namespace Kazo.Os.Apps.Settings.Tests;
 
 /// <summary>
-/// Settings ▸ Features ▸ Installed features, a feature's state and its one action (ADR 0287 §5):
+/// Settings ▸ Features ▸ Installed features, a feature's state and its one action (ADR 0288 §5):
 /// "Disable" with a confirmation naming the dependents and the processes, or "Enable".
 /// </summary>
 public sealed class FeatureEnablementRowTests
