@@ -550,9 +550,14 @@ public static class AppDefinitionInspector
         AppManifest manifest = manifests[0];
         // Dependencies and the SDK range are checked by the host's aggregation, where every app and the
         // host's SDK are known; here the catalog runs the app's own minimum so discovery always sees it.
+        // The dependencies stay, made optional: the validator accepts the permission of a feature only
+        // from an app that declares a dependency (ADR 0246, Os#642).
         // A feature's children (ADR 0260 §2) are in the same catalog, so each is discovered for its kind.
         AppCatalogBuildResult catalogResult = AppCatalog.Build(
-            manifests.Select(static item => item with { Dependencies = [] }),
+            manifests.Select(static item => item with
+            {
+                Dependencies = [.. item.Dependencies.Select(static dependency => dependency with { Optional = true })]
+            }),
             [],
             SemanticVersion.TryParse(manifest.SdkCompatibility.MinimumVersion, out SemanticVersion minimum) ? minimum : KazoOsSdk.SemanticVersion);
         if (catalogResult.Catalog is not AppCatalog catalog)

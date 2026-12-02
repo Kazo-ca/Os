@@ -12,6 +12,11 @@ jour à la fin de chaque série ou quand une convention change.
 - **Code actif** : `wasm2/KazoOs/` (OS simulé en Blazor WebAssembly, .NET 10,
   solution `Kazo.Os.sln`). `src/` est l'ancienne version, gardée comme
   référence.
+- **Version 3.6.1** (branche `fix/642-feature-dependencies`, 2026-11-30), correctif (Os#642,
+  décision 321 A) : une app qui a une dépendance obligatoire se lance, comme un enfant d'une
+  Feature qui en a une, et le générateur accepte la permission d'une Feature dont l'app dépend.
+  Une dépendance vraiment absente reste refusée. Pas de changement d'API du SDK. Correctif
+  reporté vers `feature/base`.
 - **Version 3.6.0** (branche `release/3.6.0`, 2026-11-24), version mineure choisie par Benoit sans
   changement d'API du SDK : le banc commun des tests d'apps installe et ouvre aussi une app sur
   téléphone (export `SHELLS`, Os#638, ADR 0281 §5). La 3.6.0 stable laisse le robot du SDK déplacer
