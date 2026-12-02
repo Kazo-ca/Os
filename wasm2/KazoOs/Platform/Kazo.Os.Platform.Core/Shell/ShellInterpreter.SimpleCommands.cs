@@ -291,7 +291,10 @@ public sealed partial class ShellInterpreter
             {
                 Program = program,
             },
-            fullScreen: null,
+            // ADR 0290 (332 A): a window writing to the terminal itself may show a program's
+            // console there (KazoConsole.Terminal), as a command takes the screen; never one
+            // started in the background, which outlives the command line and its screen.
+            fullScreen: !exec.InBackground && ReferenceEquals(exec.Out, exec.Options.StandardOutput) ? exec.Options.FullScreen : null,
             exec.Token).ConfigureAwait(false);
 
         switch (launch.Status)

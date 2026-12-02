@@ -19,6 +19,13 @@ public interface IAppConsoleGateway
 
     /// <summary>Gets the standard error (discarded when detached).</summary>
     TextWriter Error { get; }
+
+    /// <summary>
+    /// Gets the screen of the terminal that started the instance, when it writes to that terminal
+    /// itself (not to a pipe or a file) and the instance runs on the page's main thread (ADR 0290,
+    /// answer 332 A); otherwise <see langword="null"/>.
+    /// </summary>
+    IFullScreenTerminalSession? Terminal => null;
 }
 
 /// <summary>The streams of an instance started without a shell: <c>/dev/null</c> for all three.</summary>
@@ -67,6 +74,16 @@ public static class KazoConsole
 
     /// <summary>Gets the standard error.</summary>
     public static TextWriter Error => Console.Error;
+
+    /// <summary>
+    /// Gets the screen of the terminal that started the running app, or <see langword="null"/>
+    /// (ADR 0290, answer 332 A). A window app started from a terminal (<c>boxedwine setup.exe</c>)
+    /// shows a program's console there, as a command does: it sets
+    /// <see cref="IFullScreenTerminalSession.Options"/> (usually <see cref="TerminalSessionOptions.Stream"/>),
+    /// enters the screen, and leaves it before the terminal gets its prompt back. The terminal waits
+    /// for the app as long as the screen is taken; Ctrl+Pause or closing the terminal stops the app.
+    /// </summary>
+    public static IFullScreenTerminalSession? Terminal => KazoExecutionContext.CurrentOrNull?.Console.Terminal;
 
     /// <summary>Writes text to the standard output.</summary>
     public static void Write(string? value) => Out.Write(value);
