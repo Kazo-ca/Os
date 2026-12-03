@@ -77,3 +77,31 @@ virtual Kazo.Os.App.Abstractions.FeatureDefinition.FormatDetectors.get -> System
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.AppFormatDetectorManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.AppFormatDetectorManifest>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.IReadOnlyListAppFormatDetectorManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.AppFormatDetectorManifest>>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.SettingsPageOptions.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.SettingsPageOptions>
+Kazo.Os.App.Abstractions.AppIntentDelivery.Sender.get -> Kazo.Os.App.Abstractions.KazoIntentSender?
+Kazo.Os.App.Abstractions.AppIntentDelivery.Sender.init -> void
+Kazo.Os.App.Abstractions.KazoIntentSender
+Kazo.Os.App.Abstractions.KazoIntentSender.<Clone>$() -> Kazo.Os.App.Abstractions.KazoIntentSender!
+Kazo.Os.App.Abstractions.KazoIntentSender.AppId.get -> string!
+Kazo.Os.App.Abstractions.KazoIntentSender.AppId.init -> void
+Kazo.Os.App.Abstractions.KazoIntentSender.Deconstruct(out string! AppId, out string! UserId, out Kazo.Os.App.Abstractions.KazoIntentSenderKind Kind) -> void
+Kazo.Os.App.Abstractions.KazoIntentSender.Equals(Kazo.Os.App.Abstractions.KazoIntentSender? other) -> bool
+Kazo.Os.App.Abstractions.KazoIntentSender.KazoIntentSender(string! AppId, string! UserId, Kazo.Os.App.Abstractions.KazoIntentSenderKind Kind) -> void
+Kazo.Os.App.Abstractions.KazoIntentSender.Kind.get -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSender.Kind.init -> void
+Kazo.Os.App.Abstractions.KazoIntentSender.KindName.get -> string!
+Kazo.Os.App.Abstractions.KazoIntentSender.UserId.get -> string!
+Kazo.Os.App.Abstractions.KazoIntentSender.UserId.init -> void
+Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSenderKind.App = 0 -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSenderKind.Desktop = 2 -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSenderKind.Notification = 3 -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSenderKind.Shell = 1 -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+Kazo.Os.App.Abstractions.KazoIntentSenderKind.System = 4 -> Kazo.Os.App.Abstractions.KazoIntentSenderKind
+const Kazo.Os.App.Abstractions.KazoIntentSender.ShellAppId = "org.kazoos.shell" -> string!
+const Kazo.Os.App.Abstractions.KazoIntentSender.SystemAppId = "org.kazoos.system" -> string!
+override Kazo.Os.App.Abstractions.KazoIntentSender.Equals(object? obj) -> bool
+override Kazo.Os.App.Abstractions.KazoIntentSender.GetHashCode() -> int
+override Kazo.Os.App.Abstractions.KazoIntentSender.ToString() -> string!
+static Kazo.Os.App.Abstractions.KazoIntentSender.TryParseKind(string? name, out Kazo.Os.App.Abstractions.KazoIntentSenderKind kind) -> bool
+static Kazo.Os.App.Abstractions.KazoIntentSender.operator !=(Kazo.Os.App.Abstractions.KazoIntentSender? left, Kazo.Os.App.Abstractions.KazoIntentSender? right) -> bool
+static Kazo.Os.App.Abstractions.KazoIntentSender.operator ==(Kazo.Os.App.Abstractions.KazoIntentSender? left, Kazo.Os.App.Abstractions.KazoIntentSender? right) -> bool

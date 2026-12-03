@@ -14,7 +14,7 @@ Error Log Viewer les lisent avec les droits de fichier ordinaires.
 
 | Fichier | Contenu | Mode |
 |---|---|---|
-| `/var/log/syslog` | `ILogger<T>` de la plateforme, démarrage (`kernel`), pannes de l'hôte (`ecosystem-host`), lignes perdues (`logging`) | `system:system 0644` |
+| `/var/log/syslog` | `ILogger<T>` de la plateforme, démarrage (`kernel`), pannes de l'hôte (`ecosystem-host`), lignes perdues (`logging`), lancements avec leur expéditeur (`apps: launched <app> by <kind>:<appId> user=<id>`, sans les commandes d'un shell, ADR 0291) | `system:system 0644` |
 | `/var/log/kern.log` | Journal du noyau (`KernelLog`) : OOM killer, garde de la mémoire du navigateur ; aussi copié dans `syslog` et lu par `dmesg` depuis `/dev/kmsg` (ADR 0126 §3, [`oom-killer.md`](oom-killer.md)) | `system:system 0644` |
 | `/var/log/auth.log` | `IAuditLog` (`session.login`, `session.elevate`, `capability.*` de l'ADR 0049, `feature.authenticate`, `feature.role-denied`, `role.grant` et `role.revoke` de l'ADR 0247, `events.read-other` de l'ADR 0254…) | `system:system 0600` |
 | `/var/log/audit.log` | Audit des créations, écritures, renommages, copies, suppressions et `chmod` sous `/etc`, `/bin` et `/var` (sauf `/var/log`), au format d'`auditd` (ADR 0100 §3, [`sensitive-settings.md`](sensitive-settings.md)) ; `ausearch` le filtre | `system:system 0600` |
@@ -80,7 +80,8 @@ HostExceptionReporter ───────────────────�
     événement écrit ensuite pour ce compte.
   - `AppUserEventsGateway` (une par instance d'app, `AppExecutionContextFactory.UserEvents`)
     vérifie `events.write`, prend l'app et le processus du contexte et
-    l'expéditeur de `Intent.SenderAppId`, et ne relit que les lignes de l'app.
+    l'expéditeur de `IAppExecutionContext.Sender` (`sender` et `sender-kind`, ADR 0291),
+    et ne relit que les lignes de l'app.
     Dans un worker : `RemoteUserEventsGateway`, opérations `uev.write` (envoyée
     sans réponse, vérifiée d'abord dans l'app) et `uev.read`.
   - Événements de l'OS (`OsUserEvents`, textes dans la langue de la session) :

@@ -334,6 +334,10 @@ internal sealed class AppExecutionContext : IAppExecutionContext
     public AppIntentDelivery? Intent { get; internal set; }
 
     /// <inheritdoc />
+    /// <remarks>Set by <c>AppLifecycleOrchestrator</c> from the launch request at every launch (ADR 0253 §1).</remarks>
+    public KazoIntentSender? Sender { get; internal set; }
+
+    /// <inheritdoc />
     public event EventHandler<AppIntentDelivery>? IntentReceived;
 
     /// <summary>Gets whether some code of the app listens for <see cref="IntentReceived"/> (a worker session forwards it).</summary>

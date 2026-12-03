@@ -308,3 +308,8 @@ static Kazo.Os.AppSdk.UserEvents.KazoUserEventProperties.IsReserved(string! key)
 static Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway.Instance.get -> Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway!
 ~override Kazo.Os.AppSdk.TerminalCell.Equals(object obj) -> bool
 ~override Kazo.Os.AppSdk.TerminalCell.ToString() -> string
+Kazo.Os.AppSdk.IAppExecutionContext.Sender.get -> Kazo.Os.App.Abstractions.KazoIntentSender?
+Kazo.Os.AppSdk.TerminalExecutionContext.Sender.get -> Kazo.Os.App.Abstractions.KazoIntentSender?
+Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry.SenderKind.get -> string?
+Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry.SenderKind.init -> void
+const Kazo.Os.AppSdk.UserEvents.KazoUserEventProperties.SenderKind = "sender-kind" -> string!

@@ -49,7 +49,8 @@ IReadOnlyList<KazoUserEventEntry> history = await KazoEvents.ReadAsync(
   the call), the process and, when it knows one, the sender (the app that
   launched this one or had it open a file, ADR 0253). A line has the format of
   every log (ADR 0045), with `kind`, `subject.type`, `subject.id`,
-  `subject.name` and `sender` in the property block:
+  `subject.name`, `sender` and `sender-kind` (`app`, `shell`, `desktop`,
+  `notification` or `system`, ADR 0291) in the property block:
   `2026-11-18T09:30:00.000Z INFO  org.example.vm[42]: Windows 98 started {kind=x86.vm.started, memory=64 MiB, subject.id=4d2c, subject.name=Windows 98, subject.type=vm}`.
 - **Refused** (`ArgumentException`): an empty kind or one with whitespace (128
   characters at most), a `kazoos.*` kind (kept for the OS's events), an empty

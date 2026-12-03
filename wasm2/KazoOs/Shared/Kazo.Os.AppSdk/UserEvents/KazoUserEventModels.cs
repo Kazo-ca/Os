@@ -65,10 +65,16 @@ public static class KazoUserEventProperties
     /// <summary>The app that launched the writer or opened a file with it, when the OS knows it (ADR 0253).</summary>
     public const string Sender = "sender";
 
+    /// <summary>
+    /// How the sender asked, next to <see cref="Sender"/> (ADR 0291, 345 A): <c>app</c>, <c>shell</c>,
+    /// <c>desktop</c>, <c>notification</c> or <c>system</c>, as <see cref="Kazo.Os.App.Abstractions.KazoIntentSender.KindName"/>.
+    /// </summary>
+    public const string SenderKind = "sender-kind";
+
     /// <summary>Gets whether <paramref name="key"/> is written by the OS, so an app cannot set it.</summary>
     /// <param name="key">Property key.</param>
     public static bool IsReserved(string key) =>
-        key is Kind or SubjectType or SubjectId or SubjectName or Sender;
+        key is Kind or SubjectType or SubjectId or SubjectName or Sender or SenderKind;
 }
 
 /// <summary>
@@ -95,6 +101,12 @@ public sealed record KazoUserEventEntry(
     IReadOnlyDictionary<string, string> Properties,
     string? SenderAppId)
 {
+    /// <summary>
+    /// Gets how the sender asked (ADR 0291, 345 A): <c>app</c>, <c>shell</c>, <c>desktop</c>,
+    /// <c>notification</c> or <c>system</c>, or <see langword="null"/> when the OS wrote none.
+    /// </summary>
+    public string? SenderKind { get; init; }
+
     /// <summary>
     /// Reads one line of <c>/var/log/users/&lt;id&gt;/events.log</c>. Never throws: a blank, foreign or
     /// truncated line returns <see langword="false"/>.
@@ -137,7 +149,10 @@ public sealed record KazoUserEventEntry(
                 _ => KazoEventSeverity.Info
             },
             properties,
-            parsed.Properties.GetValueOrDefault(KazoUserEventProperties.Sender));
+            parsed.Properties.GetValueOrDefault(KazoUserEventProperties.Sender))
+        {
+            SenderKind = parsed.Properties.GetValueOrDefault(KazoUserEventProperties.SenderKind),
+        };
         return true;
     }
 }
