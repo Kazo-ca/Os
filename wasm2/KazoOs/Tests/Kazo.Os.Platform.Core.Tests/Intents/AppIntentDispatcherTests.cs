@@ -28,7 +28,7 @@ namespace Kazo.Os.Platform.Core.Tests.Intents;
 /// Tests for `P1-APP-007`: capability-gated dispatch of launch, open-file, execute-command, and
 /// deferred-UI intents.
 /// </summary>
-public sealed class AppIntentDispatcherTests
+public sealed partial class AppIntentDispatcherTests
 {
     [Fact]
     public async Task Launching_another_app_is_denied_without_the_apps_launch_capability()

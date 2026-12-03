@@ -25,7 +25,11 @@ public sealed class UserEventLogTests
     public async Task Write_puts_the_event_in_the_journal_of_the_user_with_the_app_of_the_context()
     {
         Harness harness = await Harness.CreateAsync();
-        AppUserEventsGateway gateway = harness.Gateway(harness.Alice, VmAppId, processId: 42, sender: "org.kazoos.file-explorer");
+        AppUserEventsGateway gateway = harness.Gateway(
+            harness.Alice,
+            VmAppId,
+            processId: 42,
+            sender: new KazoIntentSender("org.kazoos.file-explorer", harness.Alice.UserId.ToString(), KazoIntentSenderKind.Desktop));
 
         gateway.Write(new KazoUserEvent(
             "x86.vm.started",
@@ -38,7 +42,7 @@ public sealed class UserEventLogTests
         string path = $"/var/log/users/{harness.Alice.UserId}/events.log";
         string line = Assert.Single(await harness.Files.ReadLinesAsync(path));
         Assert.Equal(
-            "2026-10-10T03:11:42.123Z INFO  org.example.vm-manager[42]: Windows 98 started {kind=x86.vm.started, memory=64 MiB, sender=org.kazoos.file-explorer, subject.id=4d2c, subject.name=Windows 98, subject.type=vm}",
+            "2026-10-10T03:11:42.123Z INFO  org.example.vm-manager[42]: Windows 98 started {kind=x86.vm.started, memory=64 MiB, sender=org.kazoos.file-explorer, sender-kind=desktop, subject.id=4d2c, subject.name=Windows 98, subject.type=vm}",
             line);
         FileSystemEntrySnapshot file = (await harness.Files.StatAsync(path))!;
         Assert.Equal(harness.Alice.UserId.ToString(), file.Metadata.OwnerId);
@@ -149,6 +153,7 @@ public sealed class UserEventLogTests
     [InlineData("", "message", "")]
     [InlineData("x86.vm.started", " ", "")]
     [InlineData("x86.vm.started", "message", KazoUserEventProperties.Sender)]
+    [InlineData("x86.vm.started", "message", KazoUserEventProperties.SenderKind)]
     [InlineData("x86.vm.started", "message", KazoUserEventProperties.Kind)]
     [InlineData("kazoos.permission.granted", "message", "")]
     [InlineData("KAZOOS.role.granted", "message", "")]
@@ -279,7 +284,7 @@ public sealed class UserEventLogTests
     [Fact]
     public void An_event_line_reads_back_into_the_same_event()
     {
-        string line = "2026-10-10T03:11:42.123Z WARN  org.example.wine[7]: Network refused to setup.exe {destination=example.org:443, kind=wine.network.refused, sender=org.kazoos.terminal, subject.id=/home/alice/setup.exe#ab12, subject.name=setup.exe, subject.type=program}";
+        string line = "2026-10-10T03:11:42.123Z WARN  org.example.wine[7]: Network refused to setup.exe {destination=example.org:443, kind=wine.network.refused, sender=org.kazoos.terminal, sender-kind=shell, subject.id=/home/alice/setup.exe#ab12, subject.name=setup.exe, subject.type=program}";
 
         Assert.True(KazoUserEventEntry.TryParse(line, out KazoUserEventEntry? entry));
         Assert.Equal(WineAppId, entry.AppId);
@@ -288,6 +293,7 @@ public sealed class UserEventLogTests
         Assert.Equal(KazoEventSeverity.Warning, entry.Severity);
         Assert.Equal(new KazoEventSubject("program", "/home/alice/setup.exe#ab12", "setup.exe"), entry.Subject);
         Assert.Equal("org.kazoos.terminal", entry.SenderAppId);
+        Assert.Equal("shell", entry.SenderKind);
         Assert.Equal(new Dictionary<string, string> { ["destination"] = "example.org:443" }, entry.Properties);
         Assert.False(KazoUserEventEntry.TryParse("2026-10-10T03:11:42.123Z INFO  kernel: no kind here", out _));
     }
@@ -320,7 +326,7 @@ public sealed class UserEventLogTests
         }
 
         public AppUserEventsGateway Gateway(
-            AuthenticatedPrincipal user, string appId, long? processId = null, string? sender = null, string[]? granted = null) =>
+            AuthenticatedPrincipal user, string appId, long? processId = null, KazoIntentSender? sender = null, string[]? granted = null) =>
             new(Log, new FixedCapabilities(granted ?? [AppCapabilities.EventsWrite]), UserEventOwner.Of(user), appId, processId, () => sender);
 
         /// <summary>An app of <paramref name="user"/> holding every capability: only the file's mode decides.</summary>
