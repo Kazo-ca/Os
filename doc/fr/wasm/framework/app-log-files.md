@@ -50,7 +50,8 @@ IReadOnlyList<KazoUserEventEntry> history = await KazoEvents.ReadAsync(
   l'appel), le processus et, quand il le connaît, l'expéditeur (l'app qui a lancé
   celle-ci ou lui a fait ouvrir un fichier, ADR 0253). Une ligne a le format de
   tous les journaux (ADR 0045), avec `kind`, `subject.type`, `subject.id`,
-  `subject.name` et `sender` dans le bloc de propriétés :
+  `subject.name`, `sender` et `sender-kind` (`app`, `shell`, `desktop`,
+  `notification` ou `system`, ADR 0291) dans le bloc de propriétés :
   `2026-11-18T09:30:00.000Z INFO  org.example.vm[42]: Windows 98 démarrée {kind=x86.vm.started, memory=64 MiB, subject.id=4d2c, subject.name=Windows 98, subject.type=vm}`.
 - **Refusé** (`ArgumentException`) : un genre vide ou avec des espaces (128
   caractères au plus), un genre `kazoos.*` (réservé aux événements de l'OS), un
