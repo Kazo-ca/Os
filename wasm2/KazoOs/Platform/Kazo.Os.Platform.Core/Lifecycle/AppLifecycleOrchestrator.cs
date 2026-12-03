@@ -34,7 +34,7 @@ namespace Kazo.Os.Platform.Core.Lifecycle;
 /// allowed to ask. <see cref="AppIntentDispatcher"/> is the policy layer that capability-gates
 /// requests before calling here.
 /// </summary>
-public sealed class AppLifecycleOrchestrator
+public sealed partial class AppLifecycleOrchestrator
 {
     private readonly AppCatalog _catalog;
     private readonly IReadOnlyDictionary<string, AppDescriptor> _descriptors;
@@ -346,7 +346,7 @@ public sealed class AppLifecycleOrchestrator
     {
         AppIntentDelivery? delivery = request.Intent
             ?? (request.Arguments.Count > 0
-                ? new AppIntentDelivery(AppIntentIds.LaunchApp) { Arguments = [.. request.Arguments] }
+                ? new AppIntentDelivery(AppIntentIds.LaunchApp) { Arguments = [.. request.Arguments], Sender = request.Sender }
                 : null);
         if (delivery is not null
             && TryGetRunningInstance(existing.Pid, out _, out IAppExecutionContext? running)
@@ -440,6 +440,8 @@ public sealed class AppLifecycleOrchestrator
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        // ADR 0253 §1: every launch carries its sender, marked by the OS, and so does its intent.
+        request = MarkSender(request);
 
         // ADR 0239: an app the user opens starts only on the latest Kazo OS, checked before its
         // assemblies load (they would come from the outdated copy).
@@ -508,6 +510,7 @@ public sealed class AppLifecycleOrchestrator
             }
 
             DeliverToRunningInstance(existing, request);
+            LogLaunch(descriptor.Manifest, request, activated: true);
             return new AppLaunchResult(AppLaunchStatus.FocusedExisting, existing);
         }
 
@@ -625,7 +628,10 @@ public sealed class AppLifecycleOrchestrator
         if (context is AppExecutionContext withIntent)
         {
             withIntent.Intent = request.Intent;
+            withIntent.Sender = request.Sender;
         }
+
+        LogLaunch(descriptor.Manifest, request, activated: false);
 
         if (request.Program is { } program && context is AppExecutionContext withProgram)
         {

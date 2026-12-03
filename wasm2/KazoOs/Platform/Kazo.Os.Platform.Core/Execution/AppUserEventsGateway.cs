@@ -18,7 +18,7 @@ internal sealed class AppUserEventsGateway : IAppUserEventsGateway
     private readonly UserEventOwner _owner;
     private readonly string _appId;
     private readonly long? _processId;
-    private readonly Func<string?> _sender;
+    private readonly Func<KazoIntentSender?> _sender;
 
     /// <summary>Creates the gateway for one app instance.</summary>
     /// <param name="log">The OS's user journals.</param>
@@ -27,7 +27,7 @@ internal sealed class AppUserEventsGateway : IAppUserEventsGateway
     /// <param name="appId">The app, taken from its manifest.</param>
     /// <param name="processId">The app's process.</param>
     /// <param name="sender">
-    /// Reads the app that launched this instance or opened a file with it, when there is one; read at
+    /// Reads the sender the OS marked on this instance's launch (ADR 0253), when there is one; read at
     /// each write because the launch sets it after the context is built.
     /// </param>
     public AppUserEventsGateway(
@@ -36,7 +36,7 @@ internal sealed class AppUserEventsGateway : IAppUserEventsGateway
         UserEventOwner owner,
         string appId,
         long? processId,
-        Func<string?> sender)
+        Func<KazoIntentSender?> sender)
     {
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
@@ -52,7 +52,8 @@ internal sealed class AppUserEventsGateway : IAppUserEventsGateway
     {
         using Kazo.Os.AppSdk.KazoExecutionContext.KernelScope kernel = Kazo.Os.AppSdk.KazoExecutionContext.EnterKernel();
         _capabilities.Require(AppCapabilities.EventsWrite);
-        _log.Write(_owner, new UserEventAuthor(_appId, _processId, _sender()), userEvent);
+        KazoIntentSender? sender = _sender();
+        _log.Write(_owner, new UserEventAuthor(_appId, _processId, sender?.AppId) { SenderKind = sender?.KindName }, userEvent);
     }
 
     /// <inheritdoc />

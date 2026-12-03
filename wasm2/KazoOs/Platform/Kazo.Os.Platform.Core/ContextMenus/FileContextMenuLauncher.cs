@@ -97,9 +97,11 @@ public sealed class FileContextMenuLauncher
         IEnumerable<IReadOnlyList<string>> batches = entry.Selection == AppContextMenus.SelectionEach
             ? paths.Select(static path => (IReadOnlyList<string>)[path])
             : [paths];
+        // ADR 0253 §1: an entry of the file menu is the user's gesture on a surface of the OS.
+        KazoIntentSender sender = new(ShellAppId, principal.UserId.ToString(), KazoIntentSenderKind.Desktop);
         return [.. batches.Select(batch => declared
-            ? new AppLaunchRequest(target, principal, [], Intent: new AppIntentDelivery(intent, PayloadOf(batch, scope, entry.Name), ShellAppId))
-            : new AppLaunchRequest(target, principal, [intent, .. batch]))];
+            ? new AppLaunchRequest(target, principal, [], Intent: new AppIntentDelivery(intent, PayloadOf(batch, scope, entry.Name), ShellAppId)) { Sender = sender }
+            : new AppLaunchRequest(target, principal, [intent, .. batch]) { Sender = sender })];
     }
 
     /// <summary>Runs one click of an entry: every launch of <see cref="BuildLaunches"/>, in order.</summary>

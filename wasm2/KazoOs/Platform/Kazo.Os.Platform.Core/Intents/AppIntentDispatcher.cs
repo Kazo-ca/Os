@@ -227,6 +227,34 @@ public sealed class AppIntentDispatcher
     /// <summary>Media type of a directory, whose default handler is the file manager (ADR 0039).</summary>
     public const string DirectoryMediaType = "inode/directory";
 
+    /// <summary>
+    /// The OS's own surface apps (ADR 0291, 341 A): a request that comes from them is the user's gesture on
+    /// the desktop or in the file manager (double-click, <c>.desktop</c> shortcut, "Open with"), marked
+    /// <see cref="KazoIntentSenderKind.Desktop"/>; any other app is <see cref="KazoIntentSenderKind.App"/>.
+    /// </summary>
+    public static IReadOnlySet<string> SurfaceAppIds { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "org.kazoos.desktop",
+        "org.kazoos.file-explorer",
+    };
+
+    /// <summary>
+    /// Marks the sender of a request (ADR 0253 §1): the caller the OS bound to the gateway, never anything
+    /// the caller put in its arguments. For the logs only; no permission reads it (ADR 0253 §2).
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The sender.</returns>
+    public static KazoIntentSender SenderOf(AppIntentRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return SenderOf(request.CallerAppId, request.UserId);
+    }
+
+    private static KazoIntentSender SenderOf(string callerAppId, string userId) => new(
+        callerAppId,
+        userId,
+        SurfaceAppIds.Contains(callerAppId) ? KazoIntentSenderKind.Desktop : KazoIntentSenderKind.App);
+
     private bool HasAppsLaunch(string callerAppId, string userId, AppAuthority actingAuthority) =>
         _grants.Evaluate(callerAppId, userId, AppCapabilities.AppsLaunch, actingAuthority, AppAuthority.User).Granted;
 
@@ -239,7 +267,8 @@ public sealed class AppIntentDispatcher
             return new AppIntentDispatchResult(AppIntentDispatchStatus.CapabilityDenied, ErrorCode: "intent.capability-denied");
         }
 
-        AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(intent.TargetAppId, principal, intent.Arguments));
+        AppLaunchResult launch = await _orchestrator.LaunchAsync(
+            new AppLaunchRequest(intent.TargetAppId, principal, intent.Arguments) { Sender = SenderOf(request) });
         return ToDispatchResult(launch);
     }
 
@@ -266,7 +295,7 @@ public sealed class AppIntentDispatcher
         }
 
         AppLaunchResult launch = await _orchestrator.LaunchAsync(
-            new AppLaunchRequest(resolution.AppId!, principal, [intent.Path.Value]));
+            new AppLaunchRequest(resolution.AppId!, principal, [intent.Path.Value]) { Sender = SenderOf(request) });
         return ToDispatchResult(launch);
     }
 
@@ -338,7 +367,9 @@ public sealed class AppIntentDispatcher
         }
         else
         {
-            session = ShellSession.CreateDetached(principal, intent.WorkingDirectory, Processes.LoginEnvironment.DefaultHostName);
+            // ADR 0291 344 A: the commands of a detached shell carry the app that asked.
+            session = ShellSession.CreateDetached(
+                principal, intent.WorkingDirectory, Processes.LoginEnvironment.DefaultHostName, request.CallerAppId);
         }
 
         using StringWriter standardOutput = new();
@@ -439,7 +470,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [parent.Value, SelectArgumentPrefix + intent.Path.Value];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.RevealFile, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.RevealFile, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -482,7 +516,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [intent.Path.Value];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             resolution.AppId!, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.EditFile, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.EditFile, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch) with { FellBackToOpen = fellBack };
     }
 
@@ -536,7 +573,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [intent.Uri.OriginalString];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             resolution.AppId!, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.OpenUri, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.OpenUri, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -566,7 +606,10 @@ public sealed class AppIntentDispatcher
             : (SettingsAppId, new[] { SettingsAppArgumentPrefix + intent.TargetAppId });
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return launch.Status == AppLaunchStatus.NotFound && !ownPage
             ? new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.show-settings.no-settings-app")
             : ToDispatchResult(launch);
@@ -599,7 +642,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [SettingsPageArgumentPrefix + intent.PageId];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             SettingsAppId, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return launch.Status == AppLaunchStatus.NotFound
             ? new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.show-settings.no-settings-app")
             : ToDispatchResult(launch);
@@ -677,7 +723,10 @@ public sealed class AppIntentDispatcher
 
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, [],
-            Intent: new AppIntentDelivery(intent.IntentId, intent.PayloadJson, request.CallerAppId)));
+            Intent: new AppIntentDelivery(intent.IntentId, intent.PayloadJson, request.CallerAppId))
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -752,7 +801,10 @@ public sealed class AppIntentDispatcher
                 [],
                 Interactive: false,
                 SystemScope: true)
-            : new AppLaunchRequest(targetAppId, principal, []);
+            {
+                Sender = SenderOf(callerAppId, userId),
+            }
+            : new AppLaunchRequest(targetAppId, principal, []) { Sender = SenderOf(callerAppId, userId) };
         AppLaunchResult launch = await _orchestrator.LaunchAsync(request);
         return launch.Status switch
         {

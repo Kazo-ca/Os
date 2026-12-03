@@ -157,6 +157,15 @@ public interface IAppExecutionContext
     AppIntentDelivery? Intent => null;
 
     /// <summary>
+    /// Gets who launched this instance (ADR 0253 §1, ADR 0291 340 A): an app, a shell, the user on a
+    /// surface of the OS, a notification or the OS itself. Set by the OS at every launch, even one with
+    /// no <see cref="Intent"/>; an intent handed later to the running instance carries its own
+    /// <see cref="AppIntentDelivery.Sender"/>. It is for the logs only and never enters a permission
+    /// decision (ADR 0253 §2). Defaults to <see langword="null"/> so existing implementations keep compiling.
+    /// </summary>
+    KazoIntentSender? Sender => null;
+
+    /// <summary>
     /// Raised when the OS hands an intent to this already running instance instead of starting a new
     /// one: a <see cref="AppManifest.SingleInstancePerUser"/> window app or a service, like a second
     /// <c>GApplication</c> activation (ADR 0096, section 5). Defaults to an event that is never

@@ -223,3 +223,9 @@ static Kazo.Os.Platform.Core.Programs.ShellProgramServices.operator ==(Kazo.Os.P
 static readonly Kazo.Os.Platform.Core.Diagnostics.FileUserEventLog.RateLimitInterval -> System.TimeSpan
 static readonly Kazo.Os.Platform.Core.Diagnostics.LogFileTarget.UserLogDirectory -> Kazo.Os.App.Abstractions.VirtualPath
 *REMOVED*Kazo.Os.Platform.Core.Roles.FeatureOperationTickets.Issue(string! featureId, string! operation, Kazo.Os.AppSdk.Features.KazoAuthenticationScope scope, string! authenticatedBy, string! userId) -> Kazo.Os.AppSdk.Features.KazoAuthenticationTicket!
+Kazo.Os.Platform.Core.Diagnostics.UserEventAuthor.SenderKind.get -> string?
+Kazo.Os.Platform.Core.Diagnostics.UserEventAuthor.SenderKind.init -> void
+Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Sender.get -> Kazo.Os.App.Abstractions.KazoIntentSender?
+Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Sender.init -> void
+static Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.SenderOf(Kazo.Os.App.Abstractions.AppIntentRequest! request) -> Kazo.Os.App.Abstractions.KazoIntentSender!
+static Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.SurfaceAppIds.get -> System.Collections.Generic.IReadOnlySet<string!>!

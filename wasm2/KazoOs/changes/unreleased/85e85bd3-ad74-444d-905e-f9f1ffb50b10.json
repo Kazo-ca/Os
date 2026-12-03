@@ -1,0 +1,19 @@
+{
+  "id": "85e85bd3-ad74-444d-905e-f9f1ffb50b10",
+  "category": "new",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "Apps know who launched them",
+    "fr": "Les apps savent qui les a lancées"
+  },
+  "description": {
+    "en": "The OS now marks the sender of every launch and file opening: IAppExecutionContext.Sender and AppIntentDelivery.Sender give the app, the user and the kind (App, Shell, Desktop, Notification or System). It is set by the OS, never by the caller, and is for logs only: no permission reads it. /var/log/syslog records each launch (apps: launched <app> by <kind>:<appId>), except the commands typed in a shell, and the user's event log adds sender-kind next to sender.",
+    "fr": "L’OS marque maintenant l’expéditeur de chaque lancement et de chaque ouverture de fichier : IAppExecutionContext.Sender et AppIntentDelivery.Sender donnent l’app, l’usager et la sorte (App, Shell, Desktop, Notification ou System). Il est fixé par l’OS, jamais par l’appelant, et sert au journal seulement : aucune permission ne le lit. /var/log/syslog note chaque lancement (apps: launched <app> by <kind>:<appId>), sauf les commandes tapées dans un shell, et le journal de l’usager ajoute sender-kind à côté de sender."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0253-marked-sender-on-launch-and-open.md",
+    "doc/en/wasm/dev/adr/0291-marked-sender-adjustments.md"
+  ]
+}

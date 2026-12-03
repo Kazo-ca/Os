@@ -14,7 +14,14 @@ namespace Kazo.Os.Platform.Core.Diagnostics;
 /// <param name="AppId">App that wrote the event; an <c>org.kazoos.*</c> id for the OS's own events.</param>
 /// <param name="ProcessId">Process of the app, when there is one.</param>
 /// <param name="SenderAppId">App that launched the writer or opened a file with it (ADR 0253), when known.</param>
-public sealed record UserEventAuthor(string AppId, long? ProcessId = null, string? SenderAppId = null);
+public sealed record UserEventAuthor(string AppId, long? ProcessId = null, string? SenderAppId = null)
+{
+    /// <summary>
+    /// Gets how the sender asked (ADR 0291, 345 A), as <see cref="Kazo.Os.App.Abstractions.KazoIntentSender.KindName"/>,
+    /// when known; written as <c>sender-kind</c> next to <c>sender</c>.
+    /// </summary>
+    public string? SenderKind { get; init; }
+}
 
 /// <summary>
 /// The account a user event belongs to: its stable identifier names the directory, and the file is
@@ -383,6 +390,11 @@ public sealed class FileUserEventLog : IUserEventLog
         if (!string.IsNullOrWhiteSpace(author.SenderAppId))
         {
             properties[KazoUserEventProperties.Sender] = author.SenderAppId;
+        }
+
+        if (!string.IsNullOrWhiteSpace(author.SenderKind))
+        {
+            properties[KazoUserEventProperties.SenderKind] = author.SenderKind;
         }
 
         string line = LogLineFormat.Format(

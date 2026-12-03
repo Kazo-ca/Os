@@ -1365,6 +1365,11 @@ internal static class WireCodec
             writer.WriteString("snd", sender);
         }
 
+        if (delivery.Sender is { } marked)
+        {
+            WriteIntentSender(writer, "sd", marked);
+        }
+
         WriteStrings(writer, "ar", delivery.Arguments);
         writer.WriteEndObject();
     }
@@ -1372,8 +1377,22 @@ internal static class WireCodec
     public static AppIntentDelivery ReadIntentDelivery(JsonElement element) =>
         new(element.GetString("id"), element.GetOptionalString("pl"), element.GetOptionalString("snd"))
         {
-            Arguments = ReadStrings(element, "ar")
+            Arguments = ReadStrings(element, "ar"),
+            Sender = element.GetOptional("sd") is { } sender ? ReadIntentSender(sender) : null
         };
+
+    /// <summary>Writes the sender the OS marked on a launch or an intent (ADR 0253) as the object <paramref name="name"/>.</summary>
+    public static void WriteIntentSender(Utf8JsonWriter writer, string name, KazoIntentSender sender)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("a", sender.AppId);
+        writer.WriteString("u", sender.UserId);
+        writer.WriteNumber("k", (int)sender.Kind);
+        writer.WriteEndObject();
+    }
+
+    public static KazoIntentSender ReadIntentSender(JsonElement element) =>
+        new(element.GetString("a"), element.GetString("u"), (KazoIntentSenderKind)element.GetInt32("k"));
 
     public static void WriteClipboardFiles(Utf8JsonWriter writer, KazoClipboardFileList? files)
     {
