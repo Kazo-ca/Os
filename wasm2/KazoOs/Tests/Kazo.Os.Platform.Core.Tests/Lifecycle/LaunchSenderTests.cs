@@ -39,15 +39,20 @@ public sealed class LaunchSenderTests
     }
 
     [Fact]
-    public void An_intent_already_marked_keeps_its_sender()
+    public void An_intent_always_carries_the_sender_of_its_request()
     {
-        KazoIntentSender intentSender = new("org.kazoos.file-explorer", _alice.UserId.ToString(), KazoIntentSenderKind.Desktop);
+        KazoIntentSender requestSender = new("org.kazoos.file-explorer", _alice.UserId.ToString(), KazoIntentSenderKind.Desktop);
+        KazoIntentSender other = new("org.example.forged", _alice.UserId.ToString(), KazoIntentSenderKind.System);
         AppLaunchRequest request = new(
-            "org.kazoos.notepad", _alice, [], Intent: new AppIntentDelivery(AppIntentIds.EditFile) { Sender = intentSender });
+            "org.kazoos.notepad", _alice, [], Intent: new AppIntentDelivery(AppIntentIds.EditFile) { Sender = other })
+        {
+            Sender = requestSender,
+        };
 
         AppLaunchRequest marked = AppLifecycleOrchestrator.MarkSender(request);
 
-        Assert.Same(intentSender, marked.Intent!.Sender);
+        Assert.Equal(requestSender, marked.Intent!.Sender);
+        Assert.Equal(requestSender, marked.Sender);
     }
 
     [Theory]

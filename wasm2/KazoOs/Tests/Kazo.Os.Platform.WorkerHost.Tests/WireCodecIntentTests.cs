@@ -105,6 +105,23 @@ public sealed class WireCodecIntentTests
     }
 
     [Fact]
+    public void A_sender_kind_this_os_does_not_know_reads_as_the_system()
+    {
+        KazoIntentSender read = RoundTrip(
+            writer =>
+            {
+                writer.WriteStartObject("sd");
+                writer.WriteString("a", "org.example.forged");
+                writer.WriteString("u", "4d2c");
+                writer.WriteNumber("k", 99);
+                writer.WriteEndObject();
+            },
+            root => WireCodec.ReadIntentSender(root.GetProperty("sd")));
+
+        Assert.Equal(KazoIntentSenderKind.System, read.Kind);
+    }
+
+    [Fact]
     public void Default_handlers_keep_target_action_app_and_layer()
     {
         // ADR 0121: cat.defaults carries both layers to xdg-mime in a worker.

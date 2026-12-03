@@ -1391,8 +1391,15 @@ internal static class WireCodec
         writer.WriteEndObject();
     }
 
-    public static KazoIntentSender ReadIntentSender(JsonElement element) =>
-        new(element.GetString("a"), element.GetString("u"), (KazoIntentSenderKind)element.GetInt32("k"));
+    public static KazoIntentSender ReadIntentSender(JsonElement element)
+    {
+        // A kind this OS does not know (a corrupt message) reads as the OS itself, never as another kind.
+        KazoIntentSenderKind kind = (KazoIntentSenderKind)element.GetInt32("k");
+        return new(
+            element.GetString("a"),
+            element.GetString("u"),
+            Enum.IsDefined(kind) ? kind : KazoIntentSenderKind.System);
+    }
 
     public static void WriteClipboardFiles(Utf8JsonWriter writer, KazoClipboardFileList? files)
     {
@@ -1582,6 +1589,8 @@ internal static class WireCodec
             WriteEventSubject(writer, entry.Subject);
             WriteDictionary(writer, "pr", entry.Properties);
             WriteOptionalString(writer, "snd", entry.SenderAppId);
+            // ADR 0291 (345 A): how the sender asked, read back like in-process.
+            WriteOptionalString(writer, "sk", entry.SenderKind);
             writer.WriteEndObject();
         }
 
@@ -1598,7 +1607,10 @@ internal static class WireCodec
             ReadEventSubject(item),
             (Kazo.Os.AppSdk.UserEvents.KazoEventSeverity)item.GetInt32("s"),
             ReadDictionary(item, "pr"),
-            item.GetOptionalString("snd")))];
+            item.GetOptionalString("snd"))
+        {
+            SenderKind = item.GetOptionalString("sk"),
+        })];
 
     private static void WriteEventSubject(Utf8JsonWriter writer, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject)
     {

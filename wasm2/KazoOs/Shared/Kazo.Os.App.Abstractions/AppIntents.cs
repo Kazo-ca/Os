@@ -223,6 +223,10 @@ public sealed record AppIntentDelivery(string IntentId, string? PayloadJson = nu
     /// Gets the app that sent it: <see cref="Sender"/>'s app when the OS marked one, otherwise the
     /// value given at construction.
     /// </summary>
+    /// <remarks>
+    /// Once <see cref="Sender"/> is set it wins: setting this property (<c>with { SenderAppId = … }</c>)
+    /// then changes nothing visible. Equality compares <see cref="Sender"/> and the value given here.
+    /// </remarks>
     public string? SenderAppId
     {
         get => Sender?.AppId ?? _senderAppId;

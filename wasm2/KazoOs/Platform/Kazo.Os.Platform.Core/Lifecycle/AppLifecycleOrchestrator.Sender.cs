@@ -13,7 +13,7 @@ public sealed partial class AppLifecycleOrchestrator
     /// <summary>
     /// Gives <paramref name="request"/> its sender: the one set by the part of the OS that received the
     /// request, or <see cref="KazoIntentSenderKind.System"/> for a launch the OS makes on its own; and
-    /// marks the request's intent with it when the intent has none.
+    /// marks the request's intent with the same sender, so the process and its intent never disagree.
     /// </summary>
     /// <param name="request">The launch request.</param>
     /// <returns>The request, with <see cref="AppLaunchRequest.Sender"/> set.</returns>
@@ -21,8 +21,8 @@ public sealed partial class AppLifecycleOrchestrator
     {
         KazoIntentSender sender = request.Sender ?? new KazoIntentSender(
             KazoIntentSender.SystemAppId, request.Principal.UserId.ToString(), KazoIntentSenderKind.System);
-        AppIntentDelivery? intent = request.Intent is { Sender: null } unmarked
-            ? unmarked with { Sender = sender }
+        AppIntentDelivery? intent = request.Intent is { } delivery && !Equals(delivery.Sender, sender)
+            ? delivery with { Sender = sender }
             : request.Intent;
         return request with { Sender = sender, Intent = intent };
     }

@@ -60,16 +60,21 @@ public sealed class WireCodecUserEventsTests
             new KazoEventSubject("vm", "4d2c", "Windows 98"),
             KazoEventSeverity.Info,
             new Dictionary<string, string> { ["memory"] = "64 MiB" },
-            "org.kazoos.file-explorer");
+            "org.kazoos.file-explorer")
+        {
+            SenderKind = "desktop",
+        };
 
         IReadOnlyList<KazoUserEventEntry> copy = RoundTrip(
-            writer => WireCodec.WriteUserEventEntries(writer, [entry, entry with { ProcessId = null, Subject = null, SenderAppId = null }]),
+            writer => WireCodec.WriteUserEventEntries(
+                writer, [entry, entry with { ProcessId = null, Subject = null, SenderAppId = null, SenderKind = null }]),
             WireCodec.ReadUserEventEntries);
 
         Assert.Equal(2, copy.Count);
         Assert.Equal(entry with { Properties = copy[0].Properties }, copy[0]);
         Assert.Equal(entry.Properties, copy[0].Properties);
-        Assert.Equal((null, null, null), (copy[1].ProcessId, copy[1].Subject, copy[1].SenderAppId));
+        Assert.Equal("desktop", copy[0].SenderKind);
+        Assert.Equal((null, null, null, null), (copy[1].ProcessId, copy[1].Subject, copy[1].SenderAppId, copy[1].SenderKind));
     }
 
     private static T RoundTrip<T>(Action<Utf8JsonWriter> write, Func<JsonElement, T> read)

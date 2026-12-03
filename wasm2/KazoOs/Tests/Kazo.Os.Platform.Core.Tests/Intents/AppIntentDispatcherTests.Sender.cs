@@ -110,6 +110,34 @@ public sealed partial class AppIntentDispatcherTests
         Assert.Equal(AppIntentDispatchStatus.CapabilityDenied, result.Status);
     }
 
+    [Fact]
+    public async Task A_second_activation_hands_its_own_sender_to_the_open_instance()
+    {
+        Fixture fixture = new(NotepadManifest() with { SingleInstancePerUser = true });
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        fixture.Grant(SenderTestCallerId, principal, AppCapabilities.AppsLaunch);
+        fixture.Grant("org.kazoos.file-explorer", principal, AppCapabilities.AppsLaunch);
+        AppIntentDispatchResult first = await fixture.Dispatcher.DispatchAsync(
+            new AppIntentRequest(Guid.NewGuid(), SenderTestCallerId, principal.UserId.ToString(), new LaunchAppIntent("org.kazoos.notepad", [])),
+            principal);
+        List<AppIntentDelivery> received = [];
+        first.Context!.IntentReceived += (_, delivery) => received.Add(delivery);
+
+        await fixture.Dispatcher.DispatchAsync(
+            new AppIntentRequest(
+                Guid.NewGuid(), "org.kazoos.file-explorer", principal.UserId.ToString(),
+                new OpenFileIntent(VirtualPath.Parse("/home/alice/notes.txt"), FileIntentAction.Open)),
+            principal);
+
+        AppIntentDelivery delivery = Assert.Single(received);
+        Assert.Equal(AppIntentIds.LaunchApp, delivery.IntentId);
+        Assert.Equal(
+            new KazoIntentSender("org.kazoos.file-explorer", principal.UserId.ToString(), KazoIntentSenderKind.Desktop),
+            delivery.Sender);
+        // The process keeps the sender of its first launch.
+        Assert.Equal(KazoIntentSenderKind.App, first.Context.Sender!.Kind);
+    }
+
     [Theory]
     [InlineData("org.kazoos.desktop", KazoIntentSenderKind.Desktop)]
     [InlineData("org.kazoos.file-explorer", KazoIntentSenderKind.Desktop)]
