@@ -325,6 +325,12 @@ public sealed partial class AppNetworkGateway : IAppNetworkGateway
         using Kazo.Os.AppSdk.KazoExecutionContext.KernelScope kernel = Kazo.Os.AppSdk.KazoExecutionContext.EnterKernel();
         // A socket carries arbitrary bytes both ways: it is a write, like an HTTP POST.
         _capabilities.Require(AppCapabilities.NetworkSimulatedWrite);
+        // ADR 0255 §1: only a Feature holding network.real.access files a connection under a flow identity.
+        string? flowIdentity = options?.FlowIdentity;
+        if (flowIdentity is not null)
+        {
+            RequireFlowIdentity(flowIdentity);
+        }
 
         bool udp = protocol == ProxyProtocol.Udp;
         Route route = await RouteAsync(hostNameOrAddress, cancellationToken).ConfigureAwait(false);
@@ -349,7 +355,8 @@ public sealed partial class AppNetworkGateway : IAppNetworkGateway
                 real.ServerBaseUrl, real.AccessToken, protocol, new ProxyStreamRequest(hostNameOrAddress, port, _appId)
                 {
                     UseTls = options?.UseTls == true,
-                    TargetHost = options?.UseTls == true ? options.TargetHost : null
+                    TargetHost = options?.UseTls == true ? options.TargetHost : null,
+                    Identity = flowIdentity
                 },
                 cancellationToken)
                 .ConfigureAwait(false);
@@ -471,6 +478,8 @@ public sealed partial class AppNetworkGateway : IAppNetworkGateway
         ProxyErrorCode.RelayDisabled => KazoNetworkError.RelayDisabled,
         ProxyErrorCode.SimulatedDomainBlocked => KazoNetworkError.HostNotFound,
         ProxyErrorCode.TlsFailed => KazoNetworkError.TlsFailed,
+        ProxyErrorCode.IdentityDenied => KazoNetworkError.RelayIdentityDenied,
+        ProxyErrorCode.IdentityUndecided => KazoNetworkError.RelayIdentityUndecided,
         _ => KazoNetworkError.ConnectionFailed
     };
 

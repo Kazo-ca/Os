@@ -36,8 +36,19 @@ public interface IProxyGrantIssuer
 /// <param name="policy">The effective relay policy (<see cref="ProxyRelayPolicy.AcceptOsGrants"/>).</param>
 /// <param name="db">The server database holding the synchronized grants.</param>
 /// <param name="audit">Records <c>PROXY_GRANT_ISSUE</c> and <c>PROXY_GRANT_REVOKE</c>.</param>
-public sealed class ProxyGrantIssuer(ProxyRelayPolicy policy, KazoOsServerDbContext db, IAuditService audit) : IProxyGrantIssuer
+/// <param name="identities">
+/// Records the decisions of a Feature's flow identities (ADR 0255 §2), for a request that names an
+/// <see cref="ProxyGrantIssueRequest.Identity"/>; built from the other arguments when omitted.
+/// </param>
+public sealed class ProxyGrantIssuer(
+    ProxyRelayPolicy policy,
+    KazoOsServerDbContext db,
+    IAuditService audit,
+    IProxyIdentityStore? identities = null) : IProxyGrantIssuer
 {
+    private readonly IProxyIdentityStore _identities =
+        identities ?? new ProxyIdentityStore(policy, db, new ProxyGrantAuthority(policy, db), audit);
+
     /// <summary>The most ports one grant may approve.</summary>
     public const int MaxPorts = 64;
 
@@ -56,6 +67,18 @@ public sealed class ProxyGrantIssuer(ProxyRelayPolicy policy, KazoOsServerDbCont
         {
             throw new ProxyRequestException(ProxyErrorCode.GrantIssuingDisabled,
                 "The operator turned off the grants the OS asks for (KazoOs:Proxy:AcceptOsGrants).");
+        }
+
+        if (request.Identity is not null)
+        {
+            // ADR 0255 §2: a decision for one flow identity of a Feature, not the app's own grant.
+            await EnsureDeviceAsync(accountId, deviceId, cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(request.AppId) || request.AppId.Length > MaxIdLength)
+            {
+                throw new ProxyRequestException(ProxyErrorCode.CapabilityDenied, "A valid registered application identifier is required.");
+            }
+
+            return await _identities.DecideAsync(accountId, deviceId, request, cancellationToken).ConfigureAwait(false);
         }
 
         IReadOnlyList<string> ports = Validate(request);

@@ -383,6 +383,9 @@ public sealed class AppExecutionContextFactory
             {
                 RelayPolicy = RelayPolicy,
                 Lifetime = cancellationToken,
+                // ADR 0255 §1, ADR 0292 §1: only a Feature files its connections under flow identities.
+                IsFeature = manifest.Kind == AppKind.Feature,
+                UserId = userId,
                 // ADR 0282 §4 and ADR 0284: the only hosts a direct request may reach.
                 DirectHosts = manifest.DirectNetworkHosts ?? [],
                 ProviderHosts = AppDriveProviders.HostsOf(manifest),

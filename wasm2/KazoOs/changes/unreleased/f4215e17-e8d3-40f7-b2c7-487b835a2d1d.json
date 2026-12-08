@@ -1,0 +1,19 @@
+{
+  "id": "f4215e17-e8d3-40f7-b2c7-487b835a2d1d",
+  "category": "new",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "A Feature's connections through the relay have their own identity and rules",
+    "fr": "Les connexions d’une Feature par le relais ont leur propre identité et leurs règles"
+  },
+  "description": {
+    "en": "A Feature holding network.real.access can file each connection relayed by the Kazo server under a flow identity (KazoTcpConnectOptions.FlowIdentity) and record a decision for it with KazoRelayIdentities.DecideAsync: allowed or denied, targets (host:port), duration (session, end of program with a deadline of at most 24 hours, or always) and limits (streams, idle time, ports). The relay refuses a stream that its decision does not allow (RelayIdentityDenied, close 4003) or that has no decision yet (RelayIdentityUndecided, close 4004), always refuses UDP 53 and IPv6 for an identity, logs opens, closes and refusals with the identity, and KazoRelayAudit.ReadAsync reads that log back. Other apps cannot use identities.",
+    "fr": "Une Feature qui tient network.real.access peut ranger chaque connexion relayée par le serveur Kazo sous une identité de flux (KazoTcpConnectOptions.FlowIdentity) et enregistrer sa décision avec KazoRelayIdentities.DecideAsync : permise ou refusée, cibles (hôte:port), durée (session, fin du programme avec une date limite de 24 heures au plus, ou toujours) et limites (flux, inactivité, ports). Le relais refuse un flux que sa décision ne permet pas (RelayIdentityDenied, fermeture 4003) ou qui n’a pas encore de décision (RelayIdentityUndecided, fermeture 4004), refuse toujours UDP 53 et IPv6 pour une identité, journalise ouvertures, fermetures et refus avec l’identité, et KazoRelayAudit.ReadAsync relit ce journal. Les autres apps ne peuvent pas utiliser d’identités."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0255-relay-identities-and-decisions-of-a-feature.md",
+    "doc/en/wasm/dev/adr/0292-relay-feature-identities-adjustments.md"
+  ]
+}
