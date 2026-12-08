@@ -217,6 +217,12 @@ public sealed class WorkerRemoteProcessHost : IRemoteProcessHost
             WireCodec.WriteIntentDelivery(writer, "it", intent);
         }
 
+        if (context.Sender is { } sender)
+        {
+            // ADR 0253 §1: the sender of the launch, read by the process as IAppExecutionContext.Sender.
+            WireCodec.WriteIntentSender(writer, "sd", sender);
+        }
+
         if (context.Program.Launch is { } program)
         {
             WireCodec.WriteProgramLaunch(writer, "pg", program);

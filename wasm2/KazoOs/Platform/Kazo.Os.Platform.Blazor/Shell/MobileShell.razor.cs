@@ -96,7 +96,8 @@ public partial class MobileShell
             // Mobile icons return to an existing app process instead of creating a new window on every tap.
             WindowRuntimeState? existing = WindowRuntime.Windows.LastOrDefault(window => window.AppId == app.Id);
             if (existing is not null) { ActivateRecent(existing.Id); return; }
-            AppLaunchResult result = await Orchestrator.LaunchAsync(new AppLaunchRequest(app.Id, principal, []));
+            AppLaunchResult result = await Orchestrator.LaunchAsync(
+                new AppLaunchRequest(app.Id, principal, []) { Sender = ShellLaunchSender.Desktop(principal) });
             if (result.IsSuccess) await MobileLaunchCoordinator.PresentAsync(app, result);
             else _mobileLaunchError = result.ErrorMessage ?? L["Shell.LaunchFailed"];
         }

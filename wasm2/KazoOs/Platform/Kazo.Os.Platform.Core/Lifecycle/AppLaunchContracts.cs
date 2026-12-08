@@ -104,6 +104,16 @@ public sealed record AppLaunchRequest(
     /// starts a new instance, which never counts as the app's single instance (ADR 0289 §3).
     /// </summary>
     public ProgramLaunch? Program { get; init; }
+
+    /// <summary>
+    /// Gets who asked for this launch (ADR 0253 §1): set by the part of the OS that received the request
+    /// (the intent dispatcher, the shell, the desktop shell, a notification, the automatic start), never
+    /// by the app asking. <see cref="AppLifecycleOrchestrator"/> marks a request that has none as
+    /// <see cref="KazoIntentSenderKind.System"/>, hands it to the new process as
+    /// <see cref="IAppExecutionContext.Sender"/> and to its intent, and writes it to <c>/var/log/syslog</c>.
+    /// It never enters a permission decision (ADR 0253 §2).
+    /// </summary>
+    public KazoIntentSender? Sender { get; init; }
 }
 
 /// <summary>Identifies the stable outcome of one launch attempt.</summary>

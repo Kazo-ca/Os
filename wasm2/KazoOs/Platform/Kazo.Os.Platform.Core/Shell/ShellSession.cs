@@ -68,7 +68,9 @@ public sealed class ShellSession
     /// <param name="principal">The user the commands run as.</param>
     /// <param name="workingDirectory">Starting directory; the home directory when omitted.</param>
     /// <param name="hostName">Machine name for <c>$HOSTNAME</c>-like displays.</param>
-    internal static ShellSession CreateDetached(AuthenticatedPrincipal principal, VirtualPath? workingDirectory, string hostName)
+    /// <param name="requestingAppId">The app that asked for the line, the sender of its commands (ADR 0291, 344 A).</param>
+    internal static ShellSession CreateDetached(
+        AuthenticatedPrincipal principal, VirtualPath? workingDirectory, string hostName, string? requestingAppId = null)
     {
         ArgumentNullException.ThrowIfNull(principal);
         string directory = workingDirectory?.Value ?? principal.HomePath;
@@ -83,7 +85,10 @@ public sealed class ShellSession
             new DetachedShellEnvironment(principal.LoginName.Value, hostName, directory, variables),
             host: null,
             processId: null,
-            isInteractive: false);
+            isInteractive: false)
+        {
+            RequestingAppId = requestingAppId,
+        };
     }
 
     /// <summary>Gets the hosting app's context, or <see langword="null"/> for a detached shell.</summary>
@@ -95,6 +100,22 @@ public sealed class ShellSession
     /// <see langword="null"/> for any other shell, scripts included.
     /// </summary>
     internal IAppExecutionContext? HostApp { get; init; }
+
+    /// <summary>
+    /// Gets the app the dispatcher ran a detached shell for (<c>ExecuteCommandIntent</c> with no caller
+    /// context, ADR 0291 344 A): the sender of its commands when the shell has no hosting app.
+    /// </summary>
+    internal string? RequestingAppId { get; init; }
+
+    /// <summary>
+    /// Gets the sender the OS marks on a command this shell launches (ADR 0253 §1, ADR 0291 344 A):
+    /// <see cref="KazoIntentSenderKind.Shell"/>, with the app that started the shell through
+    /// <c>KazoShell</c>, else the app hosting it (the Terminal, or the app of an <c>ExecuteCommandIntent</c>).
+    /// </summary>
+    internal KazoIntentSender CommandSender => new(
+        HostApp?.Manifest.Id ?? Host?.Manifest.Id ?? RequestingAppId ?? KazoIntentSender.SystemAppId,
+        Principal.UserId.ToString(),
+        KazoIntentSenderKind.Shell);
 
     /// <summary>Gets what <see cref="HostApp"/> runs programs with, before the OS looks for another app.</summary>
     internal Kazo.Os.AppSdk.Shell.IKazoShellProgramHost? ProgramHost { get; init; }
@@ -385,6 +406,7 @@ public sealed class ShellSession
             IsSubshell = true,
             IsScript = IsScript,
             HostApp = HostApp,
+            RequestingAppId = RequestingAppId,
             ProgramHost = ProgramHost,
             CallDepth = CallDepth
         };

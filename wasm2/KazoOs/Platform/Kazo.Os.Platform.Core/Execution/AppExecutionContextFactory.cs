@@ -499,7 +499,7 @@ public sealed class AppExecutionContextFactory
                 Diagnostics.UserEventOwner.Of(principal),
                 manifest.Id,
                 process.Pid.Value,
-                () => context.Intent?.SenderAppId);
+                () => context.Sender);
         }
 
         if (_metrics?.CrossOriginIsolation is { } isolation)

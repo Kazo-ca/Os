@@ -77,6 +77,7 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
         WebDatabase = new RemoteWebDatabaseGateway(channel, snapshot.Manifest.Id);
         Console = console;
         Intent = snapshot.Intent;
+        Sender = snapshot.Sender;
         // ADR 0124: events and directory watches go through the OS's bus, by message.
         EventTable = new RemoteEventTable(channel);
         EventTable.Bind(
@@ -99,6 +100,9 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
 
     /// <inheritdoc />
     public AppIntentDelivery? Intent { get; }
+
+    /// <inheritdoc />
+    public KazoIntentSender? Sender { get; }
 
     /// <inheritdoc />
     public event EventHandler<AppIntentDelivery>? IntentReceived;
@@ -283,4 +287,7 @@ internal sealed record RemoteProcessSnapshot(
 
     /// <summary>Gets the program the process was launched to run (ADR 0289 §4), or <see langword="null"/>.</summary>
     public Kazo.Os.AppSdk.Programs.ProgramLaunch? Program { get; init; }
+
+    /// <summary>Gets the sender the OS marked on the launch (ADR 0253 §1), or <see langword="null"/>.</summary>
+    public KazoIntentSender? Sender { get; init; }
 }

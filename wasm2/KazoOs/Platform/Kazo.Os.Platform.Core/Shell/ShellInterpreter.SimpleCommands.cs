@@ -290,6 +290,8 @@ public sealed partial class ShellInterpreter
                 ProcessStarted: exec.ProcessStarted)
             {
                 Program = program,
+                // ADR 0253 §1: a launch typed in a shell carries the shell's sender.
+                Sender = session.CommandSender,
             },
             // ADR 0290 (332 A): a window writing to the terminal itself may show a program's
             // console there (KazoConsole.Terminal), as a command takes the screen; never one
@@ -513,6 +515,8 @@ public sealed partial class ShellInterpreter
                 ProcessStarted: processStarted)
             {
                 Nice = nice,
+                // ADR 0253 §1: a command typed in a shell carries the shell's sender.
+                Sender = session.CommandSender,
                 Program = resolution.Program,
             },
             // Only a command writing to the terminal itself may take the screen over (nano, top,

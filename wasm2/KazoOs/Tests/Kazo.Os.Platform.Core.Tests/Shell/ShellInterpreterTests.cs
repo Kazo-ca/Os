@@ -716,7 +716,7 @@ public sealed partial class ShellInterpreterTests
             OsSettingsService settings = new(fileSystem, _sessions, clock);
             Roles = new FeatureRoleService(() => catalog, settings, Audit);
             _orchestrator = new AppLifecycleOrchestrator(
-                catalog, descriptors, enablement, Manager, _grants, contextFactory, elevationTickets: Tickets)
+                catalog, descriptors, enablement, Manager, _grants, contextFactory, elevationTickets: Tickets, logger: Logs)
             {
                 Roles = () => Roles,
             };
