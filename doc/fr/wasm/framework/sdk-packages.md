@@ -59,6 +59,11 @@ bibliothèque liste sa surface dans `PublicAPI.Shipped.txt` (la 1.0, gelée) et
 | `Kazo.Os.Apps.*` (13 apps), `Kazo.Os.Commands` | les apps de base, chacune avec ses manifestes |
 | `Kazo.Os.Templates` | les modèles `dotnet new` |
 
+Un paquet affiche un readme sur nuget.org quand le dossier de son projet contient un
+`README.md` (`Platform/Packaging.props` l'emballe). Celui de `Kazo.Os.Commands` dit aussi ce
+que ses commandes peuvent atteindre (shell, fichiers et réseau simulés), parce que les
+analyseurs de paquets comme Socket signalent ces accès sans leur contexte.
+
 ### Produire et consommer le flux local
 
 ```bash
