@@ -25,6 +25,7 @@ apps, commandes, services et sites.
 - **Documentation** : [`doc/fr/wasm/README.md`](doc/fr/wasm/README.md) (en anglais : [`doc/en/wasm/README.md`](doc/en/wasm/README.md)).
 - Dépôt source : [Kazo-ca/Os](https://github.com/Kazo-ca/Os).
 
+## Vidéo :
 [![Regarder la présentation de Kazo OS sur YouTube](https://i.ytimg.com/vi/A9jMI594M2s/hqdefault.jpg)](https://youtu.be/A9jMI594M2s)
 
 ## Démarrer
