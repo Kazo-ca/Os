@@ -12,6 +12,10 @@ at the end of each series or when a convention changes.
 - **Active code**: `wasm2/KazoOs/` (simulated OS in Blazor WebAssembly, .NET 10,
   solution `Kazo.Os.sln`). `src/` is the old version, kept as a
   reference.
+- **Version 3.6.1** (branch `fix/642-feature-dependencies`, 2026-11-30), a fix (Os#642, decision
+  321 A): an app with a required dependency launches, and so does a child of a feature that has
+  one, and the generator accepts the permission of a feature the app depends on. A dependency
+  that is really absent is still refused. No SDK API change. Fix ported to `feature/base`.
 - **Version 3.6.0** (branch `release/3.6.0`, 2026-11-24), a minor version chosen by Benoit with no
   SDK API change: the shared app test harness also installs and opens an app on a phone (`SHELLS`
   export, Os#638, ADR 0281 §5). The stable 3.6.0 lets the SDK bot move the apps' submodule (IRC,

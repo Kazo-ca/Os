@@ -6,6 +6,12 @@ The changes of Kazo OS, by version. This file is generated from `wasm2/KazoOs/ch
 `wasm2/KazoOs/build/tools/collect-changes.sh` (ADR 0186): do not edit it by hand. Changes already
 deployed but not released yet are in the Settings ▸ What's new page of the OS.
 
+## 3.6.1 (2026-11-30)
+
+### Fixed
+
+- **An app that depends on a feature builds and launches.** Until Kazo OS 3.6.0, an app with a required dependency did not launch (“Required dependency … is missing”), whether it came with the OS or from a package; the same went for an entry point of a feature that has a required dependency of its own. The manifest generator also refused the permission of a feature (KOSAPP0009) even when the app declared the dependency. Both now work. An app whose required dependency is really absent is still refused. ([github.com/Kazo-ca/Os/issues/642](https://github.com/Kazo-ca/Os/issues/642))
+
 ## 3.6.0 (2026-11-24)
 
 ### For developers
