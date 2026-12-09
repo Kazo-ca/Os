@@ -229,3 +229,12 @@ Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Sender.get -> Kazo.Os.App.Abstr
 Kazo.Os.Platform.Core.Lifecycle.AppLaunchRequest.Sender.init -> void
 static Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.SenderOf(Kazo.Os.App.Abstractions.AppIntentRequest! request) -> Kazo.Os.App.Abstractions.KazoIntentSender!
 static Kazo.Os.Platform.Core.Intents.AppIntentDispatcher.SurfaceAppIds.get -> System.Collections.Generic.IReadOnlySet<string!>!
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.DecideRelayIdentityAsync(Kazo.Os.AppSdk.Net.KazoRelayIdentityDecision! decision, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Net.KazoNetworkResult<bool>!>
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.IsFeature.get -> bool
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.IsFeature.init -> void
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.ReadRelayAuditAsync(string? identity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Net.KazoNetworkResult<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Net.KazoRelayAuditEntry!>!>!>
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.RevokeRelayIdentityAsync(string! identity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Net.KazoNetworkResult<bool>!>
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.UserId.get -> string?
+Kazo.Os.Platform.Core.Network.AppNetworkGateway.UserId.init -> void
+Kazo.Os.Platform.Core.ServerConnection.HttpProxyClient.ReadAuditAsync(System.Uri! serverBaseUrl, string! accessToken, string! appId, string? identity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse!>!
+Kazo.Os.Platform.Core.ServerConnection.IProxyClient.ReadAuditAsync(System.Uri! serverBaseUrl, string! accessToken, string! appId, string? identity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse!>!

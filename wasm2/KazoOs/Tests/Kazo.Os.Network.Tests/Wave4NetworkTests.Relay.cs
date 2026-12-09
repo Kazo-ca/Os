@@ -242,6 +242,40 @@ public sealed partial class Wave4NetworkTests
 
         public EchoChannel? LastChannel { get; private set; }
 
+        /// <summary>The decisions and revocations of flow identities sent to the relay (ADR 0255).</summary>
+        public List<ProxyGrantIssueRequest> Decisions { get; } = [];
+
+        /// <summary>The proxy error code the relay answers to a decision, or <see langword="null"/> to accept it.</summary>
+        public string? DecisionRefusal { get; init; }
+
+        /// <summary>The audit entries the relay returns.</summary>
+        public IReadOnlyList<ProxyAuditEntry> Audit { get; init; } = [];
+
+        /// <summary>The app and identity of each audit read.</summary>
+        public List<(string AppId, string? Identity)> AuditReads { get; } = [];
+
+        public Task<ProxyGrantIssued> IssueGrantAsync(
+            Uri serverBaseUrl, string accessToken, ProxyGrantIssueRequest request, CancellationToken cancellationToken = default)
+        {
+            Decisions.Add(request);
+            if (DecisionRefusal is not null)
+            {
+                throw new ServerConnectionException("refused by the test relay", null, DecisionRefusal);
+            }
+
+            return Task.FromResult(new ProxyGrantIssued(request.AppId, request.UserId, Guid.NewGuid(), 1, true, [], request.Revoked)
+            {
+                Identity = request.Identity
+            });
+        }
+
+        public Task<ProxyAuditResponse> ReadAuditAsync(
+            Uri serverBaseUrl, string accessToken, string appId, string? identity, CancellationToken cancellationToken = default)
+        {
+            AuditReads.Add((appId, identity));
+            return Task.FromResult(new ProxyAuditResponse(appId, Audit));
+        }
+
         public Task<ProxyHttpResponse> ExecuteHttpRequestAsync(
             Uri serverBaseUrl, string accessToken, ProxyHttpRequest request, CancellationToken cancellationToken = default)
         {

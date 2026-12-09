@@ -54,6 +54,15 @@ public static class ProxyStreamRoutes
     /// <summary>Query parameter carrying the access token when no <c>Authorization</c> header can be set.</summary>
     public const string AccessTokenParameter = "access_token";
 
+    /// <summary>
+    /// Query parameter carrying the flow identity a Feature gives the stream (ADR 0255 §1): an opaque
+    /// label under the app, checked against the identity's decision (see <see cref="ProxyIdentities"/>).
+    /// </summary>
+    public const string IdentityParameter = "identity";
+
+    /// <summary>Relative path of the audit route of the relay (<c>GET</c>, ADR 0255 §3).</summary>
+    public const string AuditPath = "api/proxy/audit";
+
     /// <summary>Largest UDP payload one datagram can carry over IPv4 (65 535 − 20 − 8).</summary>
     public const int MaxDatagramBytes = 65_507;
 
@@ -81,6 +90,59 @@ public static class ProxyStreamCloseCodes
 
     /// <summary>No traffic for <c>StreamIdleTimeoutSeconds</c>.</summary>
     public const int IdleTimeout = 4002;
+
+    /// <summary>
+    /// The stream's flow identity is denied (ADR 0255 §2): its decision is <c>Deny</c>, expired, or
+    /// does not cover the target; or the target breaks a rule of identities (UDP 53, IPv6). The
+    /// reason starts with <see cref="ProxyErrorCode.IdentityDenied"/>.
+    /// </summary>
+    public const int IdentityDenied = 4003;
+
+    /// <summary>
+    /// No decision exists for the stream's flow identity (ADR 0255 §2): the Feature asks its user (or
+    /// sends its standing rule), then tries again. The reason starts with <see cref="ProxyErrorCode.IdentityUndecided"/>.
+    /// </summary>
+    public const int IdentityUndecided = 4004;
+
+    /// <summary>Whether <paramref name="closeCode"/> is a refusal before the stream opened.</summary>
+    /// <param name="closeCode">A WebSocket close code.</param>
+    public static bool IsRefusal(int closeCode) => closeCode is Rejected or IdentityDenied or IdentityUndecided;
+
+    /// <summary>The close code of a refusal with <paramref name="errorCode"/>.</summary>
+    /// <param name="errorCode">One of <see cref="ProxyErrorCode"/>.</param>
+    public static int OfRefusal(string errorCode) => errorCode switch
+    {
+        ProxyErrorCode.IdentityDenied => IdentityDenied,
+        ProxyErrorCode.IdentityUndecided => IdentityUndecided,
+        _ => Rejected
+    };
+}
+
+/// <summary>The shape of a flow identity (ADR 0255 §1): 1 to 128 characters of <c>[A-Za-z0-9._:-]</c>.</summary>
+public static class ProxyIdentities
+{
+    /// <summary>The most characters of an identity.</summary>
+    public const int MaxLength = 128;
+
+    /// <summary>Whether <paramref name="identity"/> is a well-formed flow identity.</summary>
+    /// <param name="identity">The candidate, for example <c>prefix:5b0c…</c>.</param>
+    public static bool IsValid(string? identity)
+    {
+        if (string.IsNullOrEmpty(identity) || identity.Length > MaxLength)
+        {
+            return false;
+        }
+
+        foreach (char character in identity)
+        {
+            if (!(char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or ':' or '-'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }
 
 /// <summary>A request to open one TCP or UDP stream.</summary>
@@ -100,6 +162,13 @@ public sealed record ProxyStreamRequest(string Host, int Port, string AppId)
     /// when <see langword="null"/>. Ignored without <see cref="UseTls"/>.
     /// </summary>
     public string? TargetHost { get; init; }
+
+    /// <summary>
+    /// Gets the flow identity a Feature gives the stream (ADR 0255 §1), or <see langword="null"/>
+    /// for an ordinary app. The server accepts the stream only when the identity's decision allows
+    /// the target, and applies the identity's limits on top of the device's.
+    /// </summary>
+    public string? Identity { get; init; }
 }
 
 /// <summary>First (text) frame of an opened stream: the address the server connected to.</summary>
