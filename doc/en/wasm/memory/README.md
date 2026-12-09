@@ -12,6 +12,15 @@ at the end of each series or when a convention changes.
 - **Active code**: `wasm2/KazoOs/` (simulated OS in Blazor WebAssembly, .NET 10,
   solution `Kazo.Os.sln`). `src/` is the old version, kept as a
   reference.
+- **Version 3.7.0** (work item `feature/29-main-sync-and-release-3-7-0`, then the PR `feature/base`
+  → `main`, 2026-12-08), lot 1 of the `feature/base` series into `main` (answers 360 to 366): the
+  Settings Features section and disabling a feature (ADR 0249, 0285, 0288), the shell route
+  (ADR 0251, 0289), a guest program in the Terminal (ADR 0252, 0290), the marked sender (ADR 0253,
+  0291), per-user events (ADR 0254) and relay flow identities (ADR 0255, 0292). The Terminal
+  package carries `OsX86.Interface.dll` `0.1.0-alpha.e4b774d` from `local-feed/` (333 B, 365 A)
+  until Os-x86 publishes its package. After the release, a PR `main` → `beta` moves `beta` to
+  `3.8.0-preview.1` (364 B). The 132 local unit test failures on Windows are tracked by a `TODO`
+  issue (362 B).
 - **Version 3.6.1** (branch `fix/642-feature-dependencies`, 2026-11-30), a fix (Os#642, decision
   321 A): an app with a required dependency launches, and so does a child of a feature that has
   one, and the generator accepts the permission of a feature the app depends on. A dependency
@@ -339,6 +348,7 @@ of [`AGENTS.md`](../../../../AGENTS.md), which Claude Code reads through
 | `feature/base` series, work item 26 (2026-12-01) | [ADR 0252](../dev/adr/0252-terminal-shows-a-guest-program.md), [ADR 0290](../dev/adr/0290-terminal-guest-program-adjustments.md). The Terminal references `Os-x86.Interface`, not on nuget.org yet: the package built from an Os-x86 commit is committed in `wasm2/KazoOs/local-feed/` (333 B, command in its `README.md`). The Terminal embeds `OsX86.Interface.dll` in its own package instead of depending on it (a prerelease dependency fails the pack, NU5104): a Kazo release therefore does not wait for nuget.org. When Os-x86 publishes the package, the local feed is removed. The Terminal's manifest declares the optional dependency `ca.kazo.x86` and the permissions `x86.programs.launch` and `x86.vm.use`. BoxedWine still has to move to `KazoVtConsole` (322 A) and `KazoConsole.Terminal` (325 A), in its own repository. |
 | `feature/base` series, work item 27 (2026-12-02) | [ADR 0253](../dev/adr/0253-marked-sender-on-launch-and-open.md), [ADR 0291](../dev/adr/0291-marked-sender-adjustments.md). The sender is read from `IAppExecutionContext.Sender` (340 A), not only from the intent. The surface apps (`org.kazoos.desktop`, `org.kazoos.file-explorer`) are listed in `AppIntentDispatcher.SurfaceAppIds`: adding one changes what the log says about it, never its permissions. A launch with no `Sender` becomes `System:org.kazoos.system` in `AppLifecycleOrchestrator.MarkSender`: every new launch path of the OS must set its `Sender`. |
 | `feature/base` series, work item 28 (2026-12-07) | [ADR 0255](../dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [ADR 0292](../dev/adr/0292-relay-feature-identities-adjustments.md). The OS keeps no identity decision (351 A): the Feature sends its rules again on `4004`, and `RealNetworkGrantReconciler` does not touch them. Decisions live in `SyncRecords` under the `proxy-identities` domain, which `SyncService` does not know and `ProxyGrantAuthority` does not read: never add it to the synchronized domains, a `Deny` would become a grant there. The server does not know an app is a Feature: `AppNetworkGateway.IsFeature` (set by `AppExecutionContextFactory` from the manifest's kind) checks it. |
+| `feature/base` series, work item 29 (2026-12-08) | Sync of `main` (3.6.1) and version 3.7.0 (answers 360 to 366): public API folded (1042 entries), `changes/3.7.0.json`, the 10 Features rows moved to "Available features" of [`features.md`](../features.md) with their version (3.5.0 or 3.7.0). The series ends with the PR `feature/base` → `main`, which Benoit merges; the release is automatic. |
 | [`known-test-failures.md`](known-test-failures.md) | Known pre-existing test failures (to name in a PR, not to hide) and recent environment tips. |
 
 ## Environment and pitfalls
