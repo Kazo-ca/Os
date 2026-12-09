@@ -1,13 +1,1 @@
 #nullable enable
-Kazo.Os.Apps.Terminal.X86.X86ProgramHost
-Kazo.Os.Apps.Terminal.X86.X86ProgramHost.TryRunAsync(Kazo.Os.AppSdk.Shell.KazoShellProgram! program, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<int?>
-Kazo.Os.Apps.Terminal.X86.X86ProgramHost.X86ProgramHost() -> void
-Kazo.Os.Apps.Terminal.X86.X86TabProvider
-Kazo.Os.Apps.Terminal.X86.X86TabProvider.GetChoicesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Terminal.TerminalTabChoice!>!>
-Kazo.Os.Apps.Terminal.X86.X86TabProvider.OpenAsync(Kazo.Os.AppSdk.Terminal.TerminalTabChoice! choice, Kazo.Os.AppSdk.TerminalViewport viewport, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream!>
-Kazo.Os.Apps.Terminal.X86.X86TabProvider.X86TabProvider() -> void
-const Kazo.Os.Apps.Terminal.TerminalApp.X86FeatureId = "ca.kazo.x86" -> string!
-const Kazo.Os.Apps.Terminal.TerminalApp.X86MinimumVersion = "0.1.0" -> string!
-const Kazo.Os.Apps.Terminal.TerminalApp.X86ProgramsLaunch = "x86.programs.launch" -> string!
-const Kazo.Os.Apps.Terminal.TerminalApp.X86VmUse = "x86.vm.use" -> string!
-override Kazo.Os.Apps.Terminal.TerminalApp.Dependencies.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.App.Abstractions.AppDependencyManifest!>!
