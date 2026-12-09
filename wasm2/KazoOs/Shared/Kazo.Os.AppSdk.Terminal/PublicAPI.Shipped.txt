@@ -1,4 +1,47 @@
 #nullable enable
+Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream
+Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream.Completion.get -> System.Threading.Tasks.Task<int>!
+Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream.ReadOutputAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<string!>!
+Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream.ResizeAsync(Kazo.Os.AppSdk.TerminalViewport viewport, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream.WriteInputAsync(string! data, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.ITerminalTabProvider
+Kazo.Os.AppSdk.Terminal.ITerminalTabProvider.GetChoicesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Terminal.TerminalTabChoice!>!>
+Kazo.Os.AppSdk.Terminal.ITerminalTabProvider.OpenAsync(Kazo.Os.AppSdk.Terminal.TerminalTabChoice! choice, Kazo.Os.AppSdk.TerminalViewport viewport, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Terminal.ITerminalConsoleStream!>
+Kazo.Os.AppSdk.Terminal.KazoVtConsole
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.AppContext.get -> Kazo.Os.AppSdk.IAppExecutionContext!
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.AppContext.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.EscapeChord.get -> bool
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.EscapeChord.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.FocusAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.FocusOnStart.get -> bool
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.FocusOnStart.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.HandleBreakAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.KazoVtConsole() -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnBreak.get -> Microsoft.AspNetCore.Components.EventCallback
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnBreak.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnInput.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnInput.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnTerminalData(string! data) -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnViewportChanged.get -> Microsoft.AspNetCore.Components.EventCallback<Kazo.Os.AppSdk.TerminalViewport>
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnViewportChanged.set -> void
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.UpdateTerminalViewport(int columns, int rows) -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.Viewport.get -> Kazo.Os.AppSdk.TerminalViewport
+Kazo.Os.AppSdk.Terminal.KazoVtConsole.WriteAsync(string! text) -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.AppContext.get -> Kazo.Os.AppSdk.IAppExecutionContext!
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.AppContext.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.Choice.get -> Kazo.Os.AppSdk.Terminal.TerminalTabChoice!
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.Choice.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.FocusAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.FocusOnStart.get -> bool
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.FocusOnStart.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.OnEnded.get -> Microsoft.AspNetCore.Components.EventCallback
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.OnEnded.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.Provider.get -> Kazo.Os.AppSdk.Terminal.ITerminalTabProvider!
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.Provider.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.TerminalConsoleTab() -> void
 Kazo.Os.AppSdk.Terminal.TerminalControlSequenceDecoder
 Kazo.Os.AppSdk.Terminal.TerminalControlSequenceDecoder.Decode(string! chunk) -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Terminal.TerminalOutputAction!>!
 Kazo.Os.AppSdk.Terminal.TerminalControlSequenceDecoder.TerminalControlSequenceDecoder() -> void
@@ -7,14 +50,23 @@ Kazo.Os.AppSdk.Terminal.TerminalCredentialPrompt.TerminalCredentialPrompt(Kazo.O
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.EnterAlternateScreenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.HasOptions.get -> bool
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.IsActive.get -> bool
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.IsStreaming.get -> bool
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.LeaveAlternateScreenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.Options.get -> Kazo.Os.AppSdk.TerminalSessionOptions!
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.Options.set -> void
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.ReadInputAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string!>
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.ReadKeyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.TerminalKeyEvent!>
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.RenderAsync(Kazo.Os.AppSdk.TerminalScreenFrame! frame, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.TerminalFullScreenSession(System.Func<Kazo.Os.AppSdk.TerminalScreenFrame?, bool, System.Threading.Tasks.Task!>! screenChanged) -> void
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.TerminalFullScreenSession(System.Func<Kazo.Os.AppSdk.TerminalScreenFrame?, bool, System.Threading.Tasks.Task!>! screenChanged, System.Func<string!, System.Threading.Tasks.Task!>? streamWritten) -> void
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.TryPostInput(string! data) -> bool
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.TryPostKey(Kazo.Os.AppSdk.TerminalKeyEvent! keyEvent) -> bool
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.UpdateViewport(int columns, int rows) -> void
 Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.Viewport.get -> Kazo.Os.AppSdk.TerminalViewport
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.ViewportChanged -> System.EventHandler?
+Kazo.Os.AppSdk.Terminal.TerminalFullScreenSession.WriteAsync(string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 Kazo.Os.AppSdk.Terminal.TerminalHistory
 Kazo.Os.AppSdk.Terminal.TerminalInputReader
 Kazo.Os.AppSdk.Terminal.TerminalInputReader.CloseInput() -> void
@@ -57,12 +109,15 @@ Kazo.Os.AppSdk.Terminal.TerminalPanel.InitialUsername.get -> string!
 Kazo.Os.AppSdk.Terminal.TerminalPanel.InitialUsername.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalPanel.IsBusy.get -> bool
 Kazo.Os.AppSdk.Terminal.TerminalPanel.IsRunning.get -> bool
+Kazo.Os.AppSdk.Terminal.TerminalPanel.OnBreak() -> System.Threading.Tasks.Task!
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OnExitRequested.get -> Microsoft.AspNetCore.Components.EventCallback
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OnExitRequested.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OnTerminalData(string! data) -> System.Threading.Tasks.Task!
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OnTitleChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OnTitleChanged.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalPanel.OutputReceived -> System.EventHandler<Kazo.Os.AppSdk.Components.KazoTerminalOutputEventArgs!>?
+Kazo.Os.AppSdk.Terminal.TerminalPanel.ProgramHost.get -> Kazo.Os.AppSdk.Shell.IKazoShellProgramHost?
+Kazo.Os.AppSdk.Terminal.TerminalPanel.ProgramHost.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalPanel.PushVirtualKey(Kazo.Os.AppSdk.VirtualKeyboard.VirtualKeyPressedEvent! evt) -> System.Threading.Tasks.Task!
 Kazo.Os.AppSdk.Terminal.TerminalPanel.ReadOutput(int maxCharacters = 65536) -> string!
 Kazo.Os.AppSdk.Terminal.TerminalPanel.RunCommandAsync(string! commandLine, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Components.KazoTerminalCommandResult!>!
@@ -86,15 +141,31 @@ Kazo.Os.AppSdk.Terminal.TerminalScreen.Frame.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalScreen.OnKey.get -> Microsoft.AspNetCore.Components.EventCallback<Kazo.Os.AppSdk.TerminalKeyEvent!>
 Kazo.Os.AppSdk.Terminal.TerminalScreen.OnKey.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalScreen.TerminalScreen() -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.<Clone>$() -> Kazo.Os.AppSdk.Terminal.TerminalTabChoice!
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Deconstruct(out string! Id, out string! Title, out string? Description) -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Description.get -> string?
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Description.init -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Equals(Kazo.Os.AppSdk.Terminal.TerminalTabChoice? other) -> bool
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Id.get -> string!
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Id.init -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.TerminalTabChoice(string! Id, string! Title, string? Description = null) -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Title.get -> string!
+Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Title.init -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabSet
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Activate(Kazo.Os.AppSdk.Terminal.TerminalTabState! tab) -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Active.get -> Kazo.Os.AppSdk.Terminal.TerminalTabState?
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Close(Kazo.Os.AppSdk.Terminal.TerminalTabState! tab) -> bool
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Open(string? initialCwd) -> Kazo.Os.AppSdk.Terminal.TerminalTabState!
+Kazo.Os.AppSdk.Terminal.TerminalTabSet.Open(string? initialCwd, Kazo.Os.AppSdk.Terminal.TerminalTabChoice? choice) -> Kazo.Os.AppSdk.Terminal.TerminalTabState!
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Switch(int offset) -> bool
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.Tabs.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Terminal.TerminalTabState!>!
 Kazo.Os.AppSdk.Terminal.TerminalTabSet.TerminalTabSet() -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabState
+Kazo.Os.AppSdk.Terminal.TerminalTabState.Choice.get -> Kazo.Os.AppSdk.Terminal.TerminalTabChoice?
+Kazo.Os.AppSdk.Terminal.TerminalTabState.Choice.init -> void
+Kazo.Os.AppSdk.Terminal.TerminalTabState.Console.get -> Kazo.Os.AppSdk.Terminal.TerminalConsoleTab?
+Kazo.Os.AppSdk.Terminal.TerminalTabState.Console.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabState.Id.get -> string!
 Kazo.Os.AppSdk.Terminal.TerminalTabState.InitialCwd.get -> string?
 Kazo.Os.AppSdk.Terminal.TerminalTabState.Panel.get -> Kazo.Os.AppSdk.Terminal.TerminalPanel?
@@ -114,11 +185,17 @@ Kazo.Os.AppSdk.Terminal.TerminalTabs.InitialCwd.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabs.OnLastTabClosed.get -> Microsoft.AspNetCore.Components.EventCallback
 Kazo.Os.AppSdk.Terminal.TerminalTabs.OnLastTabClosed.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabs.OpenTabAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.TerminalTabs.ProgramHost.get -> Kazo.Os.AppSdk.Shell.IKazoShellProgramHost?
+Kazo.Os.AppSdk.Terminal.TerminalTabs.ProgramHost.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabs.SwitchTabAsync(int offset) -> System.Threading.Tasks.Task!
+Kazo.Os.AppSdk.Terminal.TerminalTabs.TabProvider.get -> Kazo.Os.AppSdk.Terminal.ITerminalTabProvider?
+Kazo.Os.AppSdk.Terminal.TerminalTabs.TabProvider.set -> void
 Kazo.Os.AppSdk.Terminal.TerminalTabs.TerminalTabs() -> void
 Kazo.Os.AppSdk.Terminal._Imports
 Kazo.Os.AppSdk.Terminal._Imports.Execute() -> void
 Kazo.Os.AppSdk.Terminal._Imports._Imports() -> void
+override Kazo.Os.AppSdk.Terminal.KazoVtConsole.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.AppSdk.Terminal.TerminalCredentialPrompt.ConfirmAsync(Kazo.Os.AppSdk.Shell.KazoConfirmationRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Shell.KazoConfirmation>!
 override Kazo.Os.AppSdk.Terminal.TerminalCredentialPrompt.ReadCredentialAsync(Kazo.Os.AppSdk.Shell.KazoCredentialRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Shell.KazoCredential?>!
 override Kazo.Os.AppSdk.Terminal.TerminalCredentialPrompt.WriteLineAsync(string! text, Kazo.Os.AppSdk.Shell.KazoPromptLineKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -155,11 +232,18 @@ override Kazo.Os.AppSdk.Terminal.TerminalOutputWriter.WriteLineAsync(char[]! buf
 override Kazo.Os.AppSdk.Terminal.TerminalOutputWriter.WriteLineAsync(string? value) -> System.Threading.Tasks.Task!
 override Kazo.Os.AppSdk.Terminal.TerminalPanel.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.AppSdk.Terminal.TerminalPanel.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override Kazo.Os.AppSdk.Terminal.TerminalTabChoice.Equals(object? obj) -> bool
+override Kazo.Os.AppSdk.Terminal.TerminalTabChoice.GetHashCode() -> int
+override Kazo.Os.AppSdk.Terminal.TerminalTabChoice.ToString() -> string!
 override Kazo.Os.AppSdk.Terminal.TerminalTabs.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.AppSdk.Terminal.TerminalTabs.OnInitialized() -> void
 static Kazo.Os.AppSdk.Terminal.TerminalHistory.ToSingleLine(string! text) -> string!
 static Kazo.Os.AppSdk.Terminal.TerminalOutputAction.operator !=(Kazo.Os.AppSdk.Terminal.TerminalOutputAction? left, Kazo.Os.AppSdk.Terminal.TerminalOutputAction? right) -> bool
 static Kazo.Os.AppSdk.Terminal.TerminalOutputAction.operator ==(Kazo.Os.AppSdk.Terminal.TerminalOutputAction? left, Kazo.Os.AppSdk.Terminal.TerminalOutputAction? right) -> bool
+static Kazo.Os.AppSdk.Terminal.TerminalTabChoice.operator !=(Kazo.Os.AppSdk.Terminal.TerminalTabChoice? left, Kazo.Os.AppSdk.Terminal.TerminalTabChoice? right) -> bool
+static Kazo.Os.AppSdk.Terminal.TerminalTabChoice.operator ==(Kazo.Os.AppSdk.Terminal.TerminalTabChoice? left, Kazo.Os.AppSdk.Terminal.TerminalTabChoice? right) -> bool
+~override Kazo.Os.AppSdk.Terminal.KazoVtConsole.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Kazo.Os.AppSdk.Terminal.TerminalConsoleTab.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.AppSdk.Terminal.TerminalPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.AppSdk.Terminal.TerminalScreen.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.AppSdk.Terminal.TerminalTabs.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

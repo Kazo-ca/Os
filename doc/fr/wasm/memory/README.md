@@ -12,6 +12,20 @@ jour à la fin de chaque série ou quand une convention change.
 - **Code actif** : `wasm2/KazoOs/` (OS simulé en Blazor WebAssembly, .NET 10,
   solution `Kazo.Os.sln`). `src/` est l'ancienne version, gardée comme
   référence.
+- **Version 3.7.0** (chantier `feature/29-main-sync-and-release-3-7-0`, puis PR `feature/base` →
+  `main`, 2026-12-08), lot 1 de la série `feature/base` dans `main` (réponses 360 à 366) : section
+  « Fonctionnalités » des Paramètres et désactivation d'une Feature (ADR 0249, 0285, 0288), route du
+  shell (ADR 0251, 0289), programme invité dans le Terminal (ADR 0252, 0290), expéditeur marqué
+  (ADR 0253, 0291), événements par usager (ADR 0254) et identités de flux au relais (ADR 0255,
+  0292). Le paquet du Terminal embarque `OsX86.Interface.dll` `0.1.0-alpha.e4b774d` de
+  `local-feed/` (333 B, 365 A) jusqu'à ce qu'Os-x86 publie son paquet. Après la sortie, une PR
+  `main` → `beta` passe `beta` à `3.8.0-preview.1` (364 B). Les 132 échecs unitaires locaux sous
+  Windows sont suivis par une issue `TODO` (362 B).
+- **Version 3.6.1** (branche `fix/642-feature-dependencies`, 2026-11-30), correctif (Os#642,
+  décision 321 A) : une app qui a une dépendance obligatoire se lance, comme un enfant d'une
+  Feature qui en a une, et le générateur accepte la permission d'une Feature dont l'app dépend.
+  Une dépendance vraiment absente reste refusée. Pas de changement d'API du SDK. Correctif
+  reporté vers `feature/base`.
 - **Version 3.6.0** (branche `release/3.6.0`, 2026-11-24), version mineure choisie par Benoit sans
   changement d'API du SDK : le banc commun des tests d'apps installe et ouvre aussi une app sur
   téléphone (export `SHELLS`, Os#638, ADR 0281 §5). La 3.6.0 stable laisse le robot du SDK déplacer
@@ -346,6 +360,7 @@ section **IV** de [`AGENTS.md`](../../../../AGENTS.md), que Claude Code lit par
 | Série `feature/base`, chantier 26 (2026-12-01) | [ADR 0252](../dev/adr/0252-terminal-shows-a-guest-program.md), [ADR 0290](../dev/adr/0290-terminal-guest-program-adjustments.md). Le Terminal référence `Os-x86.Interface`, pas encore sur nuget.org : le paquet construit depuis un commit d'Os-x86 est commité dans `wasm2/KazoOs/local-feed/` (333 B, commande dans son `README.md`). Le Terminal embarque `OsX86.Interface.dll` dans son propre paquet au lieu d'en dépendre (une dépendance en préversion fait échouer l'empaquetage, NU5104) : une version de Kazo n'attend donc pas nuget.org. Quand Os-x86 publiera le paquet, le flux local sera retiré. Le manifeste du Terminal déclare la dépendance facultative `ca.kazo.x86` et les permissions `x86.programs.launch` et `x86.vm.use`. BoxedWine doit encore passer à `KazoVtConsole` (322 A) et `KazoConsole.Terminal` (325 A), dans son dépôt. |
 | Série `feature/base`, chantier 27 (2026-12-02) | [ADR 0253](../dev/adr/0253-marked-sender-on-launch-and-open.md), [ADR 0291](../dev/adr/0291-marked-sender-adjustments.md). L'expéditeur est lu dans `IAppExecutionContext.Sender` (340 A), pas seulement dans l'intent. Les apps de surface (`org.kazoos.desktop`, `org.kazoos.file-explorer`) sont listées dans `AppIntentDispatcher.SurfaceAppIds` : en ajouter une change ce que le journal dit d'elle, jamais ses permissions. Un lancement sans `Sender` devient `System:org.kazoos.system` dans `AppLifecycleOrchestrator.MarkSender` : tout nouveau chemin de lancement de l'OS doit poser son `Sender`. |
 | Série `feature/base`, chantier 28 (2026-12-07) | [ADR 0255](../dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [ADR 0292](../dev/adr/0292-relay-feature-identities-adjustments.md). L'OS ne garde aucune décision d'identité (351 A) : la Feature renvoie ses règles sur `4004`, et `RealNetworkGrantReconciler` n'y touche pas. Les décisions vivent dans `SyncRecords` sous le domaine `proxy-identities`, que `SyncService` ne connaît pas et que `ProxyGrantAuthority` ne lit pas : ne jamais l'ajouter aux domaines synchronisés, un `Deny` y deviendrait un accord. Le serveur ne sait pas qu'une app est une Feature : c'est `AppNetworkGateway.IsFeature` (posé par `AppExecutionContextFactory` d'après le genre du manifeste) qui le vérifie. |
+| Série `feature/base`, chantier 29 (2026-12-08) | Synchro de `main` (3.6.1) et version 3.7.0 (réponses 360 à 366) : API publique versée (1042 entrées), `changes/3.7.0.json`, les 10 lignes des Features déplacées dans « Fonctionnalités disponibles » de [`features.md`](../features.md) avec leur version (3.5.0 ou 3.7.0). La série se termine par la PR `feature/base` → `main`, que Benoit fusionne ; la publication est automatique. |
 | [`known-test-failures.md`](known-test-failures.md) | Échecs de tests préexistants connus (à nommer dans une PR, pas à cacher) et astuces d'environnement récentes. |
 
 ## Environnement et pièges

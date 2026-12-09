@@ -1,0 +1,142 @@
+{
+  "version": "3.7.0",
+  "date": "2026-12-08",
+  "entries": [
+    {
+      "id": "f4215e17-e8d3-40f7-b2c7-487b835a2d1d",
+      "category": "new",
+      "audience": [
+        "developer"
+      ],
+      "title": {
+        "en": "A Feature's connections through the relay have their own identity and rules",
+        "fr": "Les connexions d’une Feature par le relais ont leur propre identité et leurs règles"
+      },
+      "description": {
+        "en": "A Feature holding network.real.access can file each connection relayed by the Kazo server under a flow identity (KazoTcpConnectOptions.FlowIdentity) and record a decision for it with KazoRelayIdentities.DecideAsync: allowed or denied, targets (host:port), duration (session, end of program with a deadline of at most 24 hours, or always) and limits (streams, idle time, ports). The relay refuses a stream that its decision does not allow (RelayIdentityDenied, close 4003) or that has no decision yet (RelayIdentityUndecided, close 4004), always refuses UDP 53 and IPv6 for an identity, logs opens, closes and refusals with the identity, and KazoRelayAudit.ReadAsync reads that log back. Other apps cannot use identities.",
+        "fr": "Une Feature qui tient network.real.access peut ranger chaque connexion relayée par le serveur Kazo sous une identité de flux (KazoTcpConnectOptions.FlowIdentity) et enregistrer sa décision avec KazoRelayIdentities.DecideAsync : permise ou refusée, cibles (hôte:port), durée (session, fin du programme avec une date limite de 24 heures au plus, ou toujours) et limites (flux, inactivité, ports). Le relais refuse un flux que sa décision ne permet pas (RelayIdentityDenied, fermeture 4003) ou qui n’a pas encore de décision (RelayIdentityUndecided, fermeture 4004), refuse toujours UDP 53 et IPv6 pour une identité, journalise ouvertures, fermetures et refus avec l’identité, et KazoRelayAudit.ReadAsync relit ce journal. Les autres apps ne peuvent pas utiliser d’identités."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0255-relay-identities-and-decisions-of-a-feature.md",
+        "doc/en/wasm/dev/adr/0292-relay-feature-identities-adjustments.md"
+      ]
+    },
+    {
+      "id": "85e85bd3-ad74-444d-905e-f9f1ffb50b10",
+      "category": "new",
+      "audience": [
+        "developer"
+      ],
+      "title": {
+        "en": "Apps know who launched them",
+        "fr": "Les apps savent qui les a lancées"
+      },
+      "description": {
+        "en": "The OS now marks the sender of every launch and file opening: IAppExecutionContext.Sender and AppIntentDelivery.Sender give the app, the user and the kind (App, Shell, Desktop, Notification or System). It is set by the OS, never by the caller, and is for logs only: no permission reads it. /var/log/syslog records each launch (apps: launched <app> by <kind>:<appId>), except the commands typed in a shell, and the user's event log adds sender-kind next to sender.",
+        "fr": "L’OS marque maintenant l’expéditeur de chaque lancement et de chaque ouverture de fichier : IAppExecutionContext.Sender et AppIntentDelivery.Sender donnent l’app, l’usager et la sorte (App, Shell, Desktop, Notification ou System). Il est fixé par l’OS, jamais par l’appelant, et sert au journal seulement : aucune permission ne le lit. /var/log/syslog note chaque lancement (apps: launched <app> by <kind>:<appId>), sauf les commandes tapées dans un shell, et le journal de l’usager ajoute sender-kind à côté de sender."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0253-marked-sender-on-launch-and-open.md",
+        "doc/en/wasm/dev/adr/0291-marked-sender-adjustments.md"
+      ]
+    },
+    {
+      "id": "20c2e3b7-a499-48b2-95d6-9bde50b9c4d1",
+      "category": "new",
+      "audience": [
+        "user",
+        "developer"
+      ],
+      "title": {
+        "en": "Each user has a journal of their own events, shown in the Error Log Viewer",
+        "fr": "Chaque usager a un journal de ses propres événements, montré dans l’Error Log Viewer"
+      },
+      "description": {
+        "en": "What happens to your own things is now written to your journal, /var/log/users/<id>/events.log, which only you can read: a dangerous permission granted or refused to an app, a role of a feature granted or taken back, an app installed for you alone, a synchronization conflict resolved, a sensitive operation of a feature you authenticated. Apps can write their own events there, about a machine, a program or a file. The new My events tab of the Error Log Viewer shows the journal, filtered by app, severity, subject and text. An administrator can read another account's journal after signing in once, and the read is written to /var/log/auth.log. The journal is deleted with the account. For developers: KazoEvents.Write and ReadAsync, KazoUserEvent, KazoEventSubject, KazoEventSeverity, KazoUserEventFilter and the normal capability events.write; an app reads back only its own events, at most 200 events per 30 seconds; KazoUserAccounts.ReadEventsAsync and KazoFeatureAuthentication.AuthenticateAsync with a subject.",
+        "fr": "Ce qui arrive à vos propres choses est maintenant écrit dans votre journal, /var/log/users/<id>/events.log, que vous seul pouvez lire : une permission dangereuse accordée ou refusée à une app, un rôle d’une fonctionnalité attribué ou retiré, une app installée pour vous seul, un conflit de synchronisation résolu, une opération sensible d’une fonctionnalité que vous avez authentifiée. Les apps peuvent y écrire leurs propres événements, à propos d’une machine, d’un programme ou d’un fichier. Le nouvel onglet Mes événements de l’Error Log Viewer montre le journal, filtré par app, gravité, sujet et texte. Un administrateur peut lire le journal d’un autre compte après s’être authentifié une fois, et la lecture est écrite dans /var/log/auth.log. Le journal est supprimé avec le compte. Pour les développeurs : KazoEvents.Write et ReadAsync, KazoUserEvent, KazoEventSubject, KazoEventSeverity, KazoUserEventFilter et la capacité normale events.write ; une app ne relit que ses propres événements, au plus 200 événements par 30 secondes ; KazoUserAccounts.ReadEventsAsync et KazoFeatureAuthentication.AuthenticateAsync avec un sujet."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0254-per-user-events.md"
+      ]
+    },
+    {
+      "id": "6a53cd9f-650a-4dbd-861e-01eae1de8117",
+      "category": "new",
+      "audience": [
+        "user",
+        "developer"
+      ],
+      "title": {
+        "en": "Run a program by its path in the Terminal",
+        "fr": "Exécuter un programme par son chemin dans le Terminal"
+      },
+      "description": {
+        "en": "Typing ./setup.exe or ./a.out in a shell now starts the app or command that can run it, without chmod +x. A feature can recognize a program by its content. If several apps can run it, the “Open with” window asks which one; the choice can be kept, and changed in Settings ▸ File associations or with xdg-mime default. Shell scripts (#!, .sh, .bash, .hsh) still always run in the shell. For developers: execute action of file handlers (windowed apps and commands), FeatureEntryPoint.FileHandlers, FeatureDefinition.FormatDetectors and IFormatDetector, KazoProgram.Current and RefuseAsync, KazoShellOptions.ProgramHost, KazoApps.GetFileTypeAsync (ADR 0251, ADR 0289).",
+        "fr": "Taper ./setup.exe ou ./a.out dans un shell démarre maintenant l’app ou la commande qui sait l’exécuter, sans chmod +x. Une fonctionnalité peut reconnaître un programme d’après son contenu. Si plusieurs apps peuvent l’exécuter, la fenêtre « Ouvrir avec » demande laquelle ; le choix peut être gardé, puis changé dans Paramètres ▸ Associations de fichiers ou avec xdg-mime default. Les scripts du shell (#!, .sh, .bash, .hsh) s’exécutent toujours dans le shell. Pour les développeurs : action execute des FileHandlers (apps fenêtrées et commandes), FeatureEntryPoint.FileHandlers, FeatureDefinition.FormatDetectors et IFormatDetector, KazoProgram.Current et RefuseAsync, KazoShellOptions.ProgramHost, KazoApps.GetFileTypeAsync (ADR 0251, ADR 0289)."
+      },
+      "links": [
+        "doc/en/wasm/framework/programs.md"
+      ]
+    },
+    {
+      "id": "5d3b9c4e-2a71-4f0b-9e86-1c7a4f2d8b60",
+      "category": "new",
+      "audience": [
+        "user",
+        "developer"
+      ],
+      "title": {
+        "en": "Settings has a Features section, with the pages the features add",
+        "fr": "Paramètres a une section Fonctionnalités, avec les pages qu’ajoutent les fonctionnalités"
+      },
+      "description": {
+        "en": "Settings now has a Features group after Applications. Installed features lists each feature with its entry points, the permissions and roles it declares and the apps that depend on it; an administrator enables or disables it for every user, opens it in the Store, or sees how to remove it. Each page a feature adds follows, named <feature> ▸ <page>, and shows only to the users who hold the role it requires and to administrators. A page is drawn in the Settings window but runs in its own process, under Settings in ps, with its own permissions; if it fails, only its area shows the problem. For developers: AppKind.SettingsPage, SettingsPageOptions (order, mobile), KazoSettingsPageBase, KazoApps.ShowSettingsPageAsync and Settings --page=<entry point>.",
+        "fr": "Paramètres a maintenant un groupe Fonctionnalités après Applications. Fonctionnalités installées montre chaque fonctionnalité avec ses points d’entrée, les permissions et les rôles qu’elle déclare et les apps qui en dépendent ; un administrateur l’active ou la désactive pour tous, l’ouvre dans le Store ou voit comment la retirer. Chaque page qu’ajoute une fonctionnalité suit, nommée <fonctionnalité> ▸ <page>, et n’apparaît qu’aux usagers qui détiennent le rôle qu’elle exige et aux administrateurs. Une page s’affiche dans la fenêtre de Paramètres mais tourne dans son propre processus, sous Paramètres dans ps, avec ses propres permissions ; si elle échoue, seule sa zone montre le problème. Pour les développeurs : AppKind.SettingsPage, SettingsPageOptions (ordre, mobile), KazoSettingsPageBase, KazoApps.ShowSettingsPageAsync et Paramètres --page=<point d’entrée>."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0249-settings-features-section.md",
+        "doc/en/wasm/dev/adr/0285-settings-features-section-adjustments.md",
+        "doc/en/wasm/framework/feature-settings-pages.md"
+      ]
+    },
+    {
+      "id": "277a8ec4-6a4d-4a95-8a18-3bc01ba9f23c",
+      "category": "new",
+      "audience": [
+        "user",
+        "developer"
+      ],
+      "title": {
+        "en": "The Terminal shows guest programs",
+        "fr": "Le Terminal affiche les programmes invités"
+      },
+      "description": {
+        "en": "With the Os-x86 feature installed, a Windows console program typed in the Terminal (./hello.exe) runs in the tab, and the + button opens a shell in one of your x86 virtual machines. Full-screen programs now get F1 to F12 and Insert, the Escape chord (Esc then a letter for Alt, Esc then 1 to 0, - or = for F1 to F12, for the keys Kazo keeps), and Ctrl+C even when text is selected; Ctrl+Insert copies and Ctrl+Pause stops the program, as does closing the tab. For developers: the stream mode of IFullScreenTerminalSession (Options, WriteAsync, ReadInputAsync, ViewportChanged), frames made of cells (TerminalScreenFrame.FromCells, TerminalCell, TerminalColor), TerminalKey.F1 to F12, Insert, Tab and Break, KazoConsole.Terminal for a window started from the Terminal, the KazoVtConsole component and console tabs (ITerminalTabProvider).",
+        "fr": "Avec la fonctionnalité Os-x86 installée, un programme console Windows tapé dans le Terminal (./hello.exe) s’exécute dans l’onglet, et le bouton + ouvre un shell dans l’une de vos machines virtuelles x86. Les programmes plein écran reçoivent maintenant F1 à F12 et Insert, l’accord Échap (Échap puis une lettre pour Alt, Échap puis 1 à 0, - ou = pour F1 à F12, pour les touches que Kazo garde) et Ctrl+C même quand du texte est sélectionné ; Ctrl+Insert copie et Ctrl+Pause arrête le programme, comme fermer l’onglet. Pour les développeurs : le mode flux d’IFullScreenTerminalSession (Options, WriteAsync, ReadInputAsync, ViewportChanged), les trames faites de cellules (TerminalScreenFrame.FromCells, TerminalCell, TerminalColor), TerminalKey.F1 à F12, Insert, Tab et Break, KazoConsole.Terminal pour une fenêtre lancée depuis le Terminal, le composant KazoVtConsole et les onglets de console (ITerminalTabProvider)."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0252-terminal-shows-a-guest-program.md",
+        "doc/en/wasm/dev/adr/0290-terminal-guest-program-adjustments.md"
+      ]
+    },
+    {
+      "id": "167ae0d7-cc0b-401f-a020-0024bc61911f",
+      "category": "improved",
+      "audience": [
+        "user",
+        "developer"
+      ],
+      "title": {
+        "en": "Disabling a feature keeps it installed",
+        "fr": "Désactiver une fonctionnalité la garde installée"
+      },
+      "description": {
+        "en": "In Settings ▸ Features, an administrator now disables a feature for every user without uninstalling it: the feature, its entry points (services, windows, commands, Settings pages) and the apps that depend on it stop and no longer show, but its files, data, roles and granted permissions stay. The confirmation names the apps and processes it stops. Enable puts it all back and starts its automatic services at once. The state is kept in /etc/kazoos/features.config. In the terminal: sudo kazopkg disable <id> and sudo kazopkg enable <id>; kazopkg list and info mark a disabled feature. An update keeps a feature disabled; removing its package forgets the state. For developers: KazoAppManagement.DisableFeatureAsync and EnableFeatureAsync, KazoDisableReport, KazoAppInstallState.Disabled.",
+        "fr": "Dans Paramètres ▸ Fonctionnalités, un administrateur désactive maintenant une fonctionnalité pour tous les utilisateurs sans la désinstaller : la fonctionnalité, ses points d’entrée (services, fenêtres, commandes, pages des Paramètres) et les apps qui en dépendent s’arrêtent et ne s’affichent plus, mais ses fichiers, ses données, ses rôles et ses permissions accordées restent. La confirmation nomme les apps et les processus arrêtés. Activer remet tout en service et relance aussitôt ses services automatiques. L’état est gardé dans /etc/kazoos/features.config. Au terminal : sudo kazopkg disable <id> et sudo kazopkg enable <id> ; kazopkg list et info marquent une fonctionnalité désactivée. Une mise à jour la garde désactivée ; retirer son paquet oublie l’état. Pour les développeurs : KazoAppManagement.DisableFeatureAsync et EnableFeatureAsync, KazoDisableReport, KazoAppInstallState.Disabled."
+      },
+      "links": [
+        "doc/en/wasm/dev/adr/0288-disable-a-feature-without-uninstalling-it.md"
+      ]
+    }
+  ]
+}

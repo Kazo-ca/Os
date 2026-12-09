@@ -81,6 +81,13 @@
     the shared app test harness (build/app-e2e, ADR 0281 §5) also installs and opens an app on a
     phone (SHELLS export). A stable minor lets the SDK update bot move the apps' Kazo OS submodule,
     so their CI runs its end-to-end suites on the published trimmed OS.
+    3.7.0 (2026-12-08, series feature/base lot 1 into main): the Settings Features section and
+    disabling a feature without uninstalling it (ADR 0249, 0285, 0288), the shell route to
+    execute-capable apps (ADR 0251, 0289), the Terminal showing a guest program (ADR 0252, 0290),
+    the marked sender on launch and open (ADR 0253, 0291), per-user events (ADR 0254) and the
+    relay flow identities of a feature (ADR 0255, 0292), all folded into PublicAPI.Shipped.txt.
+    The Terminal package carries OsX86.Interface.dll 0.1.0-alpha.e4b774d from local-feed/ until
+    Os-x86 publishes it (answer 333 B).
     3.5.0 (2026-11-17): third-party network drive providers as Store features (ADR 0282, 0284:
     KazoDriveProvider, KazoDirectHttpClient, the conformance kit Kazo.Os.AppSdk.Testing, the
     kazoos-drive-provider template), the shipped Dropbox, OneDrive and S3 connectors moved to
@@ -98,6 +105,6 @@
     the manifest generator writes it as the app's sdkCompatibility.minimumVersion (ADR 0098 §3).
   -->
   <PropertyGroup>
-    <KazoOsVersion>3.6.0</KazoOsVersion>
+    <KazoOsVersion>3.7.0</KazoOsVersion>
   </PropertyGroup>
 </Project>
