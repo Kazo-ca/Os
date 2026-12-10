@@ -152,7 +152,15 @@ public sealed class HostDesktopWindowTests(ITestOutputHelper output)
             await Assertions.Expect(again.Locator($"article.window-host.is-hosted[data-window-id='{windowId}']")).ToBeVisibleAsync(new() { Timeout = 20000 });
             // Pressed in the browser window itself: the display surfaces relay its keys to the OS.
             await again.Locator("#editor-textarea").ClickAsync();
-            await again.Keyboard.PressAsync("Control+Alt+Shift+ArrowUp");
+            try
+            {
+                await again.Keyboard.PressAsync("Control+Alt+Shift+ArrowUp");
+            }
+            catch (PlaywrightException) when (again.IsClosed)
+            {
+                // The shortcut closes this very browser window before the key-up reaches it: that is the expected result.
+            }
+
             await WaitClosedAsync(again);
             await Assertions.Expect(back).ToBeVisibleAsync(new() { Timeout = 15000 });
             output.WriteLine("[test] Ctrl+Alt+Shift+Up sent the window out, and brought it back when pressed outside.");
