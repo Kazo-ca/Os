@@ -295,7 +295,7 @@ public static class AppManifestJsonSerializer
                     ValidateObject(property.Value, $"{path}.update", ["migrationIds", "minimumUpgradableVersion"]);
                     break;
                 case "fileHandlers":
-                    ValidateArray(property.Value, $"{path}.fileHandlers", ["mediaType", "extensions", "actions", "priority"]);
+                    ValidateArray(property.Value, $"{path}.fileHandlers", ["mediaType", "extensions", "actions", "priority", "icon"]);
                     break;
                 case "terminal":
                     ValidateObject(property.Value, $"{path}.terminal", ["name", "aliases", "usage"]);
