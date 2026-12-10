@@ -1,1 +1,53 @@
 #nullable enable
+Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.FileGiven -> System.Action<System.Guid, Kazo.Os.App.Abstractions.VirtualPath>?
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.ArgumentsOf(System.Guid instanceId) -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.CloseAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.ConfirmAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.RelaunchAsync(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest! request) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.MoveToScreenAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Windowing.Abstractions.DisplayId display) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartOnScreen.get -> System.Func<Kazo.Os.Windowing.Abstractions.WindowId, System.Func<System.Threading.Tasks.Task<Kazo.Os.Windowing.Abstractions.DisplayId?>!>!, System.Threading.Tasks.Task<bool>!>?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartOnScreen.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartsToChangeScreen(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.AppId.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.AppId.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Arguments.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Deconstruct(out string! AppId, out System.Collections.Generic.IReadOnlyList<string!>! Arguments, out Kazo.Os.Windowing.Abstractions.DisplayId Display, out System.Action<System.Guid>! Started) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Display.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Display.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Equals(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? other) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Started.get -> System.Action<System.Guid>!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Started.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.WindowRelaunchRequest(string! AppId, System.Collections.Generic.IReadOnlyList<string!>! Arguments, Kazo.Os.Windowing.Abstractions.DisplayId Display, System.Action<System.Guid>! Started) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Dispose() -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Host.get -> Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Host.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Func<System.Threading.Tasks.Task<Kazo.Os.Windowing.Abstractions.DisplayId?>!>! destination, Kazo.Os.AppSdk.Blazor.WindowRestartReason reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Restarted -> System.Action<Kazo.Os.Windowing.Abstractions.WindowId, bool>?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartsToChangeScreen(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.WindowRestartCoordinator(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry! registry, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator!>? logger = null) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.ContextOf(System.Guid instanceId) -> Kazo.Os.AppSdk.Blazor.WindowRestartContext?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Dispose() -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Forget(System.Guid instanceId) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.HandOver(System.Guid instanceId, Kazo.Os.AppSdk.Blazor.WindowRestartContext! context) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.HandlerOf(System.Guid instanceId) -> System.Func<Kazo.Os.AppSdk.Blazor.WindowRestartReason, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Knows(System.Guid instanceId) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.LastOpenedFileOf(System.Guid instanceId) -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.NoteFileGiven(System.Guid instanceId, string! path) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetCurrentDocument(System.Guid instanceId, string? path) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetHandler(System.Guid instanceId, System.Func<Kazo.Os.AppSdk.Blazor.WindowRestartReason, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>? handler) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetState(System.Guid instanceId, System.ReadOnlyMemory<byte> state) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.StateOf(System.Guid instanceId) -> System.ReadOnlyMemory<byte>
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.WindowRestartRegistry(Kazo.Os.Windowing.Core.WindowRuntime! runtime) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.WindowRestartRegistry(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator? fileDialogs) -> void
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.ToString() -> string!
+static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
+static readonly Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartNoticeTimeout -> System.TimeSpan

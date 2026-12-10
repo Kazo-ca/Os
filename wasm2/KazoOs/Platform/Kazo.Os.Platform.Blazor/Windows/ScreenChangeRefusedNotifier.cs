@@ -23,6 +23,7 @@ internal sealed class ScreenChangeRefusedNotifier : IDisposable
     private readonly Func<LocalUserId?> _currentUser;
     private readonly Func<WindowId, string?> _appName;
     private readonly IStringLocalizer _text;
+    private readonly Func<WindowId, bool>? _restarts;
 
     /// <summary>Creates the notifier and starts listening.</summary>
     /// <param name="commands">The window manager's commands, which raise the refusal.</param>
@@ -31,14 +32,20 @@ internal sealed class ScreenChangeRefusedNotifier : IDisposable
     /// <param name="currentUser">The session user, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="appName">The name shown for a window (its app's localized name), or <see langword="null"/> when it is gone.</param>
     /// <param name="text">The platform's texts.</param>
+    /// <param name="restarts">
+    /// Whether a window changes screen by restarting its app (ADR 0295): its drop on another screen is
+    /// refused too, and the notification says to use « Autre écran ». <see langword="null"/>: never.
+    /// </param>
     public ScreenChangeRefusedNotifier(
         WindowKeyboardCommands commands,
         INotificationQueue queue,
         ISimulationClock clock,
         Func<LocalUserId?> currentUser,
         Func<WindowId, string?> appName,
-        IStringLocalizer text)
+        IStringLocalizer text,
+        Func<WindowId, bool>? restarts = null)
     {
+        _restarts = restarts;
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _queue = queue ?? throw new ArgumentNullException(nameof(queue));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -64,7 +71,9 @@ internal sealed class ScreenChangeRefusedNotifier : IDisposable
             SourceAppId,
             NotificationSeverity.Information,
             _text["WindowMenu.ScreenChangeRefused.Title", name],
-            _text["WindowMenu.ScreenChangeUnavailable"],
+            _restarts?.Invoke(windowId) == true
+                ? _text["WindowMenu.ScreenChangeNeedsRestart", name]
+                : _text["WindowMenu.ScreenChangeUnavailable"],
             [],
             _clock.UtcNow,
             expiresAtUtc: null));

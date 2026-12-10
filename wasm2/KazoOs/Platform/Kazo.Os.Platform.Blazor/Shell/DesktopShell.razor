@@ -23,6 +23,8 @@
 @inject WindowAppEventDispatcher WindowEvents
 @inject AppWindowGatewayFactory WindowGateways
 @inject WindowKeyboardCommands KeyboardCommands
+@inject WindowRestartCoordinator Restarts
+@inject IDialogService Dialogs
 @inject Kazo.Os.Platform.Blazor.Display.ScreenService Screens
 @inject ISessionService SessionService
 @inject ISimulationClock SimulationClock
@@ -402,19 +404,26 @@
         && manifest.Kind == AppKind.Window
         && !manifest.SingleInstancePerUser;
 
-    private async Task LaunchAsync(AppManifest manifest, IReadOnlyList<string> arguments, DisplayId display)
+    private Task LaunchAsync(AppManifest manifest, IReadOnlyList<string> arguments, DisplayId display) =>
+        LaunchAsync(manifest, arguments, display, started: null);
+
+    private async Task<bool> LaunchAsync(
+        AppManifest manifest,
+        IReadOnlyList<string> arguments,
+        DisplayId display,
+        Action<ProcessRecord>? started)
     {
         _launcher.Close();
         if (SessionService.CurrentPrincipal is not AuthenticatedPrincipal principal)
         {
-            return;
+            return false;
         }
 
         AppLaunchResult result;
         using (LaunchCoordinator.OpenOnDisplay(manifest.Id, display))
         {
             result = await Orchestrator.LaunchAsync(
-                new AppLaunchRequest(manifest.Id, principal, arguments));
+                new AppLaunchRequest(manifest.Id, principal, arguments, ProcessStarted: started));
             if (result.IsSuccess)
             {
                 await LaunchCoordinator.PresentAsync(manifest, result);
@@ -424,7 +433,17 @@
             ? null
             : result.ErrorMessage ?? result.ErrorCode ?? L["Shell.LaunchFailed"];
         StateHasChanged();
+        return result.IsSuccess;
     }
+
+    /// <summary>
+    /// ADR 0295 §4: starts again an app the OS closed to change its place; the new instance gets its
+    /// context as soon as its process exists, before its window is drawn.
+    /// </summary>
+    private Task<bool> RelaunchAsync(WindowRelaunchRequest request) =>
+        Catalog.Manifests.TryGetValue(request.AppId, out AppManifest? manifest)
+            ? LaunchAsync(manifest, request.Arguments, request.Display, process => request.Started(process.AppInstanceId.Value))
+            : Task.FromResult(false);
 
     private void HandleFocus(WindowId id) => WindowRuntime.Apply(new FocusWindowCommand(id));
     private void HandleMinimize(WindowId id) => WindowRuntime.Apply(new MinimizeWindowCommand(id));
@@ -513,10 +532,12 @@
             return;
         }
 
-        // A window that must stay on its screen (ADR 0263) is not moved; the user is told why.
+        // A window that must stay on its screen (ADR 0263) is not moved; the user is told why. A
+        // window whose app must restart to change screen is not dragged there either (ADR 0295 §2):
+        // the notification points to « Autre écran ».
         if (command is MoveWindowToDisplayCommand refused
             && WindowRuntime.Windows.Any(window => window.Id == refused.WindowId)
-            && !WindowRuntime.CanChangeScreen(refused.WindowId))
+            && (!WindowRuntime.CanChangeScreen(refused.WindowId) || WindowRuntime.RestartsToChangeScreen(refused.WindowId)))
         {
             KeyboardCommands.ReportScreenChangeRefused(refused.WindowId);
             return;
@@ -571,6 +592,8 @@
     private IDisposable? _processSubscription;
     private Func<WindowId, Task>? _closeWindow;
     private Func<Task<DisplayId?>>? _openScreen;
+    private IWindowRestartHost? _restartHost;
+    private Func<WindowId, Func<Task<DisplayId?>>, Task<bool>>? _restartOnScreen;
     private NotificationAttention? _notificationAttention;
     private ScreenChangeRefusedNotifier? _screenChangeRefused;
     private AppUpdateAttention? _appUpdates;
@@ -584,6 +607,14 @@
         KeyboardCommands.CloseWindow = _closeWindow;
         _openScreen = OpenScreenAsync;
         KeyboardCommands.OpenScreen = _openScreen;
+        // ADR 0295: an app that runs in an iframe changes screen by restarting there.
+        _restartHost = new DesktopWindowRestartHost(
+            WindowRuntime, Orchestrator, CloseCoordinator, Dialogs, AppNameOfWindow, L,
+            RelaunchAsync);
+        Restarts.Host = _restartHost;
+        _restartOnScreen = (windowId, destination) =>
+            Restarts.RestartAsync(windowId, destination, Kazo.Os.AppSdk.Blazor.WindowRestartReason.ScreenChange);
+        KeyboardCommands.RestartOnScreen = _restartOnScreen;
         _processSubscription = new WindowProcessObserver(EventBus, ProcessManager, Orchestrator, WindowRuntime, LaunchCoordinator, work => InvokeAsync(work));
 
         _taskbarWindowSource = new TaskbarWindowSourceAdapter(
@@ -611,7 +642,8 @@
                 SimulationClock,
                 () => SessionService.CurrentPrincipal?.UserId,
                 AppNameOfWindow,
-                L);
+                L,
+                windowId => WindowRuntime.Windows.Any(window => window.Id == windowId) && WindowRuntime.RestartsToChangeScreen(windowId));
         }
 
         // ADR 0186 §4.5: the sign-in notification of unseen changes.
@@ -710,6 +742,16 @@
         if (ReferenceEquals(KeyboardCommands.OpenScreen, _openScreen))
         {
             KeyboardCommands.OpenScreen = null;
+        }
+
+        if (ReferenceEquals(KeyboardCommands.RestartOnScreen, _restartOnScreen))
+        {
+            KeyboardCommands.RestartOnScreen = null;
+        }
+
+        if (ReferenceEquals(Restarts.Host, _restartHost))
+        {
+            Restarts.Host = null;
         }
 
         if (_hardwareNavigation is not null && ReferenceEquals(_hardwareNavigation.Route, _hardwareNavigationRoute))

@@ -132,6 +132,8 @@ always lists a window of a host screen, even with the "only its windows" setting
 | `MoveWindowToDisplayCommand` to an empty host screen | The main window of the owner-modal family (following the modal links up) fills it, in the normal state: `WindowDisplayChangedEvent`, then `WindowVisualStateChangedEvent` if it was maximized or minimized. Its modal windows follow with the rules of §4. |
 | To a host screen that shows another window | `InvalidOperationException`, nothing moves. |
 | Window with `CanChangeScreen = false` (ADR 0263) | No event, as towards a screen of the user. |
+| Window that restarts to change screen (`RestartsToChangeScreen`, ADR 0295) | No event: the shell relaunches the app ([`restarting-apps.md`](restarting-apps.md)). |
+| `CreateWindowCommand` of a main window on an empty host screen | It opens on screen 1, then enters the host screen at once: its return brings it back to screen 1 (app relaunched on the computer's desktop, ADR 0295). |
 | New modal window of the hosted window | It opens on the host screen, with its frame. |
 | New non-modal window asked on a host screen | It opens on screen 1. |
 | `ChangeViewportCommand` of a host screen | The hosted window takes the whole new area, even beyond its maximum size; its modal windows are constrained. |

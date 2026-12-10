@@ -56,6 +56,7 @@ ContextMenuOverlay ─ dessine, sous-menu, clavier, placement sur l'écran où l
 | `OpenScreen` | Routine donnée par `DesktopShell` : `ScreenService.OpenScreenAsync()`, l'écran ouvert ou `null`. |
 | `CanOpenScreen` | `OpenScreen` présent et un numéro libre (`ScreensSettingsDocuments.MaxScreenNumber`). |
 | `MoveToNewScreenAsync(id)` | Ouvre l'écran pendant le clic (geste exigé par le navigateur), puis y déplace la fenêtre. Refus du navigateur : la fenêtre reste, la notification « fenêtre bloquée » des surfaces explique. |
+| `MoveToScreenAsync(id, écran)`, `RestartOnScreen` | Entrées « Écran N » et raccourcis : déplacement, ou, pour une fenêtre qui redémarre pour changer d'écran (ADR 0295), avertissement puis relance de l'app sur l'écran ; ces entrées et « Nouvel écran » portent alors l'icône d'avertissement. Voir [`restarting-apps.md`](restarting-apps.md). |
 
 **Raccourcis** (`keybindings.config`, ADR 0095) :
 

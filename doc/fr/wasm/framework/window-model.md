@@ -324,6 +324,7 @@ public override WindowOptions? Window => new()
     ShowInTaskbar = true,         // bouton dans la barre des tâches
     Modal = false,                // fenêtres enfants (chantier 5)
     CanChangeScreen = true,       // après le SDK 3.3.2, ADR 0263 : l'utilisateur peut l'envoyer sur un autre écran
+    ScreenChange = WindowScreenChange.Move, // ADR 0295 : Restart pour une app à iframe
 };
 ```
 
@@ -347,6 +348,11 @@ public override WindowOptions? Window => new()
   raccourci d'écran ou un lâcher sur un autre écran affiche ce texte dans une notification. Changer
   d'écran déplace la fenêtre dans un autre document du navigateur, ce qui recharge tout iframe
   qu'elle contient : chaque app Craft la déclare dans son manifeste.
+- `ScreenChange = WindowScreenChange.Restart` ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.md),
+  manifeste `screenChange: "restart"`) laisse une app à iframe changer d'écran en redémarrant :
+  avertissement, puis l'OS la ferme et la relance à sa nouvelle place avec ses arguments, son
+  dernier fichier et l'état qu'elle a déposé (`SetRestartStateAsync`, `RestartContext`). Voir
+  [`restarting-apps.md`](../dev/restarting-apps.md). `CanChangeScreen = false` garde la priorité.
 - Sans icône (`ShowIcon = false` ou `Tool`), le clic droit sur le titre ouvre le menu de fenêtre.
 - Une fenêtre `None` se déplace par tout élément marqué `data-kazo-window-drag` (les champs, liens
   et éléments éditables à l'intérieur restent cliquables).

@@ -146,6 +146,14 @@ public sealed class WindowKeyboardCommands : IDisposable
     /// </summary>
     public Func<Task<DisplayId?>>? OpenScreen { get; set; }
 
+    /// <summary>
+    /// Gets or sets the routine that restarts a window's app on another screen (ADR 0295 §3-4): it
+    /// warns the user, then calls the destination (which may open a new screen during the OK click),
+    /// closes the app and starts it again there. Without it, a window that must restart to change
+    /// screen is refused like one that cannot change screen.
+    /// </summary>
+    public Func<WindowId, Func<Task<DisplayId?>>, Task<bool>>? RestartOnScreen { get; set; }
+
     /// <summary>Gets every binding read from the file, active or not.</summary>
     public IReadOnlyList<WindowKeyBinding> Bindings => _bindings;
 
@@ -284,7 +292,7 @@ public sealed class WindowKeyboardCommands : IDisposable
                 return false;
             case WindowKeyboardAction.MoveToPreviousScreen or WindowKeyboardAction.MoveToNextScreen:
                 return AdjacentScreen(window.DisplayId, action == WindowKeyboardAction.MoveToNextScreen) is { } target
-                    && MoveToScreen(windowId, target);
+                    && await MoveToScreenAsync(windowId, target).ConfigureAwait(true);
             default:
                 return false;
         }
@@ -445,6 +453,13 @@ public sealed class WindowKeyboardCommands : IDisposable
     public bool CanChangeScreen(WindowId windowId) => Find(windowId) is not null && _runtime.CanChangeScreen(windowId);
 
     /// <summary>
+    /// Gets whether sending <paramref name="windowId"/> to another screen restarts its app
+    /// (ADR 0295): « Autre écran » then marks its screens with a warning icon and asks first.
+    /// </summary>
+    /// <param name="windowId">Window.</param>
+    public bool RestartsToChangeScreen(WindowId windowId) => Find(windowId) is not null && _runtime.RestartsToChangeScreen(windowId);
+
+    /// <summary>
     /// Tells the shell that the user asked to send <paramref name="windowId"/> to a screen it cannot
     /// go to (ADR 0263), for example by dropping it on another screen: raises <see cref="ScreenChangeRefused"/>.
     /// </summary>
@@ -483,6 +498,36 @@ public sealed class WindowKeyboardCommands : IDisposable
     }
 
     /// <summary>
+    /// Sends a window to another screen (« Autre écran ▸ Écran N », the screen shortcuts): moves it,
+    /// or restarts its app there when it runs in an iframe (ADR 0295), after the user accepted.
+    /// </summary>
+    /// <param name="windowId">Window.</param>
+    /// <param name="display">Target screen.</param>
+    /// <returns><see langword="true"/> when the window (or its restarted app) is on the target screen.</returns>
+    public async Task<bool> MoveToScreenAsync(WindowId windowId, DisplayId display)
+    {
+        if (!RestartsToChangeScreen(windowId))
+        {
+            return MoveToScreen(windowId, display);
+        }
+
+        CloseMenu();
+        if (Find(windowId) is not { } window || window.DisplayId == display || _runtime.IsInteractionBlocked(windowId)
+            || !_runtime.UserDisplays.Contains(display))
+        {
+            return false;
+        }
+
+        if (RestartOnScreen is null)
+        {
+            ReportScreenChangeRefused(windowId);
+            return false;
+        }
+
+        return await RestartOnScreen(windowId, () => Task.FromResult<DisplayId?>(display)).ConfigureAwait(true);
+    }
+
+    /// <summary>
     /// Opens a new screen and moves the window there (« Nouvel écran », ADR 0178 §4). Call it from
     /// the click that chose the entry: the browser opens a window only during a gesture.
     /// </summary>
@@ -501,6 +546,18 @@ public sealed class WindowKeyboardCommands : IDisposable
             // ADR 0263: no screen opens for a window that could not go there.
             ReportScreenChangeRefused(windowId);
             return false;
+        }
+
+        if (_runtime.RestartsToChangeScreen(windowId))
+        {
+            // ADR 0295 §3: the screen opens during the OK click of the warning, once the user accepted.
+            if (RestartOnScreen is null)
+            {
+                ReportScreenChangeRefused(windowId);
+                return false;
+            }
+
+            return await RestartOnScreen(windowId, OpenScreen!).ConfigureAwait(true);
         }
 
         DisplayId? opened = await OpenScreen!().ConfigureAwait(true);

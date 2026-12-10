@@ -11,3 +11,6 @@ Kazo.Os.Windowing.Abstractions.DisplayKind
 Kazo.Os.Windowing.Abstractions.DisplayKind.HostWindow = 1 -> Kazo.Os.Windowing.Abstractions.DisplayKind
 Kazo.Os.Windowing.Abstractions.DisplayKind.PictureInPicture = 2 -> Kazo.Os.Windowing.Abstractions.DisplayKind
 Kazo.Os.Windowing.Abstractions.DisplayKind.Screen = 0 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.WindowFrame.MovesBetweenScreens.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.init -> void

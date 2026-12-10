@@ -1,0 +1,20 @@
+{
+  "id": "9c371786-5625-4728-88d2-37c8a48168ea",
+  "category": "new",
+  "audience": [
+    "user",
+    "developer"
+  ],
+  "title": {
+    "en": "Apps that restart to change screen",
+    "fr": "Apps qui redémarrent pour changer d’écran"
+  },
+  "description": {
+    "en": "An app that runs in an iframe can declare window.screenChange: \"restart\" (WindowOptions.ScreenChange) to change screen. Other screen marks its entries with a warning icon; after OK in the OS message box, the app is closed and launched again on the chosen screen with its arguments, its last opened file, the state it deposited and the size of its old window. Dragging such a window to another screen is refused with a notification pointing to Other screen. When a screen goes away, its restarting apps come back on screen 1 with their last state. The SDK gains RestartContext, SetRestartStateAsync, SetCurrentDocumentAsync and OnRestartRequestedAsync (RestartRequested on IAppWindowGateway).",
+    "fr": "Une app qui tourne dans un iframe peut déclarer window.screenChange: « restart » (WindowOptions.ScreenChange) pour changer d’écran. Autre écran marque ses entrées d’une icône d’avertissement ; après OK dans la boîte de message de l’OS, l’app est fermée puis relancée sur l’écran choisi avec ses arguments, son dernier fichier ouvert, l’état qu’elle a déposé et la taille de son ancienne fenêtre. Glisser une telle fenêtre sur un autre écran est refusé avec une notification qui renvoie à Autre écran. Quand un écran disparaît, ses apps qui redémarrent reviennent sur l’écran 1 avec leur dernier état. Le SDK gagne RestartContext, SetRestartStateAsync, SetCurrentDocumentAsync et OnRestartRequestedAsync (RestartRequested sur IAppWindowGateway)."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0295-apps-that-restart-to-change-screen.md",
+    "doc/en/wasm/dev/restarting-apps.md"
+  ]
+}

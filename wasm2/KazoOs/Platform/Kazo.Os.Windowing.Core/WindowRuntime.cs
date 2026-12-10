@@ -192,6 +192,8 @@ public sealed class WindowRuntime
         // screen on screen 1 (ADR 0263: its iframe would reload when the portal moves it); any other
         // window on the screen it names.
         // A host screen shows one main window (ADR 0294 §2): another window asked there opens on screen 1.
+        // A main window asked on an empty host screen opens on screen 1 and enters the host screen at
+        // once (ADR 0295 §4: an app restarted on the host desktop), so it comes back to screen 1.
         DisplayId displayId = initialState switch
         {
             { Modality: WindowModality.OwnerModal, OwnerId: WindowId modalOwner } => _windows[modalOwner].DisplayId,
@@ -199,6 +201,11 @@ public sealed class WindowRuntime
             _ when IsHostDisplay(initialState.DisplayId) => DisplayId.Primary,
             _ => initialState.DisplayId,
         };
+        DisplayId? enterHost = initialState is { OwnerId: null, Frame.CanChangeScreen: true }
+            && IsHostDisplay(initialState.DisplayId)
+            && GetHostedWindow(initialState.DisplayId) is null
+                ? initialState.DisplayId
+                : null;
         WindowBounds area = GetWorkArea(displayId);
 
         WindowId? previousFocus = _windows.Values.SingleOrDefault(window => window.IsFocused)?.Id;
@@ -210,7 +217,13 @@ public sealed class WindowRuntime
             isFocused: true,
             displayId: displayId);
         _windows.Add(created.Id, created);
-        return [new WindowCreatedEvent(created), new WindowFocusedEvent(previousFocus, created.Id, created.ZOrder)];
+        List<WindowEvent> events = [new WindowCreatedEvent(created), new WindowFocusedEvent(previousFocus, created.Id, created.ZOrder)];
+        if (enterHost is DisplayId host)
+        {
+            events.AddRange(EnterHost(created, host));
+        }
+
+        return events;
     }
 
     private IReadOnlyList<WindowEvent> Focus(WindowId id)
@@ -529,9 +542,10 @@ public sealed class WindowRuntime
     {
         _ = Get(id);
         _ = GetWorkArea(displayId);
-        if (!CanChangeScreen(id))
+        if (!CanChangeScreen(id) || RestartsToChangeScreen(id))
         {
-            // ADR 0263: the family stays on its screen; the shell tells the user why.
+            // ADR 0263: the family stays on its screen; the shell tells the user why. ADR 0295: an
+            // app that must restart is never moved into another document; the shell restarts it there.
             return [];
         }
 
@@ -664,6 +678,21 @@ public sealed class WindowRuntime
     /// <param name="id">The window.</param>
     /// <returns><see langword="false"/> when one window of the family must stay on its screen.</returns>
     public bool CanChangeScreen(WindowId id) => ModalFamily(id).All(static window => window.Frame.CanChangeScreen);
+
+    /// <summary>
+    /// Gets whether <paramref name="id"/> changes screen only by restarting its app (ADR 0295): its
+    /// family may change screen (<see cref="CanChangeScreen"/>) and one of its windows declares
+    /// <see cref="WindowFrame.RestartsToChangeScreen"/>. The runtime then refuses to move the family
+    /// itself; the shell asks the user, closes the app and starts it again on the target screen.
+    /// </summary>
+    /// <param name="id">The window.</param>
+    /// <returns><see langword="true"/> when changing screen means restarting the app.</returns>
+    public bool RestartsToChangeScreen(WindowId id)
+    {
+        IReadOnlyList<WindowRuntimeState> family = ModalFamily(id);
+        return family.All(static window => window.Frame.CanChangeScreen)
+            && family.Any(static window => window.Frame.RestartsToChangeScreen);
+    }
 
     private IReadOnlyList<WindowRuntimeState> ModalFamily(WindowId id)
     {
