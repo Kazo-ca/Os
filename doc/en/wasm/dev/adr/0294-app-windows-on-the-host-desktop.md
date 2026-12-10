@@ -178,5 +178,5 @@ See the work items of the [plan](../plans/host-desktop-plan.md).
 - [x] Desktop window (surface, portal, title, icon, place): [`host-desktop-windows.md`](../host-desktop-windows.md).
 - [ ] Menus, shortcuts, taskbar.
 - [ ] Always on top.
-- [ ] SDK API.
+- [x] SDK API: [`window-model.md`](../../framework/window-model.md) §8.
 - [ ] Apps that restart (ADR 0295).

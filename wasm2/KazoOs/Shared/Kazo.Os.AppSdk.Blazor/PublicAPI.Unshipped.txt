@@ -1,12 +1,37 @@
 #nullable enable
+Kazo.Os.AppSdk.Blazor.HostDesktopMode
+Kazo.Os.AppSdk.Blazor.HostDesktopMode.AlwaysOnTop = 1 -> Kazo.Os.AppSdk.Blazor.HostDesktopMode
+Kazo.Os.AppSdk.Blazor.HostDesktopMode.Window = 0 -> Kazo.Os.AppSdk.Blazor.HostDesktopMode
+Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.HostDesktopPlacement.AlwaysOnTop = 2 -> Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.HostDesktopPlacement.Desktop = 0 -> Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.HostDesktopPlacement.HostWindow = 1 -> Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.HostDesktopShowResult
+Kazo.Os.AppSdk.Blazor.HostDesktopShowResult.Blocked = 1 -> Kazo.Os.AppSdk.Blazor.HostDesktopShowResult
+Kazo.Os.AppSdk.Blazor.HostDesktopShowResult.Cancelled = 3 -> Kazo.Os.AppSdk.Blazor.HostDesktopShowResult
+Kazo.Os.AppSdk.Blazor.HostDesktopShowResult.Opened = 0 -> Kazo.Os.AppSdk.Blazor.HostDesktopShowResult
+Kazo.Os.AppSdk.Blazor.HostDesktopShowResult.Unavailable = 2 -> Kazo.Os.AppSdk.Blazor.HostDesktopShowResult
+Kazo.Os.AppSdk.Blazor.HostDesktopSupport
+Kazo.Os.AppSdk.Blazor.HostDesktopSupport.AlwaysOnTop = 2 -> Kazo.Os.AppSdk.Blazor.HostDesktopSupport
+Kazo.Os.AppSdk.Blazor.HostDesktopSupport.None = 0 -> Kazo.Os.AppSdk.Blazor.HostDesktopSupport
+Kazo.Os.AppSdk.Blazor.HostDesktopSupport.Window = 1 -> Kazo.Os.AppSdk.Blazor.HostDesktopSupport
+Kazo.Os.AppSdk.Blazor.IAppWindowGateway.HostDesktopPlacement.get -> Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.IAppWindowGateway.HostDesktopPlacementChanged -> System.Action<Kazo.Os.AppSdk.Blazor.HostDesktopPlacement>?
+Kazo.Os.AppSdk.Blazor.IAppWindowGateway.HostDesktopSupport.get -> Kazo.Os.AppSdk.Blazor.HostDesktopSupport
 Kazo.Os.AppSdk.Blazor.IAppWindowGateway.RestartContext.get -> Kazo.Os.AppSdk.Blazor.WindowRestartContext?
 Kazo.Os.AppSdk.Blazor.IAppWindowGateway.RestartRequested.get -> System.Func<Kazo.Os.AppSdk.Blazor.WindowRestartReason, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>?
 Kazo.Os.AppSdk.Blazor.IAppWindowGateway.RestartRequested.set -> void
+Kazo.Os.AppSdk.Blazor.IAppWindowGateway.ReturnToDesktopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Kazo.Os.AppSdk.Blazor.IAppWindowGateway.SetCurrentDocumentAsync(string? path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Kazo.Os.AppSdk.Blazor.IAppWindowGateway.SetRestartStateAsync(System.ReadOnlyMemory<byte> state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Kazo.Os.AppSdk.Blazor.IAppWindowGateway.ShowOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Blazor.HostDesktopShowResult>
+Kazo.Os.AppSdk.Blazor.WindowAppBase.HostDesktopPlacement.get -> Kazo.Os.AppSdk.Blazor.HostDesktopPlacement
+Kazo.Os.AppSdk.Blazor.WindowAppBase.HostDesktopSupport.get -> Kazo.Os.AppSdk.Blazor.HostDesktopSupport
 Kazo.Os.AppSdk.Blazor.WindowAppBase.RestartContext.get -> Kazo.Os.AppSdk.Blazor.WindowRestartContext?
+Kazo.Os.AppSdk.Blazor.WindowAppBase.ReturnToDesktopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Kazo.Os.AppSdk.Blazor.WindowAppBase.SetCurrentDocumentAsync(Kazo.Os.App.Abstractions.VirtualPath? path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 Kazo.Os.AppSdk.Blazor.WindowAppBase.SetRestartStateAsync(System.ReadOnlyMemory<byte> state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Kazo.Os.AppSdk.Blazor.WindowAppBase.ShowOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode mode = Kazo.Os.AppSdk.Blazor.HostDesktopMode.Window, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Blazor.HostDesktopShowResult>
 Kazo.Os.AppSdk.Blazor.WindowRestartContext
 Kazo.Os.AppSdk.Blazor.WindowRestartContext.<Clone>$() -> Kazo.Os.AppSdk.Blazor.WindowRestartContext!
 Kazo.Os.AppSdk.Blazor.WindowRestartContext.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -32,4 +57,6 @@ override Kazo.Os.AppSdk.Blazor.WindowRestartContext.GetHashCode() -> int
 override Kazo.Os.AppSdk.Blazor.WindowRestartContext.ToString() -> string!
 static Kazo.Os.AppSdk.Blazor.WindowRestartContext.operator !=(Kazo.Os.AppSdk.Blazor.WindowRestartContext? left, Kazo.Os.AppSdk.Blazor.WindowRestartContext? right) -> bool
 static Kazo.Os.AppSdk.Blazor.WindowRestartContext.operator ==(Kazo.Os.AppSdk.Blazor.WindowRestartContext? left, Kazo.Os.AppSdk.Blazor.WindowRestartContext? right) -> bool
+virtual Kazo.Os.AppSdk.Blazor.WindowAppBase.OnHostDesktopPlacementChanged(Kazo.Os.AppSdk.Blazor.HostDesktopPlacement placement) -> void
+virtual Kazo.Os.AppSdk.Blazor.WindowAppBase.OnHostDesktopPlacementChangedAsync(Kazo.Os.AppSdk.Blazor.HostDesktopPlacement placement) -> System.Threading.Tasks.Task!
 virtual Kazo.Os.AppSdk.Blazor.WindowAppBase.OnRestartRequestedAsync(Kazo.Os.AppSdk.Blazor.WindowRestartReason reason, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

@@ -456,6 +456,65 @@ Architecture : `IAppChildWindowGateway.OpenWindowAsync`, implémentée par la pa
 `Content` (comme les dialogues de l'OS) qui met en cascade le contexte de l'app, ses menus, sa
 propre passerelle et son `IKazoWindow`. Elle n'a pas de taille retenue (ADR 0116).
 
+## 8. Fenêtre sur le bureau de l'ordinateur (ADR 0294 §7)
+
+Une app sort sa propre fenêtre de Kazo OS vers une fenêtre du navigateur, sur le bureau de
+l'ordinateur, puis la ramène. L'app continue de tourner : rien n'est recréé, sauf pour une app qui
+redémarre pour changer de place ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.md)).
+
+```razor
+@inherits WindowAppBase
+@if (HostDesktopSupport.HasFlag(HostDesktopSupport.Window))
+{
+    @if (HostDesktopPlacement == HostDesktopPlacement.Desktop)
+    {
+        <button @onclick="SortirAsync">Sur le bureau de l'ordinateur</button>
+    }
+    else
+    {
+        <button @onclick="() => ReturnToDesktopAsync()">Revenir dans Kazo OS</button>
+    }
+}
+@code {
+    // Appelée depuis un clic : le navigateur n'ouvre une fenêtre que pendant un geste.
+    private async Task SortirAsync()
+    {
+        HostDesktopShowResult result = await ShowOnHostDesktopAsync(HostDesktopMode.Window);
+        if (result == HostDesktopShowResult.Blocked) { /* bloqueur de fenêtres : le dire */ }
+    }
+
+    protected override void OnHostDesktopPlacementChanged(HostDesktopPlacement placement)
+    {
+        // Aussi quand l'utilisateur ferme la fenêtre du navigateur : la fenêtre est revenue.
+    }
+}
+```
+
+| Membre de `WindowAppBase` | Rôle |
+| --- | --- |
+| `HostDesktopSupport` | Ce que l'hôte permet à cette fenêtre : `None`, `Window`, `AlwaysOnTop` (drapeaux). `None` sur le téléphone, sans gestionnaire de fenêtres, et pour une fenêtre qui déclare `canChangeScreen: false`. |
+| `HostDesktopPlacement` | Où est la fenêtre : `Desktop` (dans Kazo OS), `HostWindow`, `AlwaysOnTop`. |
+| `ShowOnHostDesktopAsync(mode)` | Sort la fenêtre. Rend `Opened` (aussi si elle y est déjà), `Blocked` (pas de geste de l'utilisateur, bloqueur de fenêtres), `Unavailable` (hôte, navigateur ou fenêtre sans ce mode) ou `Cancelled` (app qui redémarre : l'utilisateur a refusé l'avertissement). |
+| `ReturnToDesktopAsync()` | Ramène la fenêtre sur l'écran qu'elle a quitté ; sa fenêtre du navigateur se ferme. Rend `true` quand la fenêtre est dans Kazo OS ensuite. |
+| `OnHostDesktopPlacementChanged[Async](placement)` | Crochet appelé à chaque changement de placement, sur le fil de l'app ; l'app est rendue de nouveau ensuite. |
+
+- **Pas de capacité** (Q9 = A) : l'app ne sort que sa propre fenêtre, qui montre ce qu'elle
+  montre déjà.
+- **« Toujours au-dessus »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture) arrive
+  avec le chantier 4 de la série ; d'ici là `HostDesktopSupport` ne le contient pas et la demande
+  rend `Unavailable`.
+- **App qui redémarre** : l'OS affiche son avertissement, puis relance l'app dans la fenêtre du
+  navigateur ; l'ancienne instance se ferme (voir §6 et `restarting-apps.md`). La nouvelle instance
+  lit `HostDesktopPlacement == HostWindow`.
+- Sans gestionnaire de fenêtres (tests, OS plus ancien), le support vaut `None`, le placement
+  `Desktop`, et une demande rend `Unavailable`.
+
+Architecture : `IAppWindowGateway` gagne `HostDesktopSupport`, `HostDesktopPlacement`,
+`HostDesktopPlacementChanged`, `ShowOnHostDesktopAsync` et `ReturnToDesktopAsync`, membres par
+défaut pour une plateforme plus ancienne. La passerelle de `AppWindowGatewayFactory` les relie à
+`HostDesktopWindowService` (Platform.Blazor, [`host-desktop-windows.md`](../dev/host-desktop-windows.md)) ;
+elle ne suit le service que tant qu'un abonné écoute, et cesse quand sa fenêtre se ferme.
+
 ## Décisions de mise en œuvre
 
 - **Plein écran ajouté** (`toggle-fullscreen`, `Alt+F11`, entrée du menu) : le verrouillage du
@@ -512,6 +571,13 @@ propre passerelle et son `IKazoWindow`. Elle n'a pas de taille retenue (ADR 0116
   enfant centrée, modale, résultat, bouton Fermer, fermeture avec la propriétaire, paramètres et
   cascade du composant, `Modal` imposé par `ShowDialogAsync`, jeton annulé.
 
+- `HostDesktopWindowServiceTests` (Platform.Blazor, fichier `HostDesktopGatewayTests.cs`),
+  `WindowAppBaseHostDesktopTests.cs` (SDK Blazor) : fenêtre sortie et ramenée par la passerelle,
+  événement de placement (fenêtre du navigateur fermée par l'utilisateur), passerelle d'une fenêtre
+  fermée qui ne suit plus le service, « toujours au-dessus » et `canChangeScreen: false`
+  indisponibles, bloqueur, avertissement refusé, passerelle d'avant l'API, crochet sur le fil de
+  l'app.
+
 ## Liste des tâches
 
 - [x] Corriger le double déplacement au relâchement et la transition avant/après projection.
@@ -561,3 +627,10 @@ propre passerelle et son `IKazoWindow`. Elle n'a pas de taille retenue (ADR 0116
 - [x] Surface `None` sans fond ni ombre, clics à travers, `data-kazo-window-hit`.
 - [x] Bureau interactif : la fenêtre `None` laisse passer la souris.
 - [x] Test E2E et documentation.
+
+### Chantier `host-desktop/5-sdk` (ADR 0294 §7)
+
+- [x] `HostDesktopSupport`, `HostDesktopMode`, `HostDesktopPlacement`, `HostDesktopShowResult`.
+- [x] Membres de `IAppWindowGateway` (par défaut pour une plateforme plus ancienne) et de `WindowAppBase`.
+- [x] Passerelle de `AppWindowGatewayFactory` reliée à `HostDesktopWindowService` ; statut `Cancelled`.
+- [x] `PublicAPI.Unshipped.txt`, tests et documentation.

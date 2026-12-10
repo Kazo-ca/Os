@@ -35,6 +35,7 @@ the shortcut and the taskbar button come from work item `host-desktop/3-menus` (
 1. Refused (`Refused`) when the window is not a Kazo OS main window: modal (`OwnerModal` or has an
    owner), no taskbar button, `canChangeScreen: false` (ADR 0263), not on a user screen, or already
    outside. `Unavailable` when the service is not started.
+   For an app that restarts (ADR 0295), `Cancelled` when the user declines the warning.
 2. The remembered place of the app is read (`host-windows.<app id>`).
 3. The browser window is opened **during the user's gesture**. When the pop-up blocker refuses,
    `Blocked` and a notification; the window stays where it was.
@@ -98,7 +99,9 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
 - `HostDesktopWindowService`: `Start`, `IsStarted`, `Windows`, `Find`, `CanShow`, `ShowAsync`,
   `ReturnAsync`, `Changed`, `DisposeAsync`.
 - `HostDesktopWindow`: `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`.
-- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`) and `HostDesktopOpenResult`.
+- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`, `Cancelled`) and `HostDesktopOpenResult`.
+- Apps reach it through the SDK (`IAppWindowGateway`, `WindowAppBase`, work item 5):
+  [`window-model.md`](../framework/window-model.md) §8. The gateway turns `Refused` into `Unavailable`.
 - `HostWindowLayer` (`HostContent` parameter).
 - `DisplaySurfaceService.OnSurfaceGeometry` (`[JSInvokable]`).
 - `WindowHost.IsHosted`.
@@ -141,6 +144,7 @@ A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Be
 - [x] Closing both ways.
 - [x] Apps that restart: going out and return through `WindowRestartCoordinator`, `beforeunload` confirmation.
 - [x] Unit tests and Chromium UI.E2E.
+- [x] SDK API (work item 5).
 - [x] Menu entries, shortcut, taskbar (work item 3, §7).
 
 ## 7. Menus, shortcut and taskbar (work item 3)
