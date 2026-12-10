@@ -89,6 +89,53 @@ public interface IAppWindowGateway
     ValueTask<bool> ResizeAsync(double width, double height, CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
 
     /// <summary>
+    /// Gets what the host lets this window do on the computer's desktop (ADR 0294 §7). It can change
+    /// while the app runs (the window moved, the desktop shell started). An older implementation
+    /// reports <see cref="Blazor.HostDesktopSupport.None"/>.
+    /// </summary>
+    HostDesktopSupport HostDesktopSupport => HostDesktopSupport.None;
+
+    /// <summary>
+    /// Gets where this window is: in Kazo OS or on the computer's desktop (ADR 0294 §7). An older
+    /// implementation reports <see cref="Blazor.HostDesktopPlacement.Desktop"/>.
+    /// </summary>
+    HostDesktopPlacement HostDesktopPlacement => HostDesktopPlacement.Desktop;
+
+    /// <summary>
+    /// Raised with the new placement each time <see cref="HostDesktopPlacement"/> changes, including
+    /// when the user closes the browser window and the window comes back (ADR 0294 §8). Raised outside
+    /// any Blazor event. An older implementation never raises it.
+    /// </summary>
+    event Action<HostDesktopPlacement>? HostDesktopPlacementChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>
+    /// Shows this window on the computer's desktop (ADR 0294 §7). The browser opens a window only
+    /// during a user gesture: call it from a click or a key press. No capability guards it (ADR 0294
+    /// §7, Q9): an app only ever moves its own window, which shows what it already shows. An app that
+    /// restarts to change place (ADR 0295) asks the user first.
+    /// </summary>
+    /// <param name="mode">The kind of browser window.</param>
+    /// <param name="cancellationToken">Cancels the request before the browser window opens.</param>
+    /// <returns>How the request ended. An older implementation answers <see cref="HostDesktopShowResult.Unavailable"/>.</returns>
+    ValueTask<HostDesktopShowResult> ShowOnHostDesktopAsync(HostDesktopMode mode, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(HostDesktopShowResult.Unavailable);
+
+    /// <summary>
+    /// Brings this window back into Kazo OS, on the screen it left (ADR 0294 §2); its browser window
+    /// closes. An app that restarts to change place asks the user first.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request before it is applied.</param>
+    /// <returns>
+    /// <see langword="true"/> when the window is in Kazo OS afterwards (also when it already was);
+    /// an older implementation answers <see langword="false"/>.
+    /// </returns>
+    ValueTask<bool> ReturnToDesktopAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
+
+    /// <summary>
     /// Gets what the instance this window replaces left for it (ADR 0295 §6): <see langword="null"/>
     /// for an ordinary launch, otherwise the reason, the arguments, the last opened file and the last
     /// state deposited before the OS restarted the app to change its place. An older implementation

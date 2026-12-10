@@ -28,6 +28,12 @@ public enum HostDesktopOpenStatus
     /// button, it declares <c>canChangeScreen: false</c> (ADR 0263), or it is already outside.
     /// </summary>
     Refused,
+
+    /// <summary>
+    /// The app restarts to change place (ADR 0295) and the user declined the warning: the window stays
+    /// where it was.
+    /// </summary>
+    Cancelled,
 }
 
 /// <summary>Result of <see cref="HostDesktopWindowService.ShowAsync"/>.</summary>
@@ -281,10 +287,12 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
         IDisplaySurface? surface = null;
         DisplayId? displayId = null;
         bool blocked = false;
+        bool accepted = false;
         bool restarted = await _restarts!.RestartAsync(
             window.Id,
             async () =>
             {
+                accepted = true;
                 DisplaySurfaceOpenResult opened = await _surfaces.OpenHostSurfaceAsync(
                     new DisplaySurfaceOptions(window.Title, (int)Math.Round(window.Bounds.Width), (int)Math.Round(window.Bounds.Height)),
                     window.Id.ToString(),
@@ -325,7 +333,10 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
                 await surface.CloseAsync();
             }
 
-            return new HostDesktopOpenResult(blocked ? HostDesktopOpenStatus.Blocked : HostDesktopOpenStatus.Refused, null);
+            HostDesktopOpenStatus status = blocked ? HostDesktopOpenStatus.Blocked
+                : accepted ? HostDesktopOpenStatus.Refused
+                : HostDesktopOpenStatus.Cancelled;
+            return new HostDesktopOpenResult(status, null);
         }
 
         HostDesktopWindow host = new(started.Id, started.AppId, displayId!.Value, window.DisplayId, surface) { Geometry = remembered };
