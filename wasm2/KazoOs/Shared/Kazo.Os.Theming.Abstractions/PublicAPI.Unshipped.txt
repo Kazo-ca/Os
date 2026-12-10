@@ -1,1 +1,2 @@
 #nullable enable
+Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindExtension(string? extension) -> string?

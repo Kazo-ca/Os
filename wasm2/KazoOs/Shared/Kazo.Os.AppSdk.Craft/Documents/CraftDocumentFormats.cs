@@ -49,7 +49,11 @@ public sealed class CraftDocumentFormats
                 .Select(group => new FileHandler(
                     group.Key,
                     [.. group.Select(format => format.Extension)],
-                    group.First().IsDefault ? ["open", "edit"] : ["open"])),
+                    group.First().IsDefault ? ["open", "edit"] : ["open"])
+                {
+                    // ADR 0293 §1: one handler per media type, so the group shares one icon.
+                    Icon = group.Select(format => format.Icon).FirstOrDefault(icon => !string.IsNullOrWhiteSpace(icon))
+                }),
         ];
     }
 
