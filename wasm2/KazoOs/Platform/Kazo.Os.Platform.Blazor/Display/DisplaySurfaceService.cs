@@ -105,15 +105,81 @@ public sealed class DisplaySurfaceService : IDisplaySurfaceService, IAsyncDispos
     /// <param name="remembered">Where the app's window was last time, or <see langword="null"/>.</param>
     /// <param name="iconUrl">The app window's icon, or <see langword="null"/> for the OS favicon.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    internal async Task<DisplaySurfaceOpenResult> OpenHostSurfaceAsync(
+    internal Task<DisplaySurfaceOpenResult> OpenHostSurfaceAsync(
         DisplaySurfaceOptions options,
         string windowId,
         ScreenPlacementRect? remembered,
         string? iconUrl,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(windowId);
+        return OpenOwnWindowAsync(
+            "openHost",
+            options,
+            cancellationToken,
+            windowId,
+            remembered,
+            iconUrl);
+    }
+
+    /// <summary>
+    /// Opens the Document Picture-in-Picture window of an app window shown always on top (ADR 0294
+    /// §1): at the size of the content of <paramref name="windowId"/> on the desktop, else at the
+    /// size of <paramref name="options"/>; the browser chooses its place and may shrink it. A tab has
+    /// one such window: the browser closes the previous one. Used by
+    /// <see cref="HostDesktopWindowService"/>; call it from a user gesture.
+    /// </summary>
+    /// <param name="options">Title, and the size used when the content is not measured.</param>
+    /// <param name="windowId">The <c>data-window-id</c> of the app window whose content size is asked.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>
+    /// <see cref="DisplaySurfaceOpenStatus.Unavailable"/> when the browser has no Document
+    /// Picture-in-Picture; <see cref="DisplaySurfaceOpenStatus.Blocked"/> (with the notification)
+    /// when it refused the window.
+    /// </returns>
+    internal Task<DisplaySurfaceOpenResult> OpenPictureInPictureSurfaceAsync(
+        DisplaySurfaceOptions options,
+        string windowId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(windowId);
+        return OpenOwnWindowAsync("openPip", options, cancellationToken, windowId);
+    }
+
+    /// <summary>
+    /// Gets whether the host browser has Document Picture-in-Picture (ADR 0294 §1): Chrome and Edge
+    /// on a computer, Firefox from 151; not Safari, not phones, not a host without JavaScript.
+    /// </summary>
+    internal async ValueTask<bool> SupportsPictureInPictureAsync(CancellationToken cancellationToken = default)
+    {
+        if (_disposed)
+        {
+            return false;
+        }
+
+        try
+        {
+            return await (await GetModuleAsync(cancellationToken)).InvokeAsync<bool>("supportsPictureInPicture", cancellationToken);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException or JSException)
+        {
+            // Prerendering, no interactive JavaScript, or the page went away: nothing to offer.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Opens a window of the computer's desktop through <paramref name="function"/> of the module
+    /// (<c>openHost</c>, <c>openPip</c>): its arguments are the service, the surface id, the title,
+    /// the size, then <paramref name="extra"/>.
+    /// </summary>
+    private async Task<DisplaySurfaceOpenResult> OpenOwnWindowAsync(
+        string function,
+        DisplaySurfaceOptions options,
+        CancellationToken cancellationToken,
+        params object?[] extra)
+    {
+        ArgumentNullException.ThrowIfNull(options);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         string id = $"surface-{Interlocked.Increment(ref _nextId)}";
@@ -122,23 +188,19 @@ public sealed class DisplaySurfaceService : IDisplaySurfaceService, IAsyncDispos
         {
             IJSObjectReference module = await GetModuleAsync(cancellationToken);
             _self ??= DotNetObjectReference.Create(this);
-            reply = await module.InvokeAsync<SurfaceOpenReply>(
-                "openHost",
-                cancellationToken,
-                _self,
-                id,
-                options.Title,
-                Math.Max(200, options.Width),
-                Math.Max(150, options.Height),
-                windowId,
-                remembered,
-                iconUrl);
+            object?[] arguments = [_self, id, options.Title, Math.Max(200, options.Width), Math.Max(150, options.Height), .. extra];
+            reply = await module.InvokeAsync<SurfaceOpenReply>(function, cancellationToken, arguments);
         }
         catch (InvalidOperationException)
         {
             return DisplaySurfaceOpenResult.Unavailable;
         }
         catch (JSDisconnectedException)
+        {
+            return DisplaySurfaceOpenResult.Unavailable;
+        }
+
+        if (reply.Status == "unavailable")
         {
             return DisplaySurfaceOpenResult.Unavailable;
         }

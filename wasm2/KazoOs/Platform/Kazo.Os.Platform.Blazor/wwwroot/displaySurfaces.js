@@ -9,7 +9,8 @@
 // placement: screens.js chooses its monitor and follows it. An app window shown on the computer's
 // desktop (ADR 0294, doc/en/wasm/dev/host-desktop-windows.md) is a surface opened with openHost: at
 // the size of the window's content or where it was last time, with the app's icon as favicon, and
-// its place reported while it moves.
+// its place reported while it moves. A window shown always on top (ADR 0294 §1) is a surface opened
+// with openPip: a Document Picture-in-Picture window, one per tab, placed by the browser.
 
 import * as screens from "./screens.js";
 
@@ -253,6 +254,44 @@ export async function openHost(dotnet, id, title, width, height, windowId, remem
     };
 }
 
+/** Whether the browser has Document Picture-in-Picture (ADR 0294 §1). */
+export function supportsPictureInPicture() {
+    return typeof window.documentPictureInPicture?.requestWindow === "function";
+}
+
+/**
+ * Opens the window of an app window shown always on top (ADR 0294 §1): a Document
+ * Picture-in-Picture window at the size of the app window's content (windowId), else width × height.
+ * The browser places it, may shrink it, and closes the tab's previous one; it has no favicon and
+ * its place is not followed. requestWindow is called before anything is awaited, so the user's
+ * gesture is still there.
+ */
+export async function openPip(dotnet, id, title, width, height, windowId) {
+    if (!supportsPictureInPicture()) {
+        return { status: "unavailable", width: 0, height: 0 };
+    }
+    const size = contentSizeOf(windowId) ?? { width, height };
+    let win = null;
+    try {
+        win = await window.documentPictureInPicture.requestWindow({ width: size.width, height: size.height });
+    } catch {
+        // NotAllowedError: no user gesture, or the browser refused (an iframe, a hidden tab).
+        win = null;
+    }
+    if (!win) {
+        return { status: "blocked", width: 0, height: 0 };
+    }
+    const surface = adopt(dotnet, id, title, win);
+    surface.host = true;
+    surface.pictureInPicture = true;
+    await surface.relayLoaded;
+    return {
+        status: "opened",
+        width: Math.round(win.innerWidth || size.width),
+        height: Math.round(win.innerHeight || size.height),
+    };
+}
+
 function openWindow(dotnet, id, title, features) {
     let win = null;
     try {
@@ -260,10 +299,11 @@ function openWindow(dotnet, id, title, features) {
     } catch {
         win = null;
     }
-    if (!win) {
-        return null;
-    }
+    return win ? adopt(dotnet, id, title, win) : null;
+}
 
+// Makes an empty same-origin window a surface: its document, its event mirror, its watchers.
+function adopt(dotnet, id, title, win) {
     const surface = { id, dotnet, window: win, root: null, ending: false };
     buildDocument(surface, title);
     const registry = window[REGISTRY_KEY];

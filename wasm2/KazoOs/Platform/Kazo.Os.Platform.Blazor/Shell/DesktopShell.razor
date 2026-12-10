@@ -117,7 +117,8 @@
             </button>
             @* ADR 0294: the menus that show a window on the computer's desktop come with work item
                host-desktop/3-menus; until then the UI tests reach the service through this button. *@
-            <button type="button" id="btn-test-host-desktop" @onclick="ShowFocusedOnHostDesktopAsync">Host desktop</button>
+            <button type="button" id="btn-test-host-desktop" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.Platform.Blazor.Display.HostDesktopMode.Window)">Host desktop</button>
+            <button type="button" id="btn-test-always-on-top" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.Platform.Blazor.Display.HostDesktopMode.AlwaysOnTop)">Always on top</button>
             @if (_testDemoStatus is not null)
             {
                 <output id="test-demo-status" role="status">@_testDemoStatus</output>
@@ -575,7 +576,7 @@
     }
 
     /// <summary>Test panel only: shows the focused window on the computer's desktop (ADR 0294).</summary>
-    private async Task ShowFocusedOnHostDesktopAsync()
+    private async Task ShowFocusedOnHostDesktopAsync(Kazo.Os.Platform.Blazor.Display.HostDesktopMode mode)
     {
         if (!TestDemoEnabled || WindowRuntime.Windows.FirstOrDefault(window => window.IsFocused) is not { } focused)
         {
@@ -583,7 +584,7 @@
             return;
         }
 
-        Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult result = await HostWindows.ShowAsync(focused.Id);
+        Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult result = await HostWindows.ShowAsync(focused.Id, mode);
         _testDemoStatus = $"HostDesktop:{result.Status}";
     }
 

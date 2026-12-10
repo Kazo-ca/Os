@@ -40,7 +40,7 @@ Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostWindowLayer() -> void
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.ToString() -> string!
-override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRender(bool firstRender) -> void
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnInitialized() -> void
 static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator !=(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
 static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator ==(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
@@ -97,3 +97,12 @@ override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.ToString() -> str
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartNoticeTimeout -> System.TimeSpan
+Kazo.Os.Platform.Blazor.Display.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopMode.AlwaysOnTop = 1 -> Kazo.Os.Platform.Blazor.Display.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopMode.Window = 0 -> Kazo.Os.Platform.Blazor.Display.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Mode.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.AlwaysOnTop.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.CanShow(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Platform.Blazor.Display.HostDesktopMode mode) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.DetectSupportAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.IsAlwaysOnTopSupported.get -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ShowAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Platform.Blazor.Display.HostDesktopMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!>!

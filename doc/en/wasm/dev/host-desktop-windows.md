@@ -4,7 +4,8 @@
 
 Work item `host-desktop/2-desktop-window` of the
 [plan "app windows on the computer's desktop"](plans/host-desktop-plan.md), implementing
-[ADR 0294](adr/0294-app-windows-on-the-host-desktop.md) §3, §4, §5 and §8. It builds on the host
+[ADR 0294](adr/0294-app-windows-on-the-host-desktop.md) §3, §4, §5 and §8, completed by work item
+`host-desktop/4-always-on-top` (§1: always on top). It builds on the host
 screens of the window manager ([`window-runtime-displays.md`](window-runtime-displays.md) §8), on
 display surfaces ([`detached-display-windows.md`](detached-display-windows.md)) and on the window
 portal ([`window-portal.md`](window-portal.md)).
@@ -18,7 +19,7 @@ space and loses the Kazo OS frame: the frame is the computer's.
 
 The "On the computer's desktop" menu entries, shortcuts and the taskbar come in work item
 `host-desktop/3-menus`. This work item ships the service and a button of the test panel
-(`--test-demo`).
+(`--test-demo`); work item 4 adds the "Always on top" mode and its own test button.
 
 ## 2. Architecture
 
@@ -81,6 +82,42 @@ through the portal: its iframe would reload empty. See [`restarting-apps.md`](re
 Steps are queued one at a time (`Enqueue`), so a closing that arrives during an opening does not
 cross it.
 
+### Always on top (ADR 0294 §1)
+
+`ShowAsync(window, HostDesktopMode.AlwaysOnTop)` shows the window in a **Document
+Picture-in-Picture** window of the browser: a small window that stays in front of every other
+window of the computer, without an address bar.
+
+| | `HostDesktopMode.Window` | `HostDesktopMode.AlwaysOnTop` |
+|---|---|---|
+| Browser window | `window.open` (`openHost`) | `documentPictureInPicture.requestWindow` (`openPip`) |
+| Host screen | `DisplayKind.HostWindow` | `DisplayKind.PictureInPicture` |
+| Size at opening | remembered place, else the content area | the content area; the browser may shrink it |
+| Place | remembered in `[host-windows]` | chosen by the browser, not remembered |
+| Favicon | the app's icon | none (the browser shows none) |
+| How many | one per app window | **one per tab** |
+
+- **Detection**: `HostWindowLayer` calls `DetectSupportAsync` after `Start`;
+  `IsAlwaysOnTopSupported` then says whether the browser has the API (`supportsPictureInPicture`
+  of `displaySurfaces.js`: Chrome and Edge on a computer, Firefox 151 and later; not Safari, not
+  phones). Without it, `CanShow(window, AlwaysOnTop)` is `false` and `ShowAsync` answers
+  `Unavailable`; the menu entry of work item 3 is absent.
+- **One at a time** (§8): the browser closes the tab's previous Picture-in-Picture window when it
+  opens the next one. The service marks the window that was there (`AlwaysOnTop`) as ending before
+  it asks, so that window's "closed" event is not handled twice; once the new one is open, the
+  first window comes back into Kazo OS (screen it left, at its place). When the new window is
+  refused, the first one stays.
+- **Switching mode**: a window already outside can go to the other mode (`CanShow(window, mode)`
+  is `true` for the mode it is not in). The new browser window opens, the app window moves to the
+  new host screen, then the old host screen and its browser window are taken away. The screen it
+  first came from (`Origin`) is kept for its return.
+- **Return**: like the browser window. Closing the Picture-in-Picture window (its close button, or
+  the browser's "back to tab" button) brings the app back; `ReturnAsync` closes it.
+- **Apps that restart** (ADR 0295): the destination of the restart opens the Picture-in-Picture
+  window during the OK click, on a `PictureInPicture` host screen.
+- `requestWindow` is called before anything is awaited in the module (the user's gesture must still
+  be there). A refusal (`NotAllowedError`) is `Blocked`, with the "window blocked" notification.
+
 ## 3. `[host-windows]` section of `screens.config`
 
 ```ini
@@ -96,9 +133,11 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
 
 ## 4. Public API
 
-- `HostDesktopWindowService`: `Start`, `IsStarted`, `Windows`, `Find`, `CanShow`, `ShowAsync`,
-  `ReturnAsync`, `Changed`, `DisposeAsync`.
-- `HostDesktopWindow`: `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`.
+- `HostDesktopWindowService`: `Start`, `IsStarted`, `Windows`, `Find`, `CanShow` (with or without a
+  mode), `ShowAsync` (with or without a mode), `ReturnAsync`, `Changed`, `DisposeAsync`;
+  `DetectSupportAsync`, `IsAlwaysOnTopSupported`, `AlwaysOnTop` (work item 4).
+- `HostDesktopMode` (`Window`, `AlwaysOnTop`).
+- `HostDesktopWindow`: `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`, `Mode`.
 - `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`) and `HostDesktopOpenResult`.
 - `HostWindowLayer` (`HostContent` parameter).
 - `DisplaySurfaceService.OnSurfaceGeometry` (`[JSInvokable]`).
@@ -111,7 +150,10 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
 - `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopWindowServiceTests.cs`: going out and host
   screen, refusals, blocker, remembered and written place, followed title and icon, closing on both
   sides, return to screen 1 when the origin screen is gone; app that restarts: going out, Cancel,
-  blocker, return, `beforeunload` confirmation.
+  blocker, return, `beforeunload` confirmation; always on top: Picture-in-Picture host screen
+  without icon or remembered place, browser without the API, module answering `unavailable`, one at
+  a time (with the browser closing the first itself), blocked second window, switching between the
+  two modes, app that restarts.
 - `Kazo.Os.Platform.Core.Tests/Shell/ScreensSettingsTests.cs`: round trip of `[host-windows]` in a
   real file, refused app ids.
 - `Kazo.Os.Platform.Blazor.Tests/WindowAnimationTests.cs`: the main window of a host screen has no
@@ -119,9 +161,14 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
 - `Kazo.Os.UI.E2E.Tests/HostDesktopWindowTests.cs` (Chromium, `--test-demo`): the Text Editor goes
   out with its typed text, without frame, under its title and with a favicon, at the size of its
   content area; typing goes on outside; closing the browser window brings it back with its frame
-  and text. The test panel button `#btn-test-host-desktop` takes the active window out.
+  and text. The test panel button `#btn-test-host-desktop` takes the active window out. A second
+  test sends it always on top (`#btn-test-always-on-top`): headless Chromium has Document
+  Picture-in-Picture on `127.0.0.1` (a secure context), so the test checks the window alone without
+  frame and without favicon, typing in it, and the return when it closes.
 
-A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Benoit.
+A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Benoit, and so is a
+trial of always on top in a desktop Chrome or Edge (the place and size chosen by the browser, the
+"back to tab" button) and in Firefox 151 or later.
 
 ## 6. Tasks
 
@@ -132,4 +179,5 @@ A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Be
 - [x] Closing both ways.
 - [x] Apps that restart: going out and return through `WindowRestartCoordinator`, `beforeunload` confirmation.
 - [x] Unit tests and Chromium UI.E2E.
-- [ ] Menu entries, shortcuts, taskbar (work item 3).
+- [x] Always on top: Document Picture-in-Picture, detection, one at a time, switching mode, return (work item 4).
+- [ ] Menu entries, shortcuts, taskbar (work item 3), and the "Always on top" entry and its keyboard action (work item 4, after 3).
