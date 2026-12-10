@@ -4,8 +4,8 @@
 
 Series `host-desktop/base`, started on 2026-12-10 at Benoit's request (2026-12-09). Decisions:
 [ADR 0294](../adr/0294-app-windows-on-the-host-desktop.md) (desktop window, always on top, SDK
-API) and ADR 0295 (apps that restart when changing window or screen, number reserved, written
-after Benoit's answers to questions 7 and 8). The series reuses the display surfaces and the
+API) and [ADR 0295](../adr/0295-apps-that-restart-to-change-screen.md) (apps that restart to
+change screen or window). The series reuses the display surfaces and the
 portal of the [multi-monitor plan](multi-monitor-plan.md).
 
 ## 1. Goal
@@ -25,9 +25,9 @@ its window is closed.
 | Q4 Iframe apps | B: allowed, with a warning icon in the menu and an Ok/Cancel message box ("everything that is not saved will be lost"). The OS records the app's context (command, arguments, last opened file) and the SDK gives a slot where the app leaves a state for the new window. The same rule applies to multi-monitor: the "Other screen" menu becomes available, dragging between screens stays refused. |
 | Q5 SDK API | B: in this series. |
 | Q6 Closing | A: the app returns to the Kazo OS desktop. |
-| Q7 How an iframe app moves | Pending (move and notify the app, or relaunch the app with its context). |
-| Q8 Declaration | Pending (keep `window.canChangeScreen: false` with a new meaning, or a new key). |
-| Q9 Capability of the API | Pending (none, or a normal capability). |
+| Q7 How an iframe app moves | B: the OS closes the app and relaunches it at the new place, with its command, its arguments, its last opened file and the state it left. The app can leave its state at any time. |
+| Q8 Declaration | B: new key `window.screenChange: "restart"`. `canChangeScreen: false` keeps blocking everything; each iframe app is released again and requires the new OS. |
+| Q9 Capability of the API | A: none. |
 
 ## 3. Work items
 
@@ -37,19 +37,20 @@ PR to `host-desktop/base`, its tests, its docs in both languages and its change 
 
 | No. | Branch | Content | Depends on |
 | --- | --- | --- | --- |
-| 0 | `host-desktop/0-adr` | ADR 0294, this plan, indexes, memory. Then ADR 0295. | |
+| 0 | `host-desktop/0-adr` | ADR 0294 and 0295, this plan, indexes, memory. | |
 | 1 | `host-desktop/1-host-screens` | `DisplayKind` and host screens in `Kazo.Os.Windowing.Abstractions` and `WindowRuntime`: one main window, modal family, return to screen 1, kept place, exclusions (menus, `KazoScreens`, restoration, veil). | 0 |
 | 2 | `host-desktop/2-desktop-window` | Desktop window service on `DisplaySurfaceService` and `displaySurfaces.js`: opening, portal to the surface, hidden frame, title, favicon, followed size, closing, `[host-windows]` section. | 1 |
 | 3 | `host-desktop/3-menus` | Entries of the three menus, keyboard actions, taskbar button (mark, click, menu), French and English texts. | 2 |
 | 4 | `host-desktop/4-always-on-top` | Document Picture-in-Picture target: detection, opening, only one at a time, return. | 2 |
 | 5 | `host-desktop/5-sdk` | `IAppWindowGateway`, `WindowAppBase`, `PublicAPI.Unshipped.txt`, SDK reference and guide. | 2 |
-| 6 | `host-desktop/6-restarting-apps` | ADR 0295: warning (menu icon, message box), recorded context, SDK state slot, "Other screen" menu for these apps. | 1, answers to Q7 and Q8 |
+| 6 | `host-desktop/6-restarting-apps` | ADR 0295: warning (menu icon, message box), recorded context, SDK state slot, "Other screen" menu for these apps. | 1 |
 | 7 | `host-desktop/7-final` | End-to-end UI.E2E, `publish-trimmed.sh`, SDK fixture, `features.md`, memory, PR `host-desktop/base` → `main`. | 3 to 6 |
 
 Work items 3, 4 and 5 run in parallel after 2. Work item 6 can start after 1.
 
-Outside this repository, after the OS release: the Craft module and each iframe app leave their
-state (`TODO` issues in their repositories, created by work item 6).
+Outside this repository, after the OS release: each Craft app replaces `canChangeScreen: false`
+with `screenChange: "restart"` and requires the new OS, and the Craft module leaves the apps'
+state (`TODO` issues in their repositories).
 
 ## 4. Merge rules
 
@@ -71,5 +72,5 @@ state (`TODO` issues in their repositories, created by work item 6).
 
 - [x] Study, questions 1 to 6, Benoit's answers.
 - [x] ADR 0294 and plan.
-- [ ] Answers to questions 7 to 9, ADR 0295.
+- [x] Answers to questions 7 to 9, ADR 0295.
 - [ ] Work items 1 to 7.

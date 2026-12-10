@@ -5,10 +5,9 @@
 ## Statut
 
 Acceptée le 2026-12-10 : Benoit a répondu Q1 = C (les deux modes), Q2 = A, Q3 = A, Q5 = B
-(API dans le SDK dès cette série) et Q6 = A. Sa réponse à Q4 (apps à iframe permises, avec un
-avertissement) est l'objet de l'ADR 0295, réservée à cette série et écrite après ses réponses
-aux questions 7 et 8. La question 9 (capacité pour l'API du SDK, §7) attend sa réponse ; le
-texte suit le choix recommandé (A). Série `host-desktop/base`, plan
+(API dans le SDK dès cette série), Q6 = A et Q9 = A (pas de capacité). Sa réponse à Q4 (apps à
+iframe permises, avec un avertissement) est l'objet de
+l'[ADR 0295](0295-apps-that-restart-to-change-screen.md). Série `host-desktop/base`, plan
 [`host-desktop-plan.md`](../plans/host-desktop-plan.md).
 
 - **S'appuie sur :** l'[ADR 0078](0078-detached-display-windows.md) et
@@ -35,7 +34,7 @@ texte suit le choix recommandé (A). Série `host-desktop/base`, plan
   seule par onglet. Chrome et Edge sur ordinateur l'ont, Firefox depuis la version 151 ; Safari
   et les téléphones ne l'ont pas. Le site ne choisit pas sa place.
 - Un iframe déplacé dans un autre document se recharge (ADR 0263). Ce cas est traité par
-  l'ADR 0295.
+  l'[ADR 0295](0295-apps-that-restart-to-change-screen.md).
 
 ## Décision
 
@@ -121,7 +120,9 @@ geste : une fenêtre refusée laisse l'app où elle est et publie la notificatio
 bloquée » des surfaces.
 
 Une fenêtre modale, un dialogue et une fenêtre sans bouton dans la barre des tâches n'ont pas
-ces entrées : seule une fenêtre principale sort.
+ces entrées : seule une fenêtre principale sort. Une fenêtre qui déclare
+`canChangeScreen: false` (ADR 0263) a les entrées grisées, avec le texte de l'ADR 0263. Une
+fenêtre qui déclare `screenChange: "restart"` les a avec une icône d'avertissement (ADR 0295).
 
 ### 7. API du SDK (Q5 = B)
 
@@ -136,7 +137,7 @@ par défaut pour les anciennes passerelles :
 | `ShowOnHostDesktopAsync(mode)` | Sort la fenêtre ; rend `Opened`, `Blocked` (pas de geste ou fenêtre refusée), `Unavailable` (hôte ou navigateur sans ce mode), `Cancelled` (l'utilisateur a refusé l'avertissement de l'ADR 0295). |
 | `ReturnToDesktopAsync()` | Ramène la fenêtre dans Kazo OS. |
 
-- **Capacité (question 9, en attente) :** aucune. Une app ne sort que sa propre fenêtre, ne
+- **Capacité (Q9 = A) :** aucune. Une app ne sort que sa propre fenêtre, ne
   montre que ce qu'elle montre déjà (ADR 0078, « pas de capacité ») et le navigateur exige un
   clic de l'utilisateur.
 - `WindowAppBase` expose les mêmes membres aux apps Blazor.

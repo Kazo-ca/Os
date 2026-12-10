@@ -5,10 +5,8 @@
 ## Status
 
 Accepted on 2026-12-10: Benoit answered Q1 = C (both modes), Q2 = A, Q3 = A, Q5 = B (SDK API
-in this series) and Q6 = A. His answer to Q4 (iframe apps allowed, with a warning) is the
-subject of ADR 0295, reserved for this series and written after his answers to questions 7 and
-8. Question 9 (capability for the SDK API, §7) waits for his answer; the text follows the
-recommended choice (A). Series `host-desktop/base`, plan
+in this series), Q6 = A and Q9 = A (no capability). His answer to Q4 (iframe apps allowed, with
+a warning) is the subject of [ADR 0295](0295-apps-that-restart-to-change-screen.md). Series `host-desktop/base`, plan
 [`host-desktop-plan.md`](../plans/host-desktop-plan.md).
 
 - **Builds on:** [ADR 0078](0078-detached-display-windows.md) and
@@ -34,7 +32,8 @@ recommended choice (A). Series `host-desktop/base`, plan
 - Document Picture-in-Picture opens an always-on-top window with no address bar, one per tab.
   Desktop Chrome and Edge have it, Firefox since version 151; Safari and phones do not. The
   site does not choose its place.
-- An iframe moved into another document reloads (ADR 0263). ADR 0295 handles that case.
+- An iframe moved into another document reloads (ADR 0263).
+  [ADR 0295](0295-apps-that-restart-to-change-screen.md) handles that case.
 
 ## Decision
 
@@ -116,7 +115,9 @@ always on top or bring back). The browser only opens a window during a gesture: 
 window leaves the app where it is and publishes the surfaces' "window blocked" notification.
 
 A modal window, a dialog and a window with no taskbar button do not have these entries: only a
-main window goes out.
+main window goes out. A window that declares `canChangeScreen: false` (ADR 0263) has the entries
+greyed out, with the text of ADR 0263. A window that declares `screenChange: "restart"` has
+them with a warning icon (ADR 0295).
 
 ### 7. SDK API (Q5 = B)
 
@@ -131,7 +132,7 @@ for older gateways:
 | `ShowOnHostDesktopAsync(mode)` | Takes the window out; returns `Opened`, `Blocked` (no gesture or window refused), `Unavailable` (host or browser without this mode), `Cancelled` (the user refused the warning of ADR 0295). |
 | `ReturnToDesktopAsync()` | Brings the window back into Kazo OS. |
 
-- **Capability (question 9, pending):** none. An app only takes out its own window, only shows
+- **Capability (Q9 = A):** none. An app only takes out its own window, only shows
   what it already shows (ADR 0078, "no capability"), and the browser requires a user click.
 - `WindowAppBase` exposes the same members to Blazor apps.
 - The API goes into `PublicAPI.Unshipped.txt`: the next release is a minor version, decided by
