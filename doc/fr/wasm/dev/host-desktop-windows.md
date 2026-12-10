@@ -18,9 +18,9 @@ l'app : son état (texte saisi, document ouvert) la suit, rien n'est recréé. D
 navigateur, la fenêtre d'app occupe tout l'espace et n'a plus le cadre de Kazo OS : le cadre est
 celui de l'ordinateur.
 
-Les entrées de menu « Sur le bureau de l'ordinateur », les raccourcis et la barre des tâches
-viennent au chantier `host-desktop/3-menus`. Ce chantier livre le service et un bouton du panneau
-de test (`--test-demo`).
+Le chantier 2 livre le service et un bouton du panneau de test (`--test-demo`). Les entrées de
+menu, le raccourci et le bouton de la barre des tâches viennent du chantier `host-desktop/3-menus`
+(§7).
 
 ## 2. Architecture
 
@@ -123,6 +123,17 @@ schéma fixe, écrit dans le journal un avertissement
   sort avec le texte saisi, sans cadre, sous son titre et avec un favicon, à la taille de sa zone
   de travail ; la saisie continue dehors ; fermer la fenêtre du navigateur le ramène avec son cadre
   et son texte. Le bouton `#btn-test-host-desktop` du panneau de test sort la fenêtre active.
+- `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopMenuTests.cs` (chantier 3) : entrée présente
+  pour une fenêtre principale seulement, sortie puis retour par l'entrée et par le raccourci,
+  entrée grisée avec la raison (ADR 0263), icône d'avertissement (ADR 0295), bloqueur, place de
+  l'entrée dans les deux menus de la barre de titre, entrées de placement désactivées dehors,
+  bouton de la barre des tâches marqué et mise au premier plan de la fenêtre du navigateur.
+- `Kazo.Os.Taskbar.Blazor.Tests/TaskbarWindowInteractionTests.cs` : un clic sur le bouton d'une
+  fenêtre sortie l'active seulement.
+- `HostDesktopWindowTests.The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back`
+  (Chromium, sans `--test-demo`) : entrée et raccourci affichés dans le menu de la fenêtre, sortie
+  par le menu d'Agrandir, bouton marqué, retour par le menu du bouton, puis sortie et retour par
+  `Ctrl+Alt+Shift+Up`.
 
 Un essai réel dans Chrome et Edge (plusieurs moniteurs, bloqueur de fenêtres) reste à faire par
 Benoit.
@@ -136,4 +147,61 @@ Benoit.
 - [x] Fermeture dans les deux sens.
 - [x] Apps qui redémarrent : sortie et retour par `WindowRestartCoordinator`, confirmation `beforeunload`.
 - [x] Tests unitaires et UI.E2E Chromium.
-- [ ] Entrées de menu, raccourcis, barre des tâches (chantier 3).
+- [x] Entrées de menu, raccourci, barre des tâches (chantier 3, §7).
+
+## 7. Menus, raccourci et barre des tâches (chantier 3)
+
+Chantier `host-desktop/3-menus`, ADR 0294 §6 et la marque de §3.
+
+### Entrée des trois menus
+
+Le menu de la fenêtre (icône, `Alt+Space`), le menu du clic droit sur Agrandir et le menu du bouton
+de la barre des tâches reçoivent une entrée juste avant « Autre écran ▸ », dans le même groupe
+(`WindowMenuDefinitions.AddWindowEntries`) :
+
+| Où est la fenêtre | Entrée (`data-menu-item`) |
+| --- | --- |
+| Dans un écran de Kazo OS | « Afficher sur le bureau de l'ordinateur » (`window.toggle-host-desktop`) |
+| Sur le bureau de l'ordinateur | « Ramener dans Kazo OS » (`window.return-to-desktop`) |
+
+- Seule une fenêtre principale avec un bouton dans la barre des tâches a l'entrée : pas les
+  fenêtres modales, les dialogues ni les fenêtres sans bouton. Pas d'entrée non plus sans
+  `HostDesktopWindowService` démarré (téléphone, hôte sans JavaScript).
+- `canChangeScreen: false` (ADR 0263) : l'entrée est grisée et une ligne grisée sous elle donne le
+  texte de l'ADR 0263 (`window.host-desktop-unavailable`). Une entrée grisée n'ouvre pas de
+  sous-menu, d'où cette ligne. Le raccourci est refusé avec la notification de l'ADR 0263.
+- `screenChange: "restart"` (ADR 0295) : l'entrée porte l'icône d'avertissement ; la choisir
+  ouvre la boîte de message avant la relance.
+- Dehors, le menu du bouton de la barre des tâches désactive Agrandir, Réduire, Déplacer,
+  Redimensionner et Ancrer : le navigateur et le système de l'ordinateur placent la fenêtre.
+  « Autre écran ▸ Écran N » ramène aussi la fenêtre, sur l'écran choisi.
+- L'entrée « Toujours au-dessus » vient du chantier 4.
+
+### Raccourci
+
+Une action réglable dans `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` :
+
+| Clé | `[linux]` | `[fallback]` |
+| --- | --- | --- |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+
+Elle sort la fenêtre active, ou la ramène quand elle est déjà dehors. La touche est un geste : le
+navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces deux
+touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur iframe.
+
+### Bouton de la barre des tâches
+
+- `TaskbarWindowItem.IsOnHostDesktop` (vrai pour une fenêtre d'un écran hôte) : classe
+  `is-on-host-desktop` (bordure pointillée), marque `external-link` à droite du titre, nom
+  accessible complété par « sur le bureau de l'ordinateur ».
+- Clic : la fenêtre n'est jamais réduite ; `TaskbarCommandDispatcherAdapter.Activate` lui donne le
+  focus et met sa fenêtre du navigateur au premier plan (`IDisplaySurface.FocusAsync`). Le
+  navigateur peut refuser ; rien d'autre ne change alors.
+
+### API (`PublicAPI.Unshipped.txt`)
+
+- `WindowKeyboardCommands.HostDesktop` (donné par `DesktopShell`), `GetHostDesktopMenuItem`,
+  `ToggleHostDesktopAsync`, et `WindowHostDesktopMenuItem` (`BringsBack`, `Label`, `Shortcut`,
+  `IsEnabled`, `RestartsApp`, `MustStayOnScreen`).
+- `WindowKeyboardAction.ToggleHostDesktop`.
+- `TaskbarWindowItem.IsOnHostDesktop`.

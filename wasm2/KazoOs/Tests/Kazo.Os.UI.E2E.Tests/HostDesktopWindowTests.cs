@@ -9,8 +9,8 @@ namespace Kazo.Os.UI.E2E.Tests;
 /// A window on the computer's desktop (ADR 0294 §3, §4, §8) in a real Chromium: the Text Editor goes
 /// into its own browser window with its typed text, without the OS chrome, under the window's title
 /// and with a favicon; it still takes the keyboard there; closing the browser window brings it back
-/// into Kazo OS with its text. The menus that send a window out come with work item
-/// host-desktop/3-menus: until then the test panel's « Host desktop » button sends the focused window.
+/// into Kazo OS with its text. The first test sends the window with the test panel's « Host desktop »
+/// button; the second goes through the menus and the shortcut (ADR 0294 §6).
 /// </summary>
 public sealed class HostDesktopWindowTests(ITestOutputHelper output)
 {
@@ -84,6 +84,93 @@ public sealed class HostDesktopWindowTests(ITestOutputHelper output)
         finally
         {
             E2ESupport.StopProcess(server);
+        }
+    }
+
+    [Fact]
+    public async Task The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back()
+    {
+        string solutionDirectory = E2ESupport.FindSolutionDirectory();
+        int port = E2ESupport.ReservePort();
+        string address = $"http://127.0.0.1:{port}";
+        using Process server = E2ESupport.StartHarness(solutionDirectory, address, testDemo: false, output);
+
+        try
+        {
+            using IPlaywright playwright = await Playwright.CreateAsync();
+            await using IBrowser browser = await ChromiumLauncher.LaunchAsync(playwright, new BrowserTypeLaunchOptions { Headless = true });
+            await using IBrowserContext context = await browser.NewContextAsync();
+            IPage page = await context.NewPageAsync();
+            E2ESupport.AttachDiagnostics(page, output);
+
+            await E2ESupport.NavigateWhenReadyAsync(page, address, output);
+            await E2ESupport.CreateLocalProfileAndReachDesktopAsync(page, output);
+            await E2ESupport.OpenAppAsync(page, "Text Editor", output);
+            ILocator editor = page.Locator("article.window-host.is-focused");
+            await Assertions.Expect(editor).ToBeVisibleAsync(new() { Timeout = 15000 });
+            string windowId = (await editor.GetAttributeAsync("data-window-id"))!;
+            ILocator button = page.Locator($".taskbar-item[data-taskbar-window-id='{windowId}']");
+            await Assertions.Expect(button).Not.ToHaveClassAsync(new Regex("is-on-host-desktop"));
+
+            // The window menu has the entry beside « Autre écran », with its shortcut.
+            await editor.Locator(".chrome-button-menu").ClickAsync(new() { Button = MouseButton.Right });
+            ILocator windowMenu = page.Locator("[data-context-menu='window-menu'][data-menu-level='0']");
+            ILocator show = windowMenu.Locator("[data-menu-item='window.toggle-host-desktop']");
+            await Assertions.Expect(show).ToContainTextAsync("Show on the computer's desktop");
+            await Assertions.Expect(show).ToContainTextAsync("Ctrl+Alt+Shift+Up");
+            await Assertions.Expect(windowMenu.Locator("[data-menu-item='window.other-screen']")).ToBeVisibleAsync();
+            await page.Keyboard.PressAsync("Escape");
+
+            // Out from the Maximize button's menu.
+            await editor.Locator(".chrome-button-maximize").ClickAsync(new() { Button = MouseButton.Right });
+            ILocator maximizeMenu = page.Locator("[data-context-menu='window-maximize-menu'][data-menu-level='0']");
+            IPage outside = await page.RunAndWaitForPopupAsync(
+                () => maximizeMenu.Locator("[data-menu-item='window.toggle-host-desktop']").ClickAsync());
+            E2ESupport.AttachDiagnostics(outside, output);
+            await Assertions.Expect(outside.Locator($"article.window-host.is-hosted[data-window-id='{windowId}']")).ToBeVisibleAsync(new() { Timeout = 20000 });
+
+            // The taskbar button stays, marked; its menu brings the window back.
+            await Assertions.Expect(button).ToHaveClassAsync(new Regex("is-on-host-desktop"));
+            await Assertions.Expect(button.Locator(".item-host-desktop-mark")).ToHaveCountAsync(1);
+            await Assertions.Expect(button).ToHaveAttributeAsync("aria-label", new Regex("on the computer's desktop"));
+            await button.ClickAsync(new() { Button = MouseButton.Right });
+            ILocator taskbarMenu = page.Locator("[data-context-menu='taskbar-window-menu'][data-menu-level='0']");
+            ILocator bringBack = taskbarMenu.Locator("[data-menu-item='window.return-to-desktop']");
+            await Assertions.Expect(bringBack).ToContainTextAsync("Bring back into Kazo OS");
+            await Assertions.Expect(taskbarMenu.Locator("[data-menu-item='window.toggle-maximize']")).ToHaveAttributeAsync("aria-disabled", "true");
+            await bringBack.ClickAsync();
+            await WaitClosedAsync(outside);
+            ILocator back = page.Locator($"article.window-host[data-window-id='{windowId}']");
+            await Assertions.Expect(back).ToBeVisibleAsync(new() { Timeout = 15000 });
+            await Assertions.Expect(back).Not.ToHaveClassAsync(new Regex("is-hosted"));
+            await Assertions.Expect(button).Not.ToHaveClassAsync(new Regex("is-on-host-desktop"));
+            output.WriteLine("[test] the Maximize menu sent the window out, the taskbar menu brought it back.");
+
+            // The shortcut sends the focused window out, and brings it back.
+            await back.Locator("header h2").ClickAsync();
+            IPage again = await page.RunAndWaitForPopupAsync(() => page.Keyboard.PressAsync("Control+Alt+Shift+ArrowUp"));
+            await Assertions.Expect(again.Locator($"article.window-host.is-hosted[data-window-id='{windowId}']")).ToBeVisibleAsync(new() { Timeout = 20000 });
+            // Pressed in the browser window itself: the display surfaces relay its keys to the OS.
+            await again.Locator("#editor-textarea").ClickAsync();
+            await again.Keyboard.PressAsync("Control+Alt+Shift+ArrowUp");
+            await WaitClosedAsync(again);
+            await Assertions.Expect(back).ToBeVisibleAsync(new() { Timeout = 15000 });
+            output.WriteLine("[test] Ctrl+Alt+Shift+Up sent the window out, and brought it back when pressed outside.");
+        }
+        finally
+        {
+            E2ESupport.StopProcess(server);
+        }
+    }
+
+    /// <summary>Waits until the browser window of a window of the computer's desktop has closed.</summary>
+    private static async Task WaitClosedAsync(IPage popup)
+    {
+        Stopwatch elapsed = Stopwatch.StartNew();
+        while (!popup.IsClosed)
+        {
+            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(15), "the browser window did not close");
+            await Task.Delay(100);
         }
     }
 }

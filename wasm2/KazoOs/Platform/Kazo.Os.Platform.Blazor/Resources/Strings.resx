@@ -815,6 +815,12 @@
   <data name="WindowRestart.Confirm" xml:space="preserve">
     <value>“{0}” must restart to change place. Anything not saved will be lost.</value>
   </data>
+  <data name="WindowMenu.ShowOnHostDesktop" xml:space="preserve">
+    <value>Show on the computer's desktop</value>
+  </data>
+  <data name="WindowMenu.ReturnToDesktop" xml:space="preserve">
+    <value>Bring back into Kazo OS</value>
+  </data>
   <data name="WindowMenu.OtherScreen" xml:space="preserve">
     <value>Other screen</value>
   </data>
