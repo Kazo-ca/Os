@@ -1,4 +1,5 @@
 using Kazo.Os.AppSdk.Blazor.ContextMenus;
+using Kazo.Os.AppSdk.Icons;
 using Kazo.Os.Platform.Core.Shell;
 using Kazo.Os.Windowing.Abstractions;
 using Kazo.Os.Windowing.Blazor;
@@ -13,6 +14,9 @@ namespace Kazo.Os.Platform.Blazor.Windows;
 /// </summary>
 internal static class WindowMenuDefinitions
 {
+    /// <summary>The icon of an entry that restarts the window's app (ADR 0295 §3).</summary>
+    public static KazoSurfaceIcon RestartWarningIcon { get; } = KazoIcons.Vector(IconLibrary.Lucide, "triangle-alert");
+
     /// <summary>Adds the window's commands and the « Autre écran » submenu to <paramref name="definition"/>.</summary>
     /// <param name="definition">The menu to fill.</param>
     /// <param name="commands">The window manager's commands, which run the entries.</param>
@@ -49,6 +53,9 @@ internal static class WindowMenuDefinitions
             return;
         }
 
+        // ADR 0295 §3: an app that must restart to change screen may go, but every entry that
+        // restarts it carries a warning icon, and choosing it asks first.
+        KazoSurfaceIcon? warning = commands.RestartsToChangeScreen(windowId) ? RestartWarningIcon : null;
         KazoMenuGroupDefinition screens = new();
         foreach (WindowScreenMenuItem screen in commands.GetScreenMenuItems(windowId))
         {
@@ -57,13 +64,15 @@ internal static class WindowMenuDefinitions
                 WindowManagerOverlays.ScreenItemIdPrefix + display.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 screen.Label);
             entry.IsDisabled = !screen.IsEnabled;
-            entry.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.MoveToScreen(windowId, display));
+            entry.Icon = screen.IsEnabled ? warning : null;
+            entry.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.MoveToScreenAsync(windowId, display));
         }
 
         otherScreen.Children.Add(screens);
         KazoMenuGroupDefinition create = new();
         KazoMenuItemDefinition newScreen = create.Add(WindowManagerOverlays.NewScreenItemId, text["WindowMenu.NewScreen"]);
         newScreen.IsDisabled = !commands.CanOpenScreen;
+        newScreen.Icon = warning;
         newScreen.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.MoveToNewScreenAsync(windowId));
         otherScreen.Children.Add(create);
     }

@@ -146,8 +146,8 @@ On `IAppWindowGateway` (and `WindowAppBase`), with default implementations:
 ## Tasks
 
 - [x] ADR.
-- [ ] `WindowOptions.ScreenChange`, manifest, `WindowFrame`, `WindowRuntime`.
-- [ ] Menus, message box, drag notification.
-- [ ] Context, relaunch, forced restart.
-- [ ] SDK API, docs, tests.
+- [x] `WindowOptions.ScreenChange`, manifest, `WindowFrame`, `WindowRuntime`.
+- [x] Menus, message box, drag notification.
+- [x] Context, relaunch, forced restart.
+- [x] SDK API, docs, tests (work item 6, [`restarting-apps.md`](../restarting-apps.md)).
 - [ ] `TODO` issues in the Craft apps' and the Craft module's repositories.

@@ -75,4 +75,5 @@ state (`TODO` issues in their repositories).
 - [x] Answers to questions 7 to 9, ADR 0295.
 - [x] Work item 1: host screens in `WindowRuntime`.
 - [x] Work item 2: desktop window ([`host-desktop-windows.md`](../host-desktop-windows.md)).
-- [ ] Work items 3 to 7.
+- [x] Work item 6: apps that restart to change screen ([`restarting-apps.md`](../restarting-apps.md)).
+- [ ] Work items 3 to 5 and 7.

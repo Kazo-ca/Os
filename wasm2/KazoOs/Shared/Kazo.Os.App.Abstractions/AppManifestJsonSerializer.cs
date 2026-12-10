@@ -338,7 +338,7 @@ public static class AppManifestJsonSerializer
 
                     break;
                 case "window":
-                    ValidateObject(property.Value, $"{path}.window", ["defaultWidth", "defaultHeight", "minWidth", "minHeight", "maxWidth", "maxHeight", "resizable", "rememberGeometry", "style", "showIcon", "maximizeBox", "minimizeBox", "showInTaskbar", "modal", "canChangeScreen"]);
+                    ValidateObject(property.Value, $"{path}.window", ["defaultWidth", "defaultHeight", "minWidth", "minHeight", "maxWidth", "maxHeight", "resizable", "rememberGeometry", "style", "showIcon", "maximizeBox", "minimizeBox", "showInTaskbar", "modal", "canChangeScreen", "screenChange"]);
                     break;
                 case "web":
                     ValidateObject(property.Value, $"{path}.web", ["urls", "blazor"]);

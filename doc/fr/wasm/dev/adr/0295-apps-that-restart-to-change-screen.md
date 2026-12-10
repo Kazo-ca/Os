@@ -148,8 +148,8 @@ Sur `IAppWindowGateway` (et `WindowAppBase`), avec des mises en œuvre par défa
 ## Tâches
 
 - [x] ADR.
-- [ ] `WindowOptions.ScreenChange`, manifeste, `WindowFrame`, `WindowRuntime`.
-- [ ] Menus, boîte de message, notification du glisser.
-- [ ] Contexte, relance, redémarrage forcé.
-- [ ] API du SDK, docs, tests.
+- [x] `WindowOptions.ScreenChange`, manifeste, `WindowFrame`, `WindowRuntime`.
+- [x] Menus, boîte de message, notification du glisser.
+- [x] Contexte, relance, redémarrage forcé.
+- [x] API du SDK, docs, tests (chantier 6, [`restarting-apps.md`](../restarting-apps.md)).
 - [ ] Issues `TODO` dans les dépôts des apps Craft et du module Craft.
