@@ -52,6 +52,28 @@ public sealed class OtherScreenMenuTests
     }
 
     [Fact]
+    public async Task Host_screens_stay_out_of_the_screen_submenu_and_the_shortcuts()
+    {
+        (WindowRuntime runtime, WindowKeyboardCommands commands, WindowId id) = Create(screens: 2);
+        DisplayId host = runtime.NextHostDisplayId;
+        runtime.Apply(new AddDisplayCommand(host, Area, DisplayKind.HostWindow));
+
+        Assert.Equal([DisplayId.Primary, DisplayId.FromNumber(2)], commands.GetScreenMenuItems(id).Select(item => item.Display));
+        Assert.False(commands.MoveToScreen(id, host));
+        Assert.Equal(DisplayId.Primary, runtime.Windows.Single().DisplayId);
+        Assert.True(await commands.ExecuteAsync(WindowKeyboardAction.MoveToNextScreen));
+        Assert.True(await commands.ExecuteAsync(WindowKeyboardAction.MoveToNextScreen));
+        Assert.Equal(DisplayId.Primary, runtime.Windows.Single().DisplayId);
+
+        // Once on the computer's desktop, the menu brings it back to any screen of the user.
+        runtime.Apply(new MoveWindowToDisplayCommand(id, host));
+        Assert.Equal([true, true], commands.GetScreenMenuItems(id).Select(item => item.IsEnabled));
+        Assert.False(await commands.ExecuteAsync(WindowKeyboardAction.MoveToNextScreen));
+        Assert.True(commands.MoveToScreen(id, DisplayId.Primary));
+        Assert.Equal(new WindowBounds(40, 40, 640, 480), runtime.Windows.Single().Bounds);
+    }
+
+    [Fact]
     public void With_one_screen_the_submenu_shows_screen_1_disabled()
     {
         (_, WindowKeyboardCommands commands, WindowId id) = Create(screens: 1);

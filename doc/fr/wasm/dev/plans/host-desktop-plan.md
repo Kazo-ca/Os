@@ -73,4 +73,5 @@ Craft dépose l'état des apps (issues `TODO` dans leurs dépôts).
 - [x] Étude, questions 1 à 6, réponses de Benoit.
 - [x] ADR 0294 et plan.
 - [x] Réponses aux questions 7 à 9, ADR 0295.
-- [ ] Chantiers 1 à 7.
+- [x] Chantier 1 : écrans hôtes dans `WindowRuntime`.
+- [ ] Chantiers 2 à 7.

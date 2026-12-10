@@ -270,8 +270,9 @@ public sealed class WindowLaunchCoordinator
             }
 
             // ADR 0263: a window that cannot change screen opens on screen 1, even from the Start
-            // menu of a secondary screen (the portal would reload its iframe).
-            if (!_windows.Displays.Contains(display) || !options.CanChangeScreen)
+            // menu of a secondary screen (the portal would reload its iframe). A host screen shows one
+            // window only (ADR 0294 §2): a new window asked there opens on screen 1 too.
+            if (!_windows.UserDisplays.Contains(display) || !options.CanChangeScreen)
             {
                 display = DisplayId.Primary;
             }

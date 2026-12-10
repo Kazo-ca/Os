@@ -1,1 +1,5 @@
 #nullable enable
+Kazo.Os.Windowing.Core.WindowRuntime.GetDisplayKind(Kazo.Os.Windowing.Abstractions.DisplayId displayId) -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Core.WindowRuntime.GetHostedWindow(Kazo.Os.Windowing.Abstractions.DisplayId displayId) -> Kazo.Os.Windowing.Abstractions.WindowId?
+Kazo.Os.Windowing.Core.WindowRuntime.NextHostDisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Windowing.Core.WindowRuntime.UserDisplays.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Windowing.Abstractions.DisplayId>!

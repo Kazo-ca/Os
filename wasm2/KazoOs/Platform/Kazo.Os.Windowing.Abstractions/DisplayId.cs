@@ -15,6 +15,13 @@ public readonly record struct DisplayId
 
     private DisplayId(int offset) => _offset = offset;
 
+    /// <summary>
+    /// The first number of a host screen (ADR 0294 §2). Screens of the user take the numbers below it
+    /// (2 to 9 today, ADR 0178 §5); host screens take this number and the ones after, so they never
+    /// hold a number the user sees and never shift the numbers of the user's screens.
+    /// </summary>
+    public const int FirstHostNumber = 100;
+
     /// <summary>Gets screen 1, the main tab.</summary>
     public static DisplayId Primary => default;
 
@@ -23,6 +30,13 @@ public readonly record struct DisplayId
 
     /// <summary>Gets whether this is screen 1.</summary>
     public bool IsPrimary => _offset == 0;
+
+    /// <summary>
+    /// Gets whether this identity is in the range of host screens (<see cref="FirstHostNumber"/> or
+    /// more): a browser window or a Picture-in-Picture window on the computer's desktop (ADR 0294 §2),
+    /// never a screen of the user.
+    /// </summary>
+    public bool IsHost => Number >= FirstHostNumber;
 
     /// <summary>Creates the identity of screen <paramref name="number"/>.</summary>
     /// <param name="number">The screen number, 1 or more.</param>

@@ -62,13 +62,15 @@ internal static class TaskbarScreenFilter
     /// <summary>
     /// The taskbar of a secondary screen lists the windows of its screen; the taskbar of screen 1 lists
     /// every window (<see cref="PrimaryTaskbarMode.All"/>) or only those of screen 1 (<see cref="PrimaryTaskbarMode.Own"/>).
+    /// A window shown on the computer's desktop (a host screen, ADR 0294 §2-3) has no taskbar of its
+    /// own: the taskbar of screen 1 always lists it.
     /// </summary>
     /// <param name="taskbar">The screen of the taskbar.</param>
     /// <param name="primaryTaskbar">The <c>primary-taskbar</c> setting.</param>
     /// <param name="window">The screen of the window.</param>
     public static bool Lists(DisplayId taskbar, PrimaryTaskbarMode primaryTaskbar, DisplayId window) =>
         taskbar.IsPrimary
-            ? primaryTaskbar == PrimaryTaskbarMode.All || window.IsPrimary
+            ? primaryTaskbar == PrimaryTaskbarMode.All || window.IsPrimary || window.IsHost
             : window == taskbar;
 }
 

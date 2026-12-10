@@ -179,7 +179,7 @@ par défaut pour les anciennes passerelles :
 Voir les chantiers du [plan](../plans/host-desktop-plan.md).
 
 - [x] ADR et plan.
-- [ ] Écrans hôtes dans le gestionnaire de fenêtres.
+- [x] Écrans hôtes dans le gestionnaire de fenêtres.
 - [ ] Fenêtre du bureau (surface, portail, titre, icône, place).
 - [ ] Menus, raccourcis, barre des tâches.
 - [ ] Toujours au-dessus.

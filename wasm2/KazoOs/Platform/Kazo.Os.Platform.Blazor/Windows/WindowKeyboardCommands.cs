@@ -430,7 +430,7 @@ public sealed class WindowKeyboardCommands : IDisposable
 
         return
         [
-            .. _runtime.Displays.Select(display => new WindowScreenMenuItem(
+            .. _runtime.UserDisplays.Select(display => new WindowScreenMenuItem(
                 display,
                 string.Format(System.Globalization.CultureInfo.CurrentCulture, _text["WindowMenu.Screen"], display.Number),
                 display != window.DisplayId)),
@@ -462,7 +462,7 @@ public sealed class WindowKeyboardCommands : IDisposable
     {
         CloseMenu();
         if (Find(windowId) is not { } window || window.DisplayId == display || _runtime.IsInteractionBlocked(windowId)
-            || !_runtime.Displays.Contains(display))
+            || !_runtime.UserDisplays.Contains(display))
         {
             return false;
         }
@@ -543,7 +543,8 @@ public sealed class WindowKeyboardCommands : IDisposable
     /// <summary>The screen before or after <paramref name="current"/> by number, going round; <see langword="null"/> with one screen.</summary>
     private DisplayId? AdjacentScreen(DisplayId current, bool next)
     {
-        IReadOnlyList<DisplayId> displays = _runtime.Displays;
+        // Host screens (ADR 0294 §2) are not in the round: a hosted window has no adjacent screen.
+        IReadOnlyList<DisplayId> displays = _runtime.UserDisplays;
         int index = -1;
         for (int candidate = 0; candidate < displays.Count; candidate++)
         {

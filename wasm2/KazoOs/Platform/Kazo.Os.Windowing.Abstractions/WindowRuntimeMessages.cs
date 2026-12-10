@@ -73,7 +73,22 @@ public sealed record ChangeViewportCommand(WindowBounds WorkArea) : WindowComman
 /// </summary>
 /// <param name="DisplayId">The new screen; it must not be registered yet.</param>
 /// <param name="WorkArea">The screen's work area, in its own coordinates.</param>
-public sealed record AddDisplayCommand(DisplayId DisplayId, WindowBounds WorkArea) : WindowCommand;
+public sealed record AddDisplayCommand(DisplayId DisplayId, WindowBounds WorkArea) : WindowCommand
+{
+    /// <summary>
+    /// Registers a screen of kind <paramref name="kind"/> (ADR 0294 §2). A host screen
+    /// (<see cref="DisplayKind.HostWindow"/>, <see cref="DisplayKind.PictureInPicture"/>) takes a
+    /// number from <see cref="DisplayId.FirstHostNumber"/>; a screen of the user takes a number below it.
+    /// </summary>
+    /// <param name="displayId">The new screen; it must not be registered yet.</param>
+    /// <param name="workArea">The screen's work area, in its own coordinates.</param>
+    /// <param name="kind">What the screen is.</param>
+    public AddDisplayCommand(DisplayId displayId, WindowBounds workArea, DisplayKind kind)
+        : this(displayId, workArea) => Kind = kind;
+
+    /// <summary>Gets what the screen is; <see cref="DisplayKind.Screen"/> by default.</summary>
+    public DisplayKind Kind { get; init; }
+}
 
 /// <summary>
 /// Removes a screen whose surface closed, was lost, or whose monitor was unplugged (ADR 0178 §2):
@@ -86,6 +101,8 @@ public sealed record RemoveDisplayCommand(DisplayId DisplayId) : WindowCommand;
 /// Moves a window to another screen and keeps its visual state (ADR 0178 §2): a maximized window
 /// stays maximized, a window snapped to one half stays on that half, a normal window keeps its
 /// relative position, a minimized one stays minimized. Its owner-modal family moves with it.
+/// Towards a host screen (ADR 0294 §2) the main window of the family fills it in the normal state
+/// and keeps its place for its return; a host screen that shows another main window refuses it.
 /// </summary>
 /// <param name="WindowId">The window to move.</param>
 /// <param name="DisplayId">The target screen; it must be registered.</param>
@@ -188,7 +205,18 @@ public sealed record WindowViewportChangedEvent(WindowBounds WorkArea, IReadOnly
 /// <summary>Reports that a screen joined the extended desktop (ADR 0178 §2).</summary>
 /// <param name="DisplayId">The new screen.</param>
 /// <param name="WorkArea">Its work area.</param>
-public sealed record DisplayAddedEvent(DisplayId DisplayId, WindowBounds WorkArea) : WindowEvent;
+public sealed record DisplayAddedEvent(DisplayId DisplayId, WindowBounds WorkArea) : WindowEvent
+{
+    /// <summary>Reports that a screen of kind <paramref name="kind"/> was registered (ADR 0294 §2).</summary>
+    /// <param name="displayId">The new screen.</param>
+    /// <param name="workArea">Its work area.</param>
+    /// <param name="kind">What the screen is.</param>
+    public DisplayAddedEvent(DisplayId displayId, WindowBounds workArea, DisplayKind kind)
+        : this(displayId, workArea) => Kind = kind;
+
+    /// <summary>Gets what the screen is; <see cref="DisplayKind.Screen"/> by default.</summary>
+    public DisplayKind Kind { get; init; }
+}
 
 /// <summary>
 /// Reports that a screen left the extended desktop (ADR 0178 §2). It follows the
