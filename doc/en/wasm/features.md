@@ -221,6 +221,10 @@ This section lists what is released in the `main` branch and online.
   takes 128 MiB instead of 236 MiB. ([ADR 0274](dev/adr/0274-single-copy-of-app-files.md))
 - **Space reclaimed after a rewrite or a deletion**: old content is erased after 1 day, or
   after 5 minutes when space is short. ([ADR 0273](dev/adr/0273-short-orphan-content-retention.md))
+- **File-type icons provided by apps**: a file takes the icon of the app that
+  opens it, or the document icon it declares (`icon` in a `fileHandler`), in the
+  explorer, on the desktop and in the file dialogs.
+  ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
 - **Backup and restore** of the whole machine in a downloaded archive.
   ([`system-backup.md`](dev/system-backup.md))
 
@@ -509,7 +513,7 @@ points to its PR.
 | Switch user | Open another session without closing the first one. Stays greyed out in the Power menu by Benoit's choice: one session at a time, Sign out to change account. | [0195](dev/adr/0195-start-menu-power-button.md), [0201](dev/adr/0201-switch-user-stays-greyed.md) | [#290](https://github.com/Kazo-ca/Os/issues/290) |
 | File address served on demand | An app gets an address to read a large file (audio, video) without copying it in memory, with partial reads to seek in a track. `storage/base` series; the partial read is done (work item 3), the address is still to do. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Drag files onto an app | Public SDK contract to receive files dragged from the File Explorer or the desktop. | To write | [#380](https://github.com/Kazo-ca/Os/issues/380) |
-| Apps' file-type icons | A file takes the icon of the app that opens it, or the document icon it declares (`icon` in a `fileHandler`), in the explorer, on the desktop and in the file dialogs. Series `file-type-icons/base`, with the document icons of Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
+| Apps' document icons | Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig declare a document icon for their file types, after the OS release that publishes the `icon` key. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
 
 ### Network
 
