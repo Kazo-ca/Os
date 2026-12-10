@@ -55,6 +55,7 @@ ContextMenuOverlay ─ draws, submenu, keyboard, placement on the screen where t
 | `OpenScreen` | Routine given by `DesktopShell`: `ScreenService.OpenScreenAsync()`, the opened screen or `null`. |
 | `CanOpenScreen` | `OpenScreen` set and a free number (`ScreensSettingsDocuments.MaxScreenNumber`). |
 | `MoveToNewScreenAsync(id)` | Opens the screen during the click (the gesture the browser asks for), then moves the window there. If the browser refuses, the window stays and the surfaces' "window blocked" notice explains. |
+| `MoveToScreenAsync(id, screen)`, `RestartOnScreen` | "Screen N" entries and shortcuts: a move, or, for a window that restarts to change screen (ADR 0295), a warning and then the app relaunched on the screen; those entries and "New screen" then carry the warning icon. See [`restarting-apps.md`](restarting-apps.md). |
 
 **Shortcuts** (`keybindings.config`, ADR 0095):
 

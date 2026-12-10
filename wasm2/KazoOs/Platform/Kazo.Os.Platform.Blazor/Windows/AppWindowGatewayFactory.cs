@@ -20,6 +20,7 @@ public sealed class AppWindowGatewayFactory
     private readonly WindowRuntime _runtime;
     private readonly Func<AppManifest, string> _defaultTitle;
     private readonly ContextMenuService? _menus;
+    private readonly WindowRestartRegistry? _restarts;
 
     /// <summary>Creates a factory whose default title is the manifest's own name.</summary>
     /// <param name="runtime">The desktop window runtime.</param>
@@ -51,15 +52,31 @@ public sealed class AppWindowGatewayFactory
         : this(
             runtime,
             (launchCoordinator ?? throw new ArgumentNullException(nameof(launchCoordinator))).DefaultTitle,
-            (services ?? throw new ArgumentNullException(nameof(services))).GetService(typeof(ContextMenuService)) as ContextMenuService)
+            (services ?? throw new ArgumentNullException(nameof(services))).GetService(typeof(ContextMenuService)) as ContextMenuService,
+            services.GetService(typeof(WindowRestartRegistry)) as WindowRestartRegistry)
     {
     }
 
-    private AppWindowGatewayFactory(WindowRuntime runtime, Func<AppManifest, string> defaultTitle, ContextMenuService? menus = null)
+    /// <summary>
+    /// Creates a factory whose gateways also keep what an app deposits for its restart (ADR 0295 §6).
+    /// </summary>
+    /// <param name="runtime">The desktop window runtime.</param>
+    /// <param name="restarts">What the OS keeps for each instance to restart it.</param>
+    internal AppWindowGatewayFactory(WindowRuntime runtime, WindowRestartRegistry restarts)
+        : this(runtime, static manifest => manifest.Name, menus: null, restarts)
+    {
+    }
+
+    private AppWindowGatewayFactory(
+        WindowRuntime runtime,
+        Func<AppManifest, string> defaultTitle,
+        ContextMenuService? menus = null,
+        WindowRestartRegistry? restarts = null)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _defaultTitle = defaultTitle;
         _menus = menus;
+        _restarts = restarts;
     }
 
     /// <summary>Creates the gateway of one window.</summary>
@@ -274,6 +291,40 @@ public sealed class AppWindowGatewayFactory
         private WindowOptions _options = options;
 
         public WindowOptions Options => _options;
+
+        // ADR 0295 §6: what an app keeps for its restart belongs to its instance, so the gateway of
+        // any of its windows reaches the same record; a gateway without a context (tests, an older
+        // host) keeps nothing.
+        private Guid? InstanceId => context?.InstanceId;
+
+        public WindowRestartContext? RestartContext =>
+            InstanceId is Guid id ? factory._restarts?.ContextOf(id) : null;
+
+        public Func<WindowRestartReason, CancellationToken, ValueTask>? RestartRequested
+        {
+            get => InstanceId is Guid id ? factory._restarts?.HandlerOf(id) : null;
+            set
+            {
+                if (InstanceId is Guid id)
+                {
+                    factory._restarts?.SetHandler(id, value);
+                }
+            }
+        }
+
+        public ValueTask<bool> SetRestartStateAsync(ReadOnlyMemory<byte> state, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(
+                InstanceId is Guid id && factory._restarts is { } restarts && restarts.SetState(id, state));
+        }
+
+        public ValueTask<bool> SetCurrentDocumentAsync(string? path, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(
+                InstanceId is Guid id && factory._restarts is { } restarts && restarts.SetCurrentDocument(id, path));
+        }
 
         public string Title => Find()?.Title ?? _lastTitle ?? DefaultTitle;
 

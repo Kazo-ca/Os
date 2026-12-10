@@ -324,6 +324,7 @@ public override WindowOptions? Window => new()
     ShowInTaskbar = true,         // taskbar button
     Modal = false,                // child windows (work item 5)
     CanChangeScreen = true,       // after SDK 3.3.2, ADR 0263: the user may send it to another screen
+    ScreenChange = WindowScreenChange.Move, // ADR 0295: Restart for an iframe app
 };
 ```
 
@@ -346,6 +347,11 @@ public override WindowOptions? Window => new()
   another screen shows that text in a notification. Changing screen moves the window into another
   browser document, which reloads any iframe it holds: every Craft app declares it in its
   manifest.
+- `ScreenChange = WindowScreenChange.Restart` ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.md),
+  manifest `screenChange: "restart"`) lets an iframe app change screen by restarting: a
+  warning, then the OS closes it and launches it again at its new place with its arguments, its
+  last file and the state it deposited (`SetRestartStateAsync`, `RestartContext`). See
+  [`restarting-apps.md`](../dev/restarting-apps.md). `CanChangeScreen = false` still wins.
 - Without an icon (`ShowIcon = false` or `Tool`), right click on the title opens the window menu.
 - A `None` window moves through any element marked `data-kazo-window-drag` (fields, links and
   editable elements inside it stay clickable).

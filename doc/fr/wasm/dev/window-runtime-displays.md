@@ -136,6 +136,8 @@ barre des tâches de l'écran 1 liste toujours une fenêtre d'un écran hôte, m
 | `MoveWindowToDisplayCommand` vers un écran hôte vide | La fenêtre principale de la famille modale (en remontant les liens modaux) le remplit, à l'état normal : `WindowDisplayChangedEvent`, puis `WindowVisualStateChangedEvent` si elle était agrandie ou réduite. Ses fenêtres modales suivent avec les règles du §4. |
 | Vers un écran hôte qui montre une autre fenêtre | `InvalidOperationException`, rien ne bouge. |
 | Fenêtre `CanChangeScreen = false` (ADR 0263) | Aucun événement, comme vers un écran de l'utilisateur. |
+| Fenêtre qui redémarre pour changer d'écran (`RestartsToChangeScreen`, ADR 0295) | Aucun événement : le shell relance l'app ([`restarting-apps.md`](restarting-apps.md)). |
+| `CreateWindowCommand` d'une fenêtre principale sur un écran hôte vide | Elle s'ouvre sur l'écran 1 puis entre aussitôt dans l'écran hôte : son retour la ramène sur l'écran 1 (app relancée sur le bureau de l'ordinateur, ADR 0295). |
 | Nouvelle fenêtre modale de la fenêtre hébergée | Elle s'ouvre sur l'écran hôte, avec son cadre. |
 | Nouvelle fenêtre non modale demandée sur un écran hôte | Elle s'ouvre sur l'écran 1. |
 | `ChangeViewportCommand` d'un écran hôte | La fenêtre hébergée prend toute la nouvelle zone, même au-delà de sa taille maximale ; ses modales sont contraintes. |

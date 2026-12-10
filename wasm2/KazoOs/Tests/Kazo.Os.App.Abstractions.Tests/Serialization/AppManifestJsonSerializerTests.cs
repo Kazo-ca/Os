@@ -100,6 +100,25 @@ public sealed class AppManifestJsonSerializerTests
     }
 
     [Fact]
+    public void Screen_change_is_written_only_for_an_app_that_restarts()
+    {
+        // ADR 0295: « screenChange »: « restart » for an app in an iframe; « move » is the default.
+        AppManifest manifest = CreateManifest() with { Window = new WindowOptions { DefaultWidth = 420 } };
+        AppManifest restarting = manifest with { Window = manifest.Window with { ScreenChange = WindowScreenChange.Restart } };
+
+        string plain = AppManifestJsonSerializer.SerializeCanonical(manifest);
+        string json = AppManifestJsonSerializer.SerializeCanonical(restarting);
+
+        Assert.DoesNotContain("screenChange", plain, StringComparison.Ordinal);
+        Assert.Contains("\"screenChange\":\"restart\"", json, StringComparison.Ordinal);
+        Assert.Equal(WindowScreenChange.Move, AppManifestJsonSerializer.DeserializeStrict(plain).Window!.ScreenChange);
+        Assert.Equal(restarting.Window, AppManifestJsonSerializer.DeserializeStrict(json).Window);
+        Assert.Equal(
+            WindowScreenChange.Move,
+            AppManifestJsonSerializer.DeserializeStrict(json.Replace("\"restart\"", "\"move\"", StringComparison.Ordinal)).Window!.ScreenChange);
+    }
+
+    [Fact]
     public void ServiceStartup_round_trips_and_is_omitted_for_a_manifest_written_before_ADR_0097()
     {
         AppManifest manifest = CreateManifest() with

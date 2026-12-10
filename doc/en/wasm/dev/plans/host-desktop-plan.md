@@ -74,4 +74,5 @@ state (`TODO` issues in their repositories).
 - [x] ADR 0294 and plan.
 - [x] Answers to questions 7 to 9, ADR 0295.
 - [x] Work item 1: host screens in `WindowRuntime`.
-- [ ] Work items 2 to 7.
+- [x] Work item 6: apps that restart to change screen ([`restarting-apps.md`](../restarting-apps.md)).
+- [ ] Work items 2 to 5 and 7.

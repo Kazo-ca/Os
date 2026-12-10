@@ -3,3 +3,10 @@ Kazo.Os.App.Abstractions.FileHandler.Icon.get -> string?
 Kazo.Os.App.Abstractions.FileHandler.Icon.init -> void
 Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.get -> string?
 Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.init -> void
+Kazo.Os.App.Abstractions.WindowOptions.ScreenChange.get -> Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowOptions.ScreenChange.init -> void
+Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowScreenChange.Move = 0 -> Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowScreenChange.Restart = 1 -> Kazo.Os.App.Abstractions.WindowScreenChange
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableWindowScreenChange.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowScreenChange?>
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WindowScreenChange.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowScreenChange>

@@ -1416,6 +1416,15 @@ public static class EcosystemServiceCollectionExtensions
         services.AddScoped(provider => new WindowAppEventDispatcher(
             provider.GetRequiredService<WindowRuntime>(),
             provider.GetService<IWindowClientAreaProbe>()));
+        // ADR 0295: what each app instance keeps to restart at another place (state, last file),
+        // and the restarts themselves. Scoped like WindowRuntime.
+        services.AddScoped(provider => new WindowRestartRegistry(
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetService<FileDialogCoordinator>()));
+        services.AddScoped(provider => new WindowRestartCoordinator(
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetRequiredService<WindowRestartRegistry>(),
+            provider.GetService<ILogger<WindowRestartCoordinator>>()));
         // ADR 0117: each rendered window app gets a gateway bound to its own window (title).
         services.AddScoped<AppWindowGatewayFactory>();
         services.AddScoped(provider => new WindowKeyboardCommands(
