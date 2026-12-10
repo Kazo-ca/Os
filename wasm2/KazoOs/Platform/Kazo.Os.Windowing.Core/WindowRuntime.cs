@@ -8,6 +8,10 @@ public sealed class WindowRuntime
     private readonly Dictionary<WindowId, WindowRuntimeState> _windows = [];
     private readonly HashSet<WindowId> _pendingClose = [];
     private readonly Dictionary<DisplayId, WindowBounds> _workAreas = [];
+    private readonly Dictionary<DisplayId, DisplayKind> _displayKinds = [];
+
+    // The main window of each host screen, with what it needs to go back to its place (ADR 0294 §2).
+    private readonly Dictionary<WindowId, HostedPlacement> _hosted = [];
     private int _nextZOrder;
 
     /// <summary>Event raised whenever window state or active windows change.</summary>
@@ -23,28 +27,63 @@ public sealed class WindowRuntime
     /// <summary>Gets the current work area of screen 1 (<see cref="DisplayId.Primary"/>).</summary>
     public WindowBounds WorkArea => _workAreas[DisplayId.Primary];
 
-    /// <summary>Gets the registered screens, screen 1 first, then by number (ADR 0178 §2).</summary>
+    /// <summary>
+    /// Gets every registered screen, screen 1 first, then by number (ADR 0178 §2), host screens
+    /// included (ADR 0294 §2). Lists shown to the user read <see cref="UserDisplays"/> instead.
+    /// </summary>
     public IReadOnlyList<DisplayId> Displays => [.. _workAreas.Keys.OrderBy(display => display.Number)];
 
     /// <summary>
-    /// Gets the screen a new screen should take: the smallest free number (ADR 0178 §5).
+    /// Gets the screens of the user (<see cref="DisplayKind.Screen"/>), screen 1 first, then by number:
+    /// what « Autre écran », the screen shortcuts, the taskbars, Settings ▸ Screens and
+    /// <c>KazoScreens</c> list. Host screens (ADR 0294 §2) are left out.
     /// </summary>
-    public DisplayId NextDisplayId
-    {
-        get
-        {
-            int number = 1;
-            while (_workAreas.ContainsKey(DisplayId.FromNumber(number)))
-            {
-                number++;
-            }
+    public IReadOnlyList<DisplayId> UserDisplays =>
+        [.. _displayKinds.Where(static pair => pair.Value == DisplayKind.Screen).Select(static pair => pair.Key).OrderBy(static display => display.Number)];
 
-            return DisplayId.FromNumber(number);
-        }
-    }
+    /// <summary>
+    /// Gets the screen a new screen of the user should take: the smallest free number (ADR 0178 §5).
+    /// Host screens never take these numbers (<see cref="DisplayId.FirstHostNumber"/>).
+    /// </summary>
+    public DisplayId NextDisplayId => SmallestFreeFrom(1);
+
+    /// <summary>
+    /// Gets the identity a new host screen should take: the smallest free number from
+    /// <see cref="DisplayId.FirstHostNumber"/> (ADR 0294 §2).
+    /// </summary>
+    public DisplayId NextHostDisplayId => SmallestFreeFrom(DisplayId.FirstHostNumber);
 
     /// <summary>Creates a runtime whose screen 1 has the supplied work area.</summary>
-    public WindowRuntime(WindowBounds workArea) => _workAreas[DisplayId.Primary] = workArea;
+    public WindowRuntime(WindowBounds workArea)
+    {
+        _workAreas[DisplayId.Primary] = workArea;
+        _displayKinds[DisplayId.Primary] = DisplayKind.Screen;
+    }
+
+    /// <summary>Gets what a registered screen is (ADR 0294 §2).</summary>
+    /// <param name="displayId">The screen.</param>
+    /// <exception cref="KeyNotFoundException">The screen is not registered.</exception>
+    public DisplayKind GetDisplayKind(DisplayId displayId) => _displayKinds.TryGetValue(displayId, out DisplayKind kind)
+        ? kind
+        : throw new KeyNotFoundException($"Screen '{displayId}' is not registered.");
+
+    /// <summary>
+    /// Gets the main window a host screen shows (ADR 0294 §2), or <see langword="null"/> when the host
+    /// screen is empty or <paramref name="displayId"/> is not a host screen.
+    /// </summary>
+    /// <param name="displayId">The host screen.</param>
+    public WindowId? GetHostedWindow(DisplayId displayId)
+    {
+        foreach (WindowId id in _hosted.Keys)
+        {
+            if (_windows[id].DisplayId == displayId)
+            {
+                return id;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Gets the work area of a registered screen.</summary>
     /// <param name="displayId">The screen.</param>
@@ -106,7 +145,7 @@ public sealed class WindowRuntime
             CancelWindowCloseCommand close => CancelClose(close.WindowId),
             ForceWindowCloseCommand close => ForceClose(close.WindowId),
             ChangeViewportCommand viewport => ChangeViewport(viewport.DisplayId, viewport.WorkArea),
-            AddDisplayCommand add => AddDisplay(add.DisplayId, add.WorkArea),
+            AddDisplayCommand add => AddDisplay(add.DisplayId, add.WorkArea, add.Kind),
             RemoveDisplayCommand remove => RemoveDisplay(remove.DisplayId),
             MoveWindowToDisplayCommand move => MoveToDisplay(move.WindowId, move.DisplayId),
             SetWindowTitleCommand title => ChangeTitle(title.WindowId, title.Title),
@@ -152,10 +191,12 @@ public sealed class WindowRuntime
         // A modal window shows on its owner's screen (ADR 0178 §2); a window that cannot change
         // screen on screen 1 (ADR 0263: its iframe would reload when the portal moves it); any other
         // window on the screen it names.
+        // A host screen shows one main window (ADR 0294 §2): another window asked there opens on screen 1.
         DisplayId displayId = initialState switch
         {
             { Modality: WindowModality.OwnerModal, OwnerId: WindowId modalOwner } => _windows[modalOwner].DisplayId,
             { Frame.CanChangeScreen: false } => DisplayId.Primary,
+            _ when IsHostDisplay(initialState.DisplayId) => DisplayId.Primary,
             _ => initialState.DisplayId,
         };
         WindowBounds area = GetWorkArea(displayId);
@@ -198,6 +239,11 @@ public sealed class WindowRuntime
 
     private IReadOnlyList<WindowEvent> Move(MoveWindowCommand command)
     {
+        if (IsHosted(command.WindowId))
+        {
+            return [];
+        }
+
         WindowRuntimeState current = RequireNormal(command.WindowId);
         if (!current.Constraints.IsMovable)
         {
@@ -218,6 +264,11 @@ public sealed class WindowRuntime
 
     private IReadOnlyList<WindowEvent> Resize(ResizeWindowCommand command)
     {
+        if (IsHosted(command.WindowId))
+        {
+            return [];
+        }
+
         WindowRuntimeState current = RequireNormal(command.WindowId);
         if (!current.Constraints.IsResizable)
         {
@@ -243,6 +294,11 @@ public sealed class WindowRuntime
     private IReadOnlyList<WindowEvent> Snap(SnapWindowCommand command)
     {
         WindowRuntimeState current = Get(command.WindowId);
+        if (IsHosted(current.Id))
+        {
+            return [];
+        }
+
         if (current.VisualState == WindowVisualState.Minimized)
         {
             throw new InvalidOperationException("A minimized window must be restored before it can be snapped.");
@@ -289,6 +345,13 @@ public sealed class WindowRuntime
     private IReadOnlyList<WindowEvent> ChangeVisualState(WindowId id, WindowVisualState requestedState)
     {
         WindowRuntimeState current = Get(id);
+
+        // The browser and the computer size the window of a host screen (ADR 0294 §3).
+        if (IsHosted(id))
+        {
+            return [];
+        }
+
         if (current.VisualState == requestedState)
         {
             return requestedState == WindowVisualState.Normal && current.IsSnapped ? Unsnap(current) : [];
@@ -366,6 +429,7 @@ public sealed class WindowRuntime
         }
 
         _windows.Remove(id);
+        _hosted.Remove(id);
         bool wasRequested = _pendingClose.Remove(id);
         List<WindowEvent> events = [new WindowClosedEvent(id, !wasRequested)];
         if (current.IsFocused && current.OwnerId is WindowId ownerId && _windows.ContainsKey(ownerId))
@@ -386,7 +450,8 @@ public sealed class WindowRuntime
         _workAreas[displayId] = workArea;
         foreach (WindowRuntimeState window in _windows.Values.Where(window => window.DisplayId == displayId).ToArray())
         {
-            WindowBounds bounds = window.VisualState == WindowVisualState.Maximized
+            // The main window of a host screen follows the size of its browser window (ADR 0294 §2).
+            WindowBounds bounds = window.VisualState == WindowVisualState.Maximized || _hosted.ContainsKey(window.Id)
                 ? workArea
                 : Constrain(window.Bounds, window.Constraints, workArea);
             WindowBounds? restoreBounds = window.RestoreBounds is WindowBounds restore
@@ -402,14 +467,28 @@ public sealed class WindowRuntime
         return [new WindowViewportChangedEvent(workArea, Windows, displayId)];
     }
 
-    private IReadOnlyList<WindowEvent> AddDisplay(DisplayId displayId, WindowBounds workArea)
+    private IReadOnlyList<WindowEvent> AddDisplay(DisplayId displayId, WindowBounds workArea, DisplayKind kind)
     {
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown screen kind.");
+        }
+
+        // Host screens keep their own numbers so they never take a number the user sees (ADR 0294 §2).
+        if (displayId.IsHost != (kind != DisplayKind.Screen))
+        {
+            throw new ArgumentException(
+                $"Screen '{displayId}' cannot be a {kind}: host screens take numbers from {DisplayId.FirstHostNumber}, screens of the user below it.",
+                nameof(displayId));
+        }
+
         if (!_workAreas.TryAdd(displayId, workArea))
         {
             throw new InvalidOperationException($"Screen '{displayId}' is already registered.");
         }
 
-        return [new DisplayAddedEvent(displayId, workArea)];
+        _displayKinds[displayId] = kind;
+        return [new DisplayAddedEvent(displayId, workArea, kind)];
     }
 
     /// <summary>
@@ -432,10 +511,11 @@ public sealed class WindowRuntime
         List<WindowEvent> events = [];
         foreach (WindowRuntimeState window in Windows.Where(window => window.DisplayId == displayId))
         {
-            events.Add(Relocate(window, DisplayId.Primary));
+            events.AddRange(Relocate(window, DisplayId.Primary));
         }
 
         _workAreas.Remove(displayId);
+        _displayKinds.Remove(displayId);
         events.Add(new DisplayRemovedEvent(displayId));
         return events;
     }
@@ -455,10 +535,18 @@ public sealed class WindowRuntime
             return [];
         }
 
-        List<WindowEvent> events = [];
-        foreach (WindowRuntimeState window in ModalFamily(id).Where(window => window.DisplayId != displayId))
+        IReadOnlyList<WindowRuntimeState> family = ModalFamily(id);
+        if (IsHostDisplay(displayId)
+            && GetHostedWindow(displayId) is WindowId hosted
+            && family.All(window => window.Id != hosted))
         {
-            events.Add(Relocate(window, displayId));
+            throw new InvalidOperationException($"Host screen '{displayId}' already shows a main window.");
+        }
+
+        List<WindowEvent> events = [];
+        foreach (WindowRuntimeState window in family.Where(window => window.DisplayId != displayId))
+        {
+            events.AddRange(Relocate(window, displayId));
         }
 
         return events;
@@ -470,9 +558,76 @@ public sealed class WindowRuntime
     /// window snapped to one half takes the same half; any other geometry keeps its position relative
     /// to the screen and is kept inside the target work area.
     /// </summary>
-    private WindowDisplayChangedEvent Relocate(WindowRuntimeState window, DisplayId target)
+    private IReadOnlyList<WindowEvent> Relocate(WindowRuntimeState window, DisplayId target)
     {
-        WindowBounds source = AreaOf(window);
+        bool isRoot = window.Modality != WindowModality.OwnerModal || window.OwnerId is not WindowId owner || !_windows.ContainsKey(owner);
+        if (isRoot && IsHostDisplay(target))
+        {
+            return EnterHost(window, target);
+        }
+
+        if (_hosted.Remove(window.Id, out HostedPlacement? placement))
+        {
+            return LeaveHost(window, placement, target);
+        }
+
+        return [Relocate(window, AreaOf(window), target)];
+    }
+
+    /// <summary>
+    /// Shows the main window of a family on a host screen (ADR 0294 §2): it fills the host's work
+    /// area in the normal state and keeps its place, size and state on the screen it left for its return.
+    /// </summary>
+    private IReadOnlyList<WindowEvent> EnterHost(WindowRuntimeState window, DisplayId target)
+    {
+        if (!_hosted.ContainsKey(window.Id))
+        {
+            _hosted[window.Id] = HostedPlacement.Of(window, AreaOf(window));
+        }
+
+        WindowBounds area = GetWorkArea(target);
+        _windows[window.Id] = Copy(
+            window,
+            bounds: area,
+            restoreBounds: null,
+            replaceRestoreBounds: true,
+            visualState: WindowVisualState.Normal,
+            displayId: target,
+            isSnapped: false);
+        List<WindowEvent> events = [new WindowDisplayChangedEvent(window.Id, window.DisplayId, target, area, null)];
+        if (window.VisualState != WindowVisualState.Normal)
+        {
+            events.Add(new WindowVisualStateChangedEvent(window.Id, window.VisualState, WindowVisualState.Normal, area, null));
+        }
+
+        return events;
+    }
+
+    /// <summary>
+    /// Brings the main window of a host screen back (ADR 0294 §2): it takes the place, size and state
+    /// it had before it left, on its old screen, or in proportion on <paramref name="target"/>.
+    /// </summary>
+    private IReadOnlyList<WindowEvent> LeaveHost(WindowRuntimeState window, HostedPlacement placement, DisplayId target)
+    {
+        WindowRuntimeState before = Copy(
+            window,
+            bounds: placement.Bounds,
+            restoreBounds: placement.RestoreBounds,
+            replaceRestoreBounds: true,
+            visualState: placement.VisualState,
+            isSnapped: placement.IsSnapped);
+        WindowDisplayChangedEvent moved = Relocate(before, placement.Area, target) with { PreviousDisplayId = window.DisplayId };
+        List<WindowEvent> events = [moved];
+        if (placement.VisualState != WindowVisualState.Normal)
+        {
+            events.Add(new WindowVisualStateChangedEvent(window.Id, WindowVisualState.Normal, placement.VisualState, moved.Bounds, moved.RestoreBounds));
+        }
+
+        return events;
+    }
+
+    private WindowDisplayChangedEvent Relocate(WindowRuntimeState window, WindowBounds source, DisplayId target)
+    {
         WindowBounds area = GetWorkArea(target);
         WindowBounds bounds;
         if (window.VisualState == WindowVisualState.Maximized || window.Bounds == source)
@@ -657,6 +812,23 @@ public sealed class WindowRuntime
 
     private WindowBounds AreaOf(WindowRuntimeState window) => _workAreas[window.DisplayId];
 
+    private bool IsHostDisplay(DisplayId displayId) =>
+        _displayKinds.TryGetValue(displayId, out DisplayKind kind) && kind != DisplayKind.Screen;
+
+    /// <summary>Whether <paramref name="id"/> is the main window of a host screen (ADR 0294 §2).</summary>
+    private bool IsHosted(WindowId id) => _hosted.ContainsKey(id) && _windows.ContainsKey(id);
+
+    private DisplayId SmallestFreeFrom(int first)
+    {
+        int number = first;
+        while (_workAreas.ContainsKey(DisplayId.FromNumber(number)))
+        {
+            number++;
+        }
+
+        return DisplayId.FromNumber(number);
+    }
+
     private WindowRuntimeState Get(WindowId id) => _windows.TryGetValue(id, out WindowRuntimeState? window)
         ? window
         : throw new KeyNotFoundException($"Window '{id}' is not registered.");
@@ -726,4 +898,25 @@ public sealed class WindowRuntime
             IsSnapped = isSnapped ?? state.IsSnapped,
             Frame = state.Frame,
         };
+
+    /// <summary>
+    /// Where the main window of a host screen was before it left (ADR 0294 §2): its screen's work area,
+    /// its geometry and its state. A minimized window shows on the host screen and comes back normal.
+    /// </summary>
+    private sealed record HostedPlacement(
+        WindowBounds Area,
+        WindowBounds Bounds,
+        WindowBounds? RestoreBounds,
+        WindowVisualState VisualState,
+        bool IsSnapped)
+    {
+        public static HostedPlacement Of(WindowRuntimeState window, WindowBounds area) => window switch
+        {
+            { VisualState: WindowVisualState.Minimized, IsSnapped: false, RestoreBounds: WindowBounds restore } =>
+                new(area, restore, null, WindowVisualState.Normal, false),
+            { VisualState: WindowVisualState.Minimized } =>
+                new(area, window.Bounds, window.RestoreBounds, WindowVisualState.Normal, window.IsSnapped),
+            _ => new(area, window.Bounds, window.RestoreBounds, window.VisualState, window.IsSnapped),
+        };
+    }
 }
