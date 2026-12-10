@@ -38,6 +38,7 @@ de test (`--test-demo`).
 1. Refus (`Refused`) si la fenêtre n'est pas une fenêtre principale de Kazo OS : modale (`OwnerModal`
    ou propriétaire), sans bouton de barre des tâches, `canChangeScreen: false` (ADR 0263), pas sur
    un écran de l'utilisateur, ou déjà dehors. `Unavailable` si le service n'est pas démarré.
+   Pour une app qui redémarre (ADR 0295), `Cancelled` si l'utilisateur refuse l'avertissement.
 2. Lecture de la place retenue pour l'app (`host-windows.<id de l'app>`).
 3. Ouverture de la fenêtre du navigateur **pendant le geste** de l'utilisateur. Si le bloqueur de
    fenêtres refuse, `Blocked` et une notification ; la fenêtre reste où elle était.
@@ -102,7 +103,9 @@ schéma fixe, écrit dans le journal un avertissement
 - `HostDesktopWindowService` : `Start`, `IsStarted`, `Windows`, `Find`, `CanShow`, `ShowAsync`,
   `ReturnAsync`, `Changed`, `DisposeAsync`.
 - `HostDesktopWindow` : `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`.
-- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`) et `HostDesktopOpenResult`.
+- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`, `Cancelled`) et `HostDesktopOpenResult`.
+- Les apps y accèdent par le SDK (`IAppWindowGateway`, `WindowAppBase`, chantier 5) :
+  [`window-model.md`](../framework/window-model.md) §8. La passerelle traduit `Refused` en `Unavailable`.
 - `HostWindowLayer` (paramètre `HostContent`).
 - `DisplaySurfaceService.OnSurfaceGeometry` (`[JSInvokable]`).
 - `WindowHost.IsHosted`.
@@ -136,4 +139,5 @@ Benoit.
 - [x] Fermeture dans les deux sens.
 - [x] Apps qui redémarrent : sortie et retour par `WindowRestartCoordinator`, confirmation `beforeunload`.
 - [x] Tests unitaires et UI.E2E Chromium.
+- [x] API du SDK (chantier 5).
 - [ ] Entrées de menu, raccourcis, barre des tâches (chantier 3).

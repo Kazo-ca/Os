@@ -130,6 +130,7 @@ public abstract partial class WindowAppBase : ComponentBase, IHandleEvent, IHand
     {
         ValidateContext();
         AttachRestartHandler();
+        AttachHostDesktopHandler();
         OnAppInitialized();
     }
 

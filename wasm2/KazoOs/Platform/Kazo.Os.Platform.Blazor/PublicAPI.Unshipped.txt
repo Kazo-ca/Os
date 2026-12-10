@@ -11,6 +11,7 @@ Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.get -> Kazo.Os.Plat
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.init -> void
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Blocked = 1 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Cancelled = 4 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Opened = 0 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Refused = 3 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
 Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Unavailable = 2 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus

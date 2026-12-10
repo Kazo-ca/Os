@@ -284,6 +284,7 @@ the theme chosen by the user:
 | `OpenFileAsync`, `SaveFileAsync`, `SelectFolderAsync` | OS file dialogs (capabilities `dialogs.file-open`, `dialogs.file-save`, `dialogs.folder-select`); the result carries the chosen path (`Resource.Path`, `Resources`). |
 | `MessageBox`, `TextInput` | Message box and text input. `MessageBox(title, message, MessageBoxType.Ok, MessageBoxIcon.Error)` shows an error with its icon (next SDK version). |
 | `WindowTitle`, `SetWindowTitleAsync`, `FormatWindowTitle` | Window title (ADR 0117, SDK 1.1): the app writes the whole title, by convention `document — App` with `*` in front if the document is modified; `null` gives back the app name. See below. |
+| `HostDesktopSupport`, `HostDesktopPlacement`, `ShowOnHostDesktopAsync`, `ReturnToDesktopAsync` | Window on the computer's desktop (ADR 0294 §7): from a click, the app moves its window into a window of the browser and brings it back; `OnHostDesktopPlacementChanged` follows where it is. See [`window-model.md`](window-model.md) §8. |
 | `OnPermissionErrorRaised` | Override to display a permission error yourself (set `ErrorHandled = true`) instead of the OS notification. |
 | `OnAppStopRequestedAsync(e)` | The OS requests a stop (`kill`, "End task", sign-out; ADR 0069): finish or cancel the operation in progress, write a draft of unsaved changes (`KazoRecoveryDraft`). The window closes when the returned task completes, at the latest at `e.Deadline`. |
 
