@@ -183,5 +183,5 @@ Voir les chantiers du [plan](../plans/host-desktop-plan.md).
 - [x] Fenêtre du bureau (surface, portail, titre, icône, place) : [`host-desktop-windows.md`](../host-desktop-windows.md).
 - [ ] Menus, raccourcis, barre des tâches.
 - [ ] Toujours au-dessus.
-- [ ] API du SDK.
+- [x] API du SDK : [`window-model.md`](../../framework/window-model.md) §8.
 - [ ] Apps qui redémarrent (ADR 0295).

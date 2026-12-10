@@ -40,6 +40,7 @@ de test.
 1. Refus (`Refused`) si la fenêtre n'est pas une fenêtre principale de Kazo OS : modale (`OwnerModal`
    ou propriétaire), sans bouton de barre des tâches, `canChangeScreen: false` (ADR 0263), pas sur
    un écran de l'utilisateur, ou déjà dehors. `Unavailable` si le service n'est pas démarré.
+   Pour une app qui redémarre (ADR 0295), `Cancelled` si l'utilisateur refuse l'avertissement.
 2. Lecture de la place retenue pour l'app (`host-windows.<id de l'app>`).
 3. Ouverture de la fenêtre du navigateur **pendant le geste** de l'utilisateur. Si le bloqueur de
    fenêtres refuse, `Blocked` et une notification ; la fenêtre reste où elle était.
@@ -144,7 +145,9 @@ schéma fixe, écrit dans le journal un avertissement
   `DetectSupportAsync`, `IsAlwaysOnTopSupported`, `AlwaysOnTop` (chantier 4).
 - `HostDesktopMode` (`Window`, `AlwaysOnTop`).
 - `HostDesktopWindow` : `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`, `Mode`.
-- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`) et `HostDesktopOpenResult`.
+- `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`, `Cancelled`) et `HostDesktopOpenResult`.
+- Les apps y accèdent par le SDK (`IAppWindowGateway`, `WindowAppBase`, chantier 5) :
+  [`window-model.md`](../framework/window-model.md) §8. La passerelle traduit `Refused` en `Unavailable`.
 - `HostWindowLayer` (paramètre `HostContent`).
 - `DisplaySurfaceService.OnSurfaceGeometry` (`[JSInvokable]`).
 - `WindowHost.IsHosted`.
@@ -185,5 +188,6 @@ taille choisies par le navigateur, bouton « retour à l'onglet ») et dans Fire
 - [x] Fermeture dans les deux sens.
 - [x] Apps qui redémarrent : sortie et retour par `WindowRestartCoordinator`, confirmation `beforeunload`.
 - [x] Tests unitaires et UI.E2E Chromium.
+- [x] API du SDK (chantier 5).
 - [x] Toujours au-dessus : Document Picture-in-Picture, détection, une seule à la fois, changement de mode, retour (chantier 4).
 - [ ] Entrées de menu, raccourcis, barre des tâches (chantier 3), puis l'entrée « Toujours au-dessus » et son action de clavier (chantier 4, après le 3).

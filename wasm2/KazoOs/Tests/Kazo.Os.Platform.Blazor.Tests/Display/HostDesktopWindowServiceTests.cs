@@ -20,7 +20,7 @@ namespace Kazo.Os.Platform.Blazor.Tests.Display;
 /// browser window, registered as a host screen, against a scripted <c>displaySurfaces.js</c>. The
 /// browser windows themselves are covered by the UI E2E tests (<c>HostDesktopWindowTests</c>).
 /// </summary>
-public sealed class HostDesktopWindowServiceTests
+public sealed partial class HostDesktopWindowServiceTests
 {
     private const string AppId = "org.kazoos.texteditor";
 
@@ -270,7 +270,7 @@ public sealed class HostDesktopWindowServiceTests
 
         HostDesktopOpenResult result = await harness.Service.ShowAsync(old);
 
-        Assert.Equal(HostDesktopOpenStatus.Refused, result.Status);
+        Assert.Equal(HostDesktopOpenStatus.Cancelled, result.Status);
         Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier == "openHost");
         Assert.Equal(DisplayId.Primary, harness.State(old).DisplayId);
         Assert.Empty(harness.Service.Windows);
@@ -488,7 +488,7 @@ public sealed class HostDesktopWindowServiceTests
         Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier is "openHost" or "setIcon");
     }
 
-    private sealed class Harness
+    private sealed partial class Harness
     {
         public Harness(bool start = true)
         {
