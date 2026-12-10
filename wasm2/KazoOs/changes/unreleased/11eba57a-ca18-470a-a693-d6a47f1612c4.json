@@ -1,0 +1,19 @@
+{
+  "id": "11eba57a-ca18-470a-a693-d6a47f1612c4",
+  "category": "developer",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "Trimmed publish test for apps on the computer's desktop",
+    "fr": "Test de la publication rognée pour les apps sur le bureau de l’ordinateur"
+  },
+  "description": {
+    "en": "build/publish-trimmed.sh now runs 17 tests: on the trimmed Release publish, the Text Editor goes to a browser window of its own from the Maximize button's menu, switches to always on top with Ctrl+Alt+Shift+Down, and comes back into Kazo OS with its text when the Picture-in-Picture window closes. A new UI.E2E test follows the whole journey with the shortcuts, the taskbar menu and the size kept in [host-windows].",
+    "fr": "build/publish-trimmed.sh lance maintenant 17 tests : sur la publication Release rognée, l’Éditeur de texte sort dans une fenêtre du navigateur à elle par le menu d’Agrandir, passe toujours au-dessus avec Ctrl+Alt+Maj+Bas et revient dans Kazo OS avec son texte quand la fenêtre Picture-in-Picture se ferme. Un nouveau test UI.E2E suit tout le parcours avec les raccourcis, le menu de la barre des tâches et la taille retenue dans [host-windows]."
+  },
+  "links": [
+    "doc/en/wasm/dev/host-desktop-windows.md",
+    "doc/en/wasm/dev/trimmed-publish.md"
+  ]
+}

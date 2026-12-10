@@ -79,4 +79,4 @@ Craft dépose l'état des apps (issues `TODO` dans leurs dépôts).
 - [x] Chantier 5 : API du SDK ([`window-model.md`](../../framework/window-model.md) §8).
 - [x] Chantier 3 : menus, raccourci, barre des tâches ([`host-desktop-windows.md`](../host-desktop-windows.md) §7).
 - [x] Chantier 4 : toujours au-dessus ([`host-desktop-windows.md`](../host-desktop-windows.md) §2 et §7).
-- [ ] Chantier 7.
+- [x] Chantier 7 : test UI.E2E de bout en bout (`HostDesktopEndToEndTests`), test de la publication rognée (`build/publish-trimmed.sh`, 17 tests), fixture de compatibilité du SDK, `features.md`, mémoire ([`host-desktop-windows.md`](../host-desktop-windows.md) §5).

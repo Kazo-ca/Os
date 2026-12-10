@@ -12,6 +12,15 @@ jour à la fin de chaque série ou quand une convention change.
 - **Code actif** : `wasm2/KazoOs/` (OS simulé en Blazor WebAssembly, .NET 10,
   solution `Kazo.Os.sln`). `src/` est l'ancienne version, gardée comme
   référence.
+- **Série `host-desktop/base`** (ADR 0294, 0295, plan [`host-desktop-plan.md`](../dev/plans/host-desktop-plan.md)) :
+  chantiers 0 à 7 faits le 2026-12-10 ; PR #661 vers `main` prête pour revue, Benoit décide de la
+  fusion et du numéro de version (nouvelle API du SDK dans `PublicAPI.Unshipped.txt`, donc une
+  version mineure). Une fenêtre d'app sort sur le bureau de l'ordinateur (fenêtre du navigateur ou
+  Document Picture-in-Picture « Toujours au-dessus ») ; une app `window.screenChange: "restart"`
+  redémarre pour changer d'écran. Restent à Benoit : l'essai réel dans Chrome, Edge et Firefox 151+
+  (icône dans la barre des tâches de Windows, plusieurs moniteurs, bloqueur). Suivis : test UI.E2E
+  d'une app à iframe qui redémarre (#668), module Craft qui dépose l'état (#662), chaque app Craft
+  déclare `screenChange: "restart"` après la publication de l'OS (issues `TODO` de leurs dépôts).
 - **Version 3.6.1** (branche `fix/642-feature-dependencies`, 2026-11-30), correctif (Os#642,
   décision 321 A) : une app qui a une dépendance obligatoire se lance, comme un enfant d'une
   Feature qui en a une, et le générateur accepte la permission d'une Feature dont l'app dépend.
