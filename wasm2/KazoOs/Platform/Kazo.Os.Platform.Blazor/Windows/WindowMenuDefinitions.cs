@@ -45,6 +45,7 @@ internal static class WindowMenuDefinitions
 
         KazoMenuGroupDefinition places = definition.AddGroup();
         AddHostDesktopEntry(places, commands, text, windowId, receiver);
+        AddAlwaysOnTopEntry(places, commands, windowId, receiver);
         KazoMenuItemDefinition otherScreen = places.Add(WindowManagerOverlays.OtherScreenItemId, text["WindowMenu.OtherScreen"]);
         if (!commands.CanChangeScreen(windowId))
         {
@@ -110,5 +111,32 @@ internal static class WindowMenuDefinitions
             KazoMenuItemDefinition reason = group.Add(WindowManagerOverlays.HostDesktopUnavailableItemId, text["WindowMenu.ScreenChangeUnavailable"]);
             reason.IsDisabled = true;
         }
+    }
+
+    /// <summary>
+    /// Adds « Toujours au-dessus » (ADR 0294 §6) when the browser has Document Picture-in-Picture,
+    /// or « Afficher sur le bureau de l'ordinateur » for a window that is already always on top.
+    /// Same rules as <see cref="AddHostDesktopEntry"/>: warning icon when it restarts the app,
+    /// greyed out when the window must stay on its screen (the line under the entry above already
+    /// gives the reason).
+    /// </summary>
+    private static void AddAlwaysOnTopEntry(
+        KazoMenuGroupDefinition group,
+        WindowKeyboardCommands commands,
+        WindowId windowId,
+        object receiver)
+    {
+        if (commands.GetAlwaysOnTopMenuItem(windowId) is not { } item)
+        {
+            return;
+        }
+
+        KazoMenuItemDefinition entry = group.Add(
+            item.LeavesAlwaysOnTop ? WindowManagerOverlays.LeaveAlwaysOnTopItemId : WindowManagerOverlays.AlwaysOnTopItemId,
+            item.Label);
+        entry.Shortcut = item.Shortcut;
+        entry.IsDisabled = !item.IsEnabled;
+        entry.Icon = item.RestartsApp && item.IsEnabled ? RestartWarningIcon : null;
+        entry.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.SwitchAlwaysOnTopAsync(windowId));
     }
 }

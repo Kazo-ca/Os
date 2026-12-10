@@ -179,6 +179,10 @@ schéma fixe, écrit dans le journal un avertissement
   entrée grisée avec la raison (ADR 0263), icône d'avertissement (ADR 0295), bloqueur, place de
   l'entrée dans les deux menus de la barre de titre, entrées de placement désactivées dehors,
   bouton de la barre des tâches marqué et mise au premier plan de la fenêtre du navigateur.
+- `HostDesktopMenuTests.AlwaysOnTop.cs` (chantier 4) : « Toujours au-dessus » seulement avec l'API,
+  sa place entre l'entrée du bureau et « Autre écran », sortie toujours au-dessus puis vers une
+  fenêtre à elle seule par le menu, le raccourci dans les deux sens, rien sans l'API, entrée grisée
+  et refus pour `canChangeScreen: false`, icône d'avertissement pour une app qui redémarre.
 - `Kazo.Os.Taskbar.Blazor.Tests/TaskbarWindowInteractionTests.cs` : un clic sur le bouton d'une
   fenêtre sortie l'active seulement.
 - `HostDesktopWindowTests.The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back`
@@ -229,18 +233,27 @@ de la barre des tâches reçoivent une entrée juste avant « Autre écran ▸ �
 - Dehors, le menu du bouton de la barre des tâches désactive Agrandir, Réduire, Déplacer,
   Redimensionner et Ancrer : le navigateur et le système de l'ordinateur placent la fenêtre.
   « Autre écran ▸ Écran N » ramène aussi la fenêtre, sur l'écran choisi.
-- L'entrée « Toujours au-dessus » vient du chantier 4.
+- Le chantier 4 ajoute, juste après, « Toujours au-dessus » (`window.toggle-always-on-top`) quand
+  le navigateur a Document Picture-in-Picture (`HostDesktopWindowService.IsAlwaysOnTopSupported`),
+  dans Kazo OS ou depuis une fenêtre à elle seule. Une fenêtre toujours au-dessus a à la place
+  « Afficher sur le bureau de l'ordinateur » (`window.leave-always-on-top`), qui la passe dans une
+  fenêtre à elle seule, et la première entrée devient « Ramener dans Kazo OS ». Mêmes règles :
+  grisée pour `canChangeScreen: false` (la ligne de raison au-dessus dit déjà pourquoi), icône
+  d'avertissement pour une app qui redémarre. Sans l'API, pas d'entrée.
 
 ### Raccourci
 
-Une action réglable dans `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` :
+Deux actions réglables dans `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` et `WindowKeyboardAction.ToggleAlwaysOnTop` :
 
 | Clé | `[linux]` | `[fallback]` |
 | --- | --- | --- |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
-Elle sort la fenêtre active, ou la ramène quand elle est déjà dehors. La touche est un geste : le
-navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces deux
+`toggle-host-desktop` sort la fenêtre active, ou la ramène quand elle est déjà dehors.
+`toggle-always-on-top` (`WindowKeyboardAction.ToggleAlwaysOnTop`, chantier 4) la garde toujours
+au-dessus, ou la ramène quand elle l'est déjà ; sans l'API, elle ne fait rien. La touche est un geste : le
+navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces
 touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur iframe.
 
 ### Bouton de la barre des tâches
@@ -259,3 +272,7 @@ touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur i
   `IsEnabled`, `RestartsApp`, `MustStayOnScreen`).
 - `WindowKeyboardAction.ToggleHostDesktop`.
 - `TaskbarWindowItem.IsOnHostDesktop`.
+- Chantier 4 : `WindowKeyboardCommands.GetAlwaysOnTopMenuItem`, `SwitchAlwaysOnTopAsync` (l'entrée
+  de menu), `ToggleAlwaysOnTopAsync` (le raccourci), `WindowAlwaysOnTopMenuItem`
+  (`LeavesAlwaysOnTop`, `Label`, `Shortcut`, `IsEnabled`, `RestartsApp`, `MustStayOnScreen`), et
+  `WindowKeyboardAction.ToggleAlwaysOnTop`.

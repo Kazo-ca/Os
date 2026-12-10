@@ -19,7 +19,7 @@ namespace Kazo.Os.Platform.Blazor.Tests.Display;
 /// the taskbar button of a window shown on the computer's desktop (ADR 0294 §3), against a scripted
 /// <c>displaySurfaces.js</c>.
 /// </summary>
-public sealed class HostDesktopMenuTests
+public sealed partial class HostDesktopMenuTests
 {
     private const string AppId = "org.kazoos.texteditor";
 
@@ -241,6 +241,13 @@ public sealed class HostDesktopMenuTests
         }
 
         public HostDesktopWindowServiceTests.FakeModule Surfaces { get; } = new();
+
+        /// <summary>Says whether the scripted browser has Document Picture-in-Picture, as the shell detects it.</summary>
+        public Task DetectAsync(bool supported)
+        {
+            Surfaces.SupportsPictureInPicture = supported;
+            return Service.DetectSupportAsync();
+        }
 
         public WindowRuntime Runtime { get; }
 

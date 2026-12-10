@@ -168,6 +168,7 @@ une valeur vide retire la touche.
 | `toggle-fullscreen` | | `Alt+F11` |
 | `move-to-previous-screen` / `move-to-next-screen` | `Super+Shift+Left` / `Super+Shift+Right` | `Ctrl+Alt+Shift+Left` / `Ctrl+Alt+Shift+Right` |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 Les touches Linux ne sont actives que si le clavier est verrouillé (`navigator.keyboard.lock()`,
 appelé en plein écran) : sans cela, le système hôte les intercepte. Les touches de remplacement
@@ -202,7 +203,9 @@ qui a le focus. Une lettre est reconnue par sa touche physique quand Alt change 
   [`../dev/other-screen-menus.md`](../dev/other-screen-menus.md).
 - **Bureau de l'ordinateur** (ADR 0294 §6) : « Afficher sur le bureau de l'ordinateur » (menu de
   la fenêtre, menu d'Agrandir, menu du bouton de la barre des tâches) et `toggle-host-desktop` sortent
-  la fenêtre principale dans sa propre fenêtre du navigateur ; « Ramener dans Kazo OS » la ramène.
+  la fenêtre principale dans sa propre fenêtre du navigateur ; « Toujours au-dessus » et
+  `toggle-always-on-top` la gardent devant tous les programmes (navigateurs avec Document
+  Picture-in-Picture) ; « Ramener dans Kazo OS » la ramène.
   Détails dans [`../dev/host-desktop-windows.md`](../dev/host-desktop-windows.md) §7.
 - **Fermer** suit le chemin du bouton Fermer (`IWindowCloseGuard` compris).
 - **Focus clavier** : la fenêtre qui devient la fenêtre active (sélecteur, fermeture de celle du

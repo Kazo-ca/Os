@@ -78,4 +78,5 @@ Craft dépose l'état des apps (issues `TODO` dans leurs dépôts).
 - [x] Chantier 6 : apps qui redémarrent pour changer d'écran ([`restarting-apps.md`](../restarting-apps.md)).
 - [x] Chantier 5 : API du SDK ([`window-model.md`](../../framework/window-model.md) §8).
 - [x] Chantier 3 : menus, raccourci, barre des tâches ([`host-desktop-windows.md`](../host-desktop-windows.md) §7).
-- [ ] Chantiers 4 et 7.
+- [x] Chantier 4 : toujours au-dessus ([`host-desktop-windows.md`](../host-desktop-windows.md) §2 et §7).
+- [ ] Chantier 7.

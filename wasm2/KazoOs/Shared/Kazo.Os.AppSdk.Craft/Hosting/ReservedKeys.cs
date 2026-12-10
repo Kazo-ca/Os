@@ -76,8 +76,9 @@ public static class ReservedKeys
         "Super+Up", "Super+Down", "Super+Left", "Super+Right", "Alt+Shift+Left", "Alt+Shift+Right",
         "Super+Shift+Left", "Super+Shift+Right", "Ctrl+Alt+Shift+Left", "Ctrl+Alt+Shift+Right",
 
-        // ADR 0294 §6: show on the computer's desktop, or bring back.
+        // ADR 0294 §6: show on the computer's desktop, or bring back; always on top, or bring back.
         "Super+Shift+Up", "Ctrl+Alt+Shift+Up",
+        "Super+Shift+Down", "Ctrl+Alt+Shift+Down",
     ];
 
     /// <summary>The window manager's chords, parsed, all targeting <see cref="ReservedKeyTarget.Os"/>.</summary>

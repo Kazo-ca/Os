@@ -69,9 +69,10 @@ ContextMenuOverlay ─ dessine, sous-menu, clavier, placement sur l'écran où l
 | `move-to-previous-screen` | `Super+Shift+Left` | `Ctrl+Alt+Shift+Left` |
 | `move-to-next-screen` | `Super+Shift+Right` | `Ctrl+Alt+Shift+Right` |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 Les deux premiers déplacent la fenêtre active vers l'écran d'avant ou d'après **par numéro**, en faisant le tour
-(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe. `toggle-host-desktop` sort la fenêtre active sur le bureau de l'ordinateur ou l'y ramène (ADR 0294 §6).
+(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe. `toggle-host-desktop` sort la fenêtre active sur le bureau de l'ordinateur ou l'y ramène (ADR 0294 §6) ; `toggle-always-on-top` la garde toujours au-dessus, ou la ramène quand elle l'est déjà.
 
 ## 4. Voile d'identification
 

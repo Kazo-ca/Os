@@ -172,6 +172,10 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
   a main window only, out then back through the entry and the shortcut, entry greyed out with the
   reason (ADR 0263), warning icon (ADR 0295), blocker, place of the entry in both title bar menus,
   placement entries disabled outside, taskbar button marked and browser window brought forward.
+- `HostDesktopMenuTests.AlwaysOnTop.cs` (work item 4): "Always on top" only with the API, its place
+  between the desktop entry and "Other screen", out always on top then to a window of its own
+  through the menu, the shortcut both ways, nothing without the API, greyed entry and refusal for
+  `canChangeScreen: false`, warning icon for an app that restarts.
 - `Kazo.Os.Taskbar.Blazor.Tests/TaskbarWindowInteractionTests.cs`: a click on the button of a
   window that is out only activates it.
 - `HostDesktopWindowTests.The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back`
@@ -221,18 +225,27 @@ get an entry just before "Other screen ▸", in the same group (`WindowMenuDefin
 - Outside, the taskbar button's menu disables Maximize, Minimize, Move, Resize and Snap: the
   browser and the computer's system place the window. "Other screen ▸ Screen N" also brings the
   window back, to the chosen screen.
-- The "Always on top" entry comes with work item 4.
+- Work item 4 adds, right after it, "Always on top" (`window.toggle-always-on-top`) when the
+  browser has Document Picture-in-Picture (`HostDesktopWindowService.IsAlwaysOnTopSupported`),
+  in Kazo OS or from a window of its own. A window that is always on top gets instead "Show on the
+  computer's desktop" (`window.leave-always-on-top`), which moves it to a window of its own, and
+  the first entry reads "Bring back into Kazo OS". Same rules: greyed out for
+  `canChangeScreen: false` (the reason line above already says why), warning icon for an app that
+  restarts. Without the API there is no such entry.
 
 ### Shortcut
 
-One action set in `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop`:
+Two actions set in `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` and `WindowKeyboardAction.ToggleAlwaysOnTop`:
 
 | Key | `[linux]` | `[fallback]` |
 | --- | --- | --- |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
-It takes the active window out, or brings it back when it is already out. The key press is a
-gesture: the browser accepts to open the window while it is handled. Craft apps reserve both keys
+`toggle-host-desktop` takes the active window out, or brings it back when it is already out.
+`toggle-always-on-top` (`WindowKeyboardAction.ToggleAlwaysOnTop`, work item 4) keeps it always on
+top, or brings it back when it already is; without the API it does nothing. The key press is a
+gesture: the browser accepts to open the window while it is handled. Craft apps reserve these keys
 (`ReservedKeys.OsChords`) so the OS also gets them from their iframe.
 
 ### Taskbar button
@@ -251,3 +264,7 @@ gesture: the browser accepts to open the window while it is handled. Craft apps 
   `IsEnabled`, `RestartsApp`, `MustStayOnScreen`).
 - `WindowKeyboardAction.ToggleHostDesktop`.
 - `TaskbarWindowItem.IsOnHostDesktop`.
+- Work item 4: `WindowKeyboardCommands.GetAlwaysOnTopMenuItem`, `SwitchAlwaysOnTopAsync` (the menu
+  entry), `ToggleAlwaysOnTopAsync` (the shortcut), `WindowAlwaysOnTopMenuItem` (`LeavesAlwaysOnTop`,
+  `Label`, `Shortcut`, `IsEnabled`, `RestartsApp`, `MustStayOnScreen`), and
+  `WindowKeyboardAction.ToggleAlwaysOnTop`.
