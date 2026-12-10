@@ -1,0 +1,18 @@
+{
+  "id": "c32f9ddd-7989-4c83-a474-d5ff0f08523d",
+  "category": "fixed",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "ASP.NET Core packages 10.0.16",
+    "fr": "Paquets ASP.NET Core 10.0.16"
+  },
+  "description": {
+    "en": "The ASP.NET Core, Entity Framework Core and Microsoft.Extensions packages move from 10.0.14 to 10.0.16. Version 10.0.14 brings Microsoft.Extensions.Validation 10.0.14, which has a high severity advisory (GHSA-rqwp-67g9-2w53) and stopped every restore. The developer guides show 10.0.16 in their project samples.",
+    "fr": "Les paquets ASP.NET Core, Entity Framework Core et Microsoft.Extensions passent de 10.0.14 à 10.0.16. La version 10.0.14 amène Microsoft.Extensions.Validation 10.0.14, visé par un avis de sécurité de gravité élevée (GHSA-rqwp-67g9-2w53) qui arrêtait toute restauration. Les guides du développeur montrent 10.0.16 dans leurs exemples de projet."
+  },
+  "links": [
+    "doc/en/wasm/framework/sdk-developer-guide.md"
+  ]
+}
