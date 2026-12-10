@@ -102,8 +102,9 @@ screen 1, **without warning**, each `Restart` app that was there, with its last 
 - The OS message box has no default button: Escape and closing mean Cancel, Enter follows the
   focus.
 - Going to the computer's desktop (`HostDesktop`, `ReturnToDesktop`) and the `beforeunload`
-  confirmation of its window come with work items 2 and 3; the runtime and the coordinator are
-  ready (creation on an empty host screen).
+  confirmation of its window are done by work item 2
+  ([`host-desktop-windows.md`](host-desktop-windows.md)); their menu entries come with work
+  item 3.
 - The Craft apps keep `canChangeScreen: false` until their repository moves to
   `screenChange: "restart"` after the OS is published (`TODO` issues).
 

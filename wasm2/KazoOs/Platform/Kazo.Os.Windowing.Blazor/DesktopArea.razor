@@ -28,6 +28,7 @@
                 <WindowHost Window="window"
                             IsInteractionBlocked="@IsBlocked(window.Id)"
                             PeekState="@PeekStateOf(window)"
+                            IsHosted="@IsHostedMain(window)"
                             OnFocus="OnFocus"
                             OnMinimize="OnMinimize"
                             OnToggleMaximize="OnToggleMaximize"
@@ -245,6 +246,14 @@
 
         return window.DisplayId == target.DisplayId ? WindowPeekState.SeeThrough : WindowPeekState.None;
     }
+
+    /// <summary>
+    /// The main window of a host screen (ADR 0294 §2): on a host screen, and not a modal window of
+    /// a window still open. Its modal windows keep their chrome.
+    /// </summary>
+    private bool IsHostedMain(WindowRuntimeState window) =>
+        window.DisplayId.IsHost
+        && !(window.Modality == WindowModality.OwnerModal && window.OwnerId is WindowId owner && Windows.Any(candidate => candidate.Id == owner));
 
     private bool IsBlocked(WindowId id) => Windows.Any(window =>
         window.Modality == WindowModality.OwnerModal

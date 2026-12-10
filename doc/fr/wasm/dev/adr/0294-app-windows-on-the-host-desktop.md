@@ -180,7 +180,7 @@ Voir les chantiers du [plan](../plans/host-desktop-plan.md).
 
 - [x] ADR et plan.
 - [x] Écrans hôtes dans le gestionnaire de fenêtres.
-- [ ] Fenêtre du bureau (surface, portail, titre, icône, place).
+- [x] Fenêtre du bureau (surface, portail, titre, icône, place) : [`host-desktop-windows.md`](../host-desktop-windows.md).
 - [ ] Menus, raccourcis, barre des tâches.
 - [ ] Toujours au-dessus.
 - [ ] API du SDK.

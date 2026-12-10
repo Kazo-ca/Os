@@ -1,1 +1,5 @@
 #nullable enable
+const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowsGroup = "host-windows" -> string!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowsDocument(System.Collections.Generic.IEnumerable<string!>! appIds) -> Kazo.Os.Platform.Core.Settings.OsSettingsDocument!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowQualifiedKey(string! appId) -> string!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.ReadHostWindowGeometry(Kazo.Os.Simulation.Abstractions.Settings.LayeredConfigSnapshot! snapshot, string! appId) -> Kazo.Os.Platform.Core.Shell.ScreenGeometry?

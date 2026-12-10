@@ -1237,6 +1237,13 @@ public static class EcosystemServiceCollectionExtensions
             provider.GetRequiredService<IOsSettingsService>(),
             provider.GetService<ILogger<ScreenService>>(),
             provider.GetRequiredService<Kazo.Os.Platform.Core.Globalization.SessionLocaleService>()));
+        // ADR 0294 §3: app windows shown on the computer's desktop, each a surface registered as a host screen.
+        services.AddScoped(provider => new HostDesktopWindowService(
+            provider.GetRequiredService<DisplaySurfaceService>(),
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetRequiredService<IOsSettingsService>(),
+            provider.GetService<ILogger<HostDesktopWindowService>>(),
+            provider.GetRequiredService<WindowRestartCoordinator>()));
         // ADR 0184: KazoScreens over the screen service and the window manager.
         // ADR 0186: what changed since the user's last visit, over the host's IWhatsNewSource.
         services.AddScoped(provider => new Kazo.Os.Platform.Core.WhatsNew.WhatsNewService(

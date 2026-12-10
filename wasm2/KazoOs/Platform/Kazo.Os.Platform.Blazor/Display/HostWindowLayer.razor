@@ -1,0 +1,45 @@
+@namespace Kazo.Os.Platform.Blazor.Display
+@using Kazo.Os.AppSdk.Blazor.Display
+@implements IDisposable
+@inject HostDesktopWindowService HostWindows
+@*
+    ADR 0294 §2-§3: the app windows shown on the computer's desktop. Each one is a display surface
+    whose content is rendered here and moved into its browser window: a desktop area of its host
+    screen, which receives the app window through the window portal (ADR 0178 §3) and measures the
+    host screen's work area. No taskbar, no wallpaper, no veil: the app's content only.
+*@
+
+@foreach (HostDesktopWindow window in HostWindows.Windows)
+{
+    <DisplaySurfaceContent @key="window.Surface.Id" Surface="window.Surface">
+        <div class="host-desktop-window" data-display="@window.DisplayId.Number" data-host-window="@window.WindowId">
+            @if (HostContent is not null)
+            {
+                @HostContent(window)
+            }
+        </div>
+    </DisplaySurfaceContent>
+}
+
+@code {
+    /// <summary>What a window of the computer's desktop shows: the desktop area of its host screen.</summary>
+    [Parameter]
+    public RenderFragment<HostDesktopWindow>? HostContent { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => HostWindows.Changed += OnChanged;
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            HostWindows.Start();
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => HostWindows.Changed -= OnChanged;
+}

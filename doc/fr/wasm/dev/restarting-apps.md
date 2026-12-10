@@ -103,8 +103,9 @@ dernier état déposé.
 - La boîte de message de l'OS n'a pas de bouton par défaut : Échap et la fermeture valent
   Annuler, Entrée suit le focus.
 - La sortie sur le bureau de l'ordinateur (`HostDesktop`, `ReturnToDesktop`) et la confirmation
-  `beforeunload` de sa fenêtre viennent avec les chantiers 2 et 3 ; le runtime et le
-  coordinateur sont prêts (création sur un écran hôte vide).
+  `beforeunload` de sa fenêtre sont faites par le chantier 2
+  ([`host-desktop-windows.md`](host-desktop-windows.md)) ; leurs entrées de menu viennent avec le
+  chantier 3.
 - Les apps Craft gardent `canChangeScreen: false` jusqu'à ce que leur dépôt passe à
   `screenChange: "restart"` après la publication de l'OS (issues `TODO`).
 

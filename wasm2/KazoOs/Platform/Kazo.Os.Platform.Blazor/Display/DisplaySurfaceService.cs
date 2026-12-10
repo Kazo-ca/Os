@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Kazo.Os.AppSdk.Blazor.Display;
 using Kazo.Os.AppSdk.Globalization;
 using Kazo.Os.Platform.Core.Globalization;
+using Kazo.Os.Platform.Core.Shell;
 using Kazo.Os.Simulation.Abstractions.Notifications;
 using Kazo.Os.Simulation.Abstractions.Sessions;
 using Kazo.Os.Simulation.Abstractions.Time;
@@ -90,6 +91,133 @@ public sealed class DisplaySurfaceService : IDisplaySurfaceService, IAsyncDispos
     {
         ArgumentNullException.ThrowIfNull(placement);
         return OpenCoreAsync(options, placement, notifyBlocked, cancellationToken);
+    }
+
+    /// <summary>
+    /// Opens the window of an app window shown on the computer's desktop (ADR 0294 §3-§5): where
+    /// <paramref name="remembered"/> says, else at the size of the content of <paramref name="windowId"/>
+    /// on the desktop, else at the size of <paramref name="options"/>, with <paramref name="iconUrl"/>
+    /// as favicon. Its place is reported through <see cref="SurfaceGeometryChanged"/>. Used by
+    /// <see cref="HostDesktopWindowService"/>; call it from a user gesture.
+    /// </summary>
+    /// <param name="options">Title, and the size used when neither a remembered place nor the content applies.</param>
+    /// <param name="windowId">The <c>data-window-id</c> of the app window whose content size is measured.</param>
+    /// <param name="remembered">Where the app's window was last time, or <see langword="null"/>.</param>
+    /// <param name="iconUrl">The app window's icon, or <see langword="null"/> for the OS favicon.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    internal async Task<DisplaySurfaceOpenResult> OpenHostSurfaceAsync(
+        DisplaySurfaceOptions options,
+        string windowId,
+        ScreenPlacementRect? remembered,
+        string? iconUrl,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(windowId);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        string id = $"surface-{Interlocked.Increment(ref _nextId)}";
+        SurfaceOpenReply reply;
+        try
+        {
+            IJSObjectReference module = await GetModuleAsync(cancellationToken);
+            _self ??= DotNetObjectReference.Create(this);
+            reply = await module.InvokeAsync<SurfaceOpenReply>(
+                "openHost",
+                cancellationToken,
+                _self,
+                id,
+                options.Title,
+                Math.Max(200, options.Width),
+                Math.Max(150, options.Height),
+                windowId,
+                remembered,
+                iconUrl);
+        }
+        catch (InvalidOperationException)
+        {
+            return DisplaySurfaceOpenResult.Unavailable;
+        }
+        catch (JSDisconnectedException)
+        {
+            return DisplaySurfaceOpenResult.Unavailable;
+        }
+
+        if (reply.Status != "opened")
+        {
+            PostBlockedNotification(options.Title);
+            return new DisplaySurfaceOpenResult(DisplaySurfaceOpenStatus.Blocked, null);
+        }
+
+        Surface surface = new(this, id, options.Title, reply.Width, reply.Height);
+        _surfaces.Add(surface);
+        SurfacesChanged?.Invoke();
+        return new DisplaySurfaceOpenResult(DisplaySurfaceOpenStatus.Opened, surface);
+    }
+
+    /// <summary>
+    /// Raised when the window of a surface opened by <see cref="OpenHostSurfaceAsync"/> moved or
+    /// changed size: the surface and its place on the host's desktop.
+    /// </summary>
+    internal event Action<IDisplaySurface, ScreenGeometry>? SurfaceGeometryChanged;
+
+    /// <summary>
+    /// Asks the browser to confirm before the user closes a surface's window (<c>beforeunload</c>,
+    /// ADR 0295 §5), where the browser allows it. Closing it from the OS never asks.
+    /// </summary>
+    /// <param name="surface">An open surface of this service.</param>
+    /// <param name="on">Whether closing asks first.</param>
+    internal async ValueTask SetCloseGuardAsync(IDisplaySurface surface, bool on)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        if (surface.State != DisplaySurfaceState.Open)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await GetModuleAsync()).InvokeVoidAsync("setCloseGuard", surface.Id, on);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException or JSException)
+        {
+            // The window went away meanwhile: there is nothing left to guard.
+        }
+    }
+
+    /// <summary>Sets the favicon of a surface's window (ADR 0294 §4); <see langword="null"/> gives back the OS favicon.</summary>
+    /// <param name="surface">An open surface of this service.</param>
+    /// <param name="iconUrl">The icon's URL, relative to the desktop's base URI.</param>
+    internal async ValueTask SetIconAsync(IDisplaySurface surface, string? iconUrl)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        if (surface.State != DisplaySurfaceState.Open)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await GetModuleAsync()).InvokeVoidAsync("setIcon", surface.Id, iconUrl);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException or JSException)
+        {
+            // The page or the window is gone: the next window gets the icon when it opens.
+        }
+    }
+
+    /// <summary>
+    /// Called by the module when the window of a host surface moved or changed size: the position of
+    /// its frame and the size of its content, in CSS pixels. Not part of the public contract.
+    /// </summary>
+    [JSInvokable]
+    public void OnSurfaceGeometry(string id, int left, int top, int width, int height)
+    {
+        Surface? surface = _surfaces.FirstOrDefault(candidate => candidate.Id == id);
+        if (surface is not null && width >= ScreenGeometry.MinimumWidth && height >= ScreenGeometry.MinimumHeight)
+        {
+            SurfaceGeometryChanged?.Invoke(surface, new ScreenGeometry(left, top, width, height));
+        }
     }
 
     private async Task<ScreenSurfaceOpenResult> OpenCoreAsync(

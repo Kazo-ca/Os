@@ -1,4 +1,50 @@
 #nullable enable
+Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.OnSurfaceGeometry(string! id, int left, int top, int width, int height) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.<Clone>$() -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Deconstruct(out Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus Status, out Kazo.Os.Platform.Blazor.Display.HostDesktopWindow? Window) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? other) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.HostDesktopOpenResult(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus Status, Kazo.Os.Platform.Blazor.Display.HostDesktopWindow? Window) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Status.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Status.init -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.init -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Blocked = 1 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Opened = 0 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Refused = 3 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Unavailable = 2 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.AppId.get -> string!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.DisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Geometry.get -> Kazo.Os.Platform.Core.Shell.ScreenGeometry?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Origin.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Surface.get -> Kazo.Os.AppSdk.Blazor.Display.IDisplaySurface!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.WindowId.get -> Kazo.Os.Windowing.Abstractions.WindowId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.CanShow(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Changed -> System.Action?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Find(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.HostDesktopWindowService(Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService! surfaces, Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Core.Settings.IOsSettingsService? settings = null, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService!>? logger = null, Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator? restarts = null) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.IsStarted.get -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ReturnAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ShowAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!>!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Start() -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Windows.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow!>!
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.Dispose() -> void
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostContent.get -> Microsoft.AspNetCore.Components.RenderFragment<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow!>?
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostContent.set -> void
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostWindowLayer() -> void
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.ToString() -> string!
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRender(bool firstRender) -> void
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnInitialized() -> void
+static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator !=(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
+static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator ==(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
+~override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.FileGiven -> System.Action<System.Guid, Kazo.Os.App.Abstractions.VirtualPath>?
 Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost
 Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.ArgumentsOf(System.Guid instanceId) -> System.Collections.Generic.IReadOnlyList<string!>!
