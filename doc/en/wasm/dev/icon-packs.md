@@ -49,7 +49,7 @@ system log (`icons: …`) and Settings shows how many there are.
 | `BuiltInIconPacks`, `FileSystemSeeder` | `Kazo.Os.Platform.Core` | Embedded "Néon" pack, copied to `/usr/share/icons/neon/` in the background after the login (`InstallIconPacksAsync`, started once per boot by `LocalSessionService`). Like dpkg's `.list` files, `/var/lib/kazoos/installed/icon-packs.list` records the installed files: a boot whose list matches skips the install, and an install cut by a reload completes its empty files at the next boot |
 | `ShellAppIcon` | `Kazo.Os.Platform.Blazor` | App icon of the Start menu and the mobile home |
 | `WindowLaunchCoordinator.IconFor`, `SetWindowIconCommand` | `Kazo.Os.Platform.Blazor`, `Kazo.Os.Windowing.*` | Window and taskbar icon, changed live |
-| `ExplorerFileView` (`IconPack` part), `IconPackShellIconProvider` | File Explorer | Files, folders and shortcuts, read with the host app's rights through the public SDK |
+| `ExplorerFileView` (`IconPack` and `FileTypeIcons` parts), `IconPackShellIconProvider`, `AppFileTypeIconProvider` | File Explorer | Files, folders and shortcuts, read with the host app's rights through the public SDK |
 | `IconPackPanel` | Settings | Pack list, preview, writes the chosen layer |
 
 ## Key decisions
@@ -59,6 +59,10 @@ system log (`icons: …`) and Settings shows how many there are.
 - `icons` document apart from `appearance.config`, so the theme and the icons
   are not mixed (and the `appearance` schema does not change).
 - The interface symbols are not part of a pack (Q2).
+- A file's icon ([ADR 0293](adr/0293-app-file-type-icons.md) §4): the pack's
+  image for its extension, then the icon of the app that opens it, then the
+  pack's generic `files/file.png` image (`IconPack.FindExtension` reads the first
+  one only), then the built-in icon.
 
 ## Task list
 

@@ -35,6 +35,18 @@ public static class KazoAppAssets
         return string.IsNullOrWhiteSpace(icon) || package is null ? null : Build(package, icon);
     }
 
+    /// <summary>
+    /// The URL of a declared asset, such as a file type's icon (ADR 0293 §1), or <see langword="null"/>
+    /// when there is no path or no assembly to serve it from.
+    /// </summary>
+    /// <param name="manifest">The app.</param>
+    /// <param name="assetPath">The declared package-relative path, or <see langword="null"/>.</param>
+    internal static string? AssetUrlOf(AppManifest manifest, string? assetPath)
+    {
+        string? package = PackageOf(manifest);
+        return string.IsNullOrWhiteSpace(assetPath) || package is null ? null : Build(package, assetPath);
+    }
+
     /// <summary>The static web assets package name: the entry-point assembly without <c>.dll</c>.</summary>
     private static string? PackageOf(AppManifest manifest)
     {

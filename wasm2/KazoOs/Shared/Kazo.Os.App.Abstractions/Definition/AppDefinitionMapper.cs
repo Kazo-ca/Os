@@ -67,7 +67,10 @@ public static class AppDefinitionMapper
             Dependencies = [.. definition.Dependencies],
             Assets = [.. definition.Assets],
             FileHandlers = [.. definition.FileHandlers.Select(handler => new FileHandlerManifest(
-                handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority))],
+                handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority)
+            {
+                Icon = handler.Icon
+            })],
             Terminal = terminal is null
                 ? null
                 : new TerminalCommandManifest(terminal.Name, [.. terminal.Aliases ?? []], terminal.Usage),
