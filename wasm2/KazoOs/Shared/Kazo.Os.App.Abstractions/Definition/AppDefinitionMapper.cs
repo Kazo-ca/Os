@@ -294,7 +294,10 @@ public static class AppDefinitionMapper
 
     private static IReadOnlyList<FileHandlerManifest> ToFileHandlers(IReadOnlyList<FileHandler> handlers) =>
         [.. handlers.Select(static handler => new FileHandlerManifest(
-            handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority))];
+            handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority)
+        {
+            Icon = handler.Icon
+        })];
 
     /// <summary>
     /// Reads <see cref="AppManifestAttribute.Execution"/> from the definition's class, or

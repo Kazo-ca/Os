@@ -181,7 +181,14 @@ public sealed record FileHandler(
     string? MediaType,
     IReadOnlyList<string> Extensions,
     IReadOnlyList<string> Actions,
-    int Priority = 0);
+    int Priority = 0)
+{
+    /// <summary>
+    /// Gets the package-relative path of this file type's icon (ADR 0293 §1), declared in
+    /// <see cref="AppDefinition.Assets"/> as an image, or <see langword="null"/> to show the app's icon.
+    /// </summary>
+    public string? Icon { get; init; }
+}
 
 /// <summary>
 /// Short form of <see cref="AppComponentManifest"/> used by <see cref="AppDefinition.Components"/>.
