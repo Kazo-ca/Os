@@ -307,6 +307,8 @@ public sealed partial class ExplorerFileView : IKazoFileView
         SetInitialDirectory();
         // ADR 0203: the selected icon pack draws the files and shortcuts from the first listing.
         await StartIconPackAsync();
+        // ADR 0293: the files opened by an installed app take its icons.
+        await StartAppFileTypeIconsAsync();
         if (!Has(KazoFileViewFeatures.Clipboard))
         {
             return;
@@ -370,6 +372,7 @@ public sealed partial class ExplorerFileView : IKazoFileView
 
         await StopDesktopAsync();
         await StopIconPackAsync();
+        await StopAppFileTypeIconsAsync();
     }
 
     private void Unsubscribe()

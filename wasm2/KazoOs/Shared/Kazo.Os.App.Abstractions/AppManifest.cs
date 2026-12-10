@@ -286,7 +286,17 @@ public sealed record FileHandlerManifest(
     string? MediaType,
     IReadOnlyList<string> Extensions,
     IReadOnlyList<string> Actions,
-    int Priority = 0);
+    int Priority = 0)
+{
+    /// <summary>
+    /// Gets the package-relative path of the icon of this file type (ADR 0293 §1), an image declared
+    /// in <see cref="AppManifest.Assets"/>, or <see langword="null"/>: the file control then draws the
+    /// app's own icon for the files this handler opens. Written as <c>icon</c>; an OS older than the
+    /// SDK that knows it refuses the manifest, so an app declaring it raises its
+    /// <c>sdkCompatibility</c>.
+    /// </summary>
+    public string? Icon { get; init; }
+}
 
 /// <summary>
 /// Declares one custom permission an app exports, gating a shared messaging channel it owns. The

@@ -74,8 +74,12 @@ public sealed record KazoAppInfo(
             manifest.PublisherId,
             isSystemApp,
             manifest.Presentation.LaunchVisibility == AppLaunchVisibility.Hidden,
-            [.. manifest.FileHandlers.Select(static handler =>
-                new KazoAppFileHandler(handler.MediaType, [.. handler.Extensions], [.. handler.Actions]))])
+            [.. manifest.FileHandlers.Select(handler =>
+                new KazoAppFileHandler(handler.MediaType, [.. handler.Extensions], [.. handler.Actions])
+                {
+                    IconUrl = KazoAppAssets.AssetUrlOf(manifest, handler.Icon),
+                    Priority = handler.Priority
+                })])
         {
             Urls = manifest.Web is { } web ? [.. web.Urls] : [],
             Capabilities = [.. manifest.Capabilities],
@@ -89,7 +93,21 @@ public sealed record KazoAppInfo(
 /// <param name="MediaType">MIME type (<c>text/markdown</c>), or <see langword="null"/>.</param>
 /// <param name="Extensions">Extensions with their leading dot (<c>.md</c>).</param>
 /// <param name="Actions">Supported actions (<c>open</c>, <c>edit</c>).</param>
-public sealed record KazoAppFileHandler(string? MediaType, IReadOnlyList<string> Extensions, IReadOnlyList<string> Actions);
+public sealed record KazoAppFileHandler(string? MediaType, IReadOnlyList<string> Extensions, IReadOnlyList<string> Actions)
+{
+    /// <summary>
+    /// Gets the page-relative URL of this file type's icon (ADR 0293 §1), for example
+    /// <c>_content/Kazo.Word/icons/docx.svg</c>, or <see langword="null"/> when the handler declares
+    /// none: the file control then draws the app's own icon (<see cref="KazoAppInfo.IconUrl"/>).
+    /// </summary>
+    public string? IconUrl { get; init; }
+
+    /// <summary>
+    /// Gets the declared tie-break preference (ADR 0293 §2): when several apps open a type and none is
+    /// the default, the file takes the icon of the one with the highest priority.
+    /// </summary>
+    public int Priority { get; init; }
+}
 
 /// <summary>How <see cref="KazoApps.OpenFileAsync"/> ended.</summary>
 public enum KazoOpenFileStatus

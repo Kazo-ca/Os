@@ -1,0 +1,19 @@
+{
+  "id": "e98ae93c-174f-49f5-84ae-f6368d03e060",
+  "category": "new",
+  "audience": [
+    "user",
+    "developer"
+  ],
+  "title": {
+    "en": "Files show the icon of the app that opens them",
+    "fr": "Les fichiers montrent l’icône de l’app qui les ouvre"
+  },
+  "description": {
+    "en": "In the File Explorer, on the desktop and in the file dialogs, a file takes the icon of the app a double-click opens (the default chosen in Settings, else the only app for its type, else the highest priority), unless the icon pack draws its extension. An app can give each file type its own document icon with the new optional icon key of a fileHandler (FileHandler.Icon, CraftDocumentFormat.Icon), an image declared in its assets; KazoAppFileHandler gains IconUrl and Priority. An app declaring icon needs this SDK version.",
+    "fr": "Dans l’explorateur, sur le bureau et dans les boîtes de dialogue de fichiers, un fichier prend l’icône de l’app qu’un double-clic ouvre (l’app par défaut choisie dans Paramètres, sinon la seule app de son type, sinon la priorité la plus haute), sauf si le pack d’icônes dessine son extension. Une app peut donner à chaque type de fichier sa propre icône de document avec la nouvelle clé facultative icon d’un fileHandler (FileHandler.Icon, CraftDocumentFormat.Icon), une image déclarée dans ses assets ; KazoAppFileHandler gagne IconUrl et Priority. Une app qui déclare icon demande cette version du SDK."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0293-app-file-type-icons.md"
+  ]
+}

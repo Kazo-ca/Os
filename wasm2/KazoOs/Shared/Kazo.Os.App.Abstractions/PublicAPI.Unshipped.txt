@@ -1,1 +1,5 @@
 #nullable enable
+Kazo.Os.App.Abstractions.FileHandler.Icon.get -> string?
+Kazo.Os.App.Abstractions.FileHandler.Icon.init -> void
+Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.get -> string?
+Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.init -> void
