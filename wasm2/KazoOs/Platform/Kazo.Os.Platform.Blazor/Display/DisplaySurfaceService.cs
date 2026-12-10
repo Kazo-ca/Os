@@ -161,6 +161,30 @@ public sealed class DisplaySurfaceService : IDisplaySurfaceService, IAsyncDispos
     /// </summary>
     internal event Action<IDisplaySurface, ScreenGeometry>? SurfaceGeometryChanged;
 
+    /// <summary>
+    /// Asks the browser to confirm before the user closes a surface's window (<c>beforeunload</c>,
+    /// ADR 0295 §5), where the browser allows it. Closing it from the OS never asks.
+    /// </summary>
+    /// <param name="surface">An open surface of this service.</param>
+    /// <param name="on">Whether closing asks first.</param>
+    internal async ValueTask SetCloseGuardAsync(IDisplaySurface surface, bool on)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        if (surface.State != DisplaySurfaceState.Open)
+        {
+            return;
+        }
+
+        try
+        {
+            await (await GetModuleAsync()).InvokeVoidAsync("setCloseGuard", surface.Id, on);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or JSDisconnectedException or JSException)
+        {
+            // The window went away meanwhile: there is nothing left to guard.
+        }
+    }
+
     /// <summary>Sets the favicon of a surface's window (ADR 0294 §4); <see langword="null"/> gives back the OS favicon.</summary>
     /// <param name="surface">An open surface of this service.</param>
     /// <param name="iconUrl">The icon's URL, relative to the desktop's base URI.</param>

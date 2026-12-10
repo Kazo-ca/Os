@@ -160,6 +160,7 @@ function end(surface, reason) {
         return;
     }
     surface.ending = true;
+    dropCloseGuard(surface);
     surfaces.delete(surface.id);
     screens.forget(surface.id);
     clearInterval(surface.poll);
@@ -190,6 +191,7 @@ function hookUnload() {
     window.addEventListener("pagehide", () => {
         for (const surface of [...surfaces.values()]) {
             surface.ending = true;
+            dropCloseGuard(surface);
             surface.window.close();
         }
         surfaces.clear();
@@ -385,6 +387,38 @@ export function setTitle(id, title) {
     if (surface) {
         surface.window.document.title = title;
     }
+}
+
+/**
+ * Asks the browser to confirm before the user closes a surface's window (ADR 0295 §5): the window
+ * of an app that restarts to change screen loses what it did not save. The OS closing it never
+ * asks: end() takes the guard away first.
+ */
+export function setCloseGuard(id, on) {
+    const surface = surfaces.get(id);
+    if (!surface) {
+        return;
+    }
+    dropCloseGuard(surface);
+    if (on) {
+        surface.closeGuard = (event) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        surface.window.addEventListener("beforeunload", surface.closeGuard);
+    }
+}
+
+function dropCloseGuard(surface) {
+    if (!surface.closeGuard) {
+        return;
+    }
+    try {
+        surface.window.removeEventListener("beforeunload", surface.closeGuard);
+    } catch {
+        // The window is gone.
+    }
+    surface.closeGuard = null;
 }
 
 export function focus(id) {

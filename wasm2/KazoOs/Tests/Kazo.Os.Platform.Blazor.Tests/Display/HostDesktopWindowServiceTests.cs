@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Kazo.Os.AppSdk.Administration;
 using Kazo.Os.AppSdk.Blazor.Display;
+using Kazo.Os.AppSdk.Blazor;
 using Kazo.Os.Platform.Blazor.Display;
+using Kazo.Os.Platform.Blazor.Windows;
 using Kazo.Os.Platform.Core.Settings;
 using Kazo.Os.Platform.Core.Shell;
 using Kazo.Os.Simulation.Abstractions;
@@ -236,13 +238,87 @@ public sealed class HostDesktopWindowServiceTests
         Assert.Equal(DisplayId.Primary, harness.State(window).DisplayId);
     }
 
+    [Fact]
+    public async Task An_app_that_restarts_goes_out_by_restarting_in_the_browser_window()
+    {
+        Harness harness = new();
+        WindowId old = harness.CreateWindow(frame: WindowFrame.Default with { RestartsToChangeScreen = true });
+        harness.Surfaces.OpenReply = """{"status":"opened","width":640,"height":420}""";
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(old);
+
+        Assert.Equal(HostDesktopOpenStatus.Opened, result.Status);
+        HostDesktopWindow host = Assert.IsType<HostDesktopWindow>(result.Window);
+        Assert.Equal(1, harness.RestartHost.Asked);
+        Assert.Equal(host.DisplayId, Assert.Single(harness.RestartHost.Relaunched).Display);
+        Assert.DoesNotContain(harness.Runtime.Windows, window => window.Id == old);
+        Assert.NotEqual(old, host.WindowId);
+        Assert.Equal(host.DisplayId, harness.State(host.WindowId).DisplayId);
+        Assert.Equal(DisplayId.Primary, host.Origin);
+
+        // ADR 0295 §5: closing that browser window asks the browser's confirmation first.
+        (_, object?[] guard) = Assert.Single(harness.Surfaces.Calls, call => call.Identifier == "setCloseGuard");
+        Assert.Equal(true, guard[1]);
+    }
+
+    [Fact]
+    public async Task An_app_that_restarts_stays_when_the_user_cancels_the_warning()
+    {
+        Harness harness = new();
+        WindowId old = harness.CreateWindow(frame: WindowFrame.Default with { RestartsToChangeScreen = true });
+        harness.RestartHost.Accept = false;
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(old);
+
+        Assert.Equal(HostDesktopOpenStatus.Refused, result.Status);
+        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier == "openHost");
+        Assert.Equal(DisplayId.Primary, harness.State(old).DisplayId);
+        Assert.Empty(harness.Service.Windows);
+    }
+
+    [Fact]
+    public async Task An_app_that_restarts_stays_when_the_browser_blocks_its_window()
+    {
+        Harness harness = new();
+        WindowId old = harness.CreateWindow(frame: WindowFrame.Default with { RestartsToChangeScreen = true });
+        harness.Surfaces.OpenReply = """{"status":"blocked","width":0,"height":0}""";
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(old);
+
+        Assert.Equal(HostDesktopOpenStatus.Blocked, result.Status);
+        Assert.Empty(harness.RestartHost.Relaunched);
+        Assert.Equal(DisplayId.Primary, harness.State(old).DisplayId);
+        Assert.DoesNotContain(harness.Runtime.Displays, display => display.IsHost);
+    }
+
+    [Fact]
+    public async Task An_app_that_restarts_comes_back_by_restarting_on_its_screen()
+    {
+        Harness harness = new();
+        WindowId old = harness.CreateWindow(frame: WindowFrame.Default with { RestartsToChangeScreen = true });
+        harness.Surfaces.OpenReply = """{"status":"opened","width":640,"height":420}""";
+        HostDesktopWindow host = (await harness.Service.ShowAsync(old)).Window!;
+
+        await harness.Service.ReturnAsync(host.WindowId);
+        await harness.Service.WhenIdleAsync();
+
+        Assert.Equal(2, harness.RestartHost.Asked);
+        Assert.Equal(DisplayId.Primary, harness.RestartHost.Relaunched[^1].Display);
+        Assert.DoesNotContain(harness.Runtime.Windows, window => window.Id == host.WindowId);
+        Assert.Equal(DisplayId.Primary, Assert.Single(harness.Runtime.Windows).DisplayId);
+        Assert.Empty(harness.Service.Windows);
+        Assert.DoesNotContain(harness.Runtime.Displays, display => display.IsHost);
+        Assert.Contains(harness.Surfaces.Calls, call => call.Identifier == "close");
+    }
+
     private sealed class Harness
     {
         public Harness(bool start = true)
         {
             Runtime = new WindowRuntime(new WindowBounds(0, 0, 1280, 720));
             SurfaceService = new DisplaySurfaceService(new FakeJsRuntime(Surfaces));
-            Service = new HostDesktopWindowService(SurfaceService, Runtime, Settings);
+            Restarts = new WindowRestartCoordinator(Runtime, new WindowRestartRegistry(Runtime)) { Host = RestartHost = new FakeRestartHost(Runtime) };
+            Service = new HostDesktopWindowService(SurfaceService, Runtime, Settings, restarts: Restarts);
             if (start)
             {
                 Service.Start();
@@ -258,6 +334,10 @@ public sealed class HostDesktopWindowServiceTests
         public DisplaySurfaceService SurfaceService { get; }
 
         public HostDesktopWindowService Service { get; }
+
+        public WindowRestartCoordinator Restarts { get; }
+
+        public FakeRestartHost RestartHost { get; }
 
         public WindowRuntimeState State(WindowId id) => Runtime.Windows.Single(window => window.Id == id);
 
@@ -283,6 +363,53 @@ public sealed class HostDesktopWindowServiceTests
                 modality,
                 owner) { Frame = frame ?? WindowFrame.Default }));
             return id;
+        }
+    }
+
+    /// <summary>The shell's side of a restart: answers the warning, closes the window, starts the app again.</summary>
+    private sealed class FakeRestartHost(WindowRuntime runtime) : IWindowRestartHost
+    {
+        public bool Accept { get; set; } = true;
+
+        public int Asked { get; private set; }
+
+        public List<WindowRelaunchRequest> Relaunched { get; } = [];
+
+        public ValueTask<bool> ConfirmAsync(WindowId windowId, CancellationToken cancellationToken)
+        {
+            Asked++;
+            return ValueTask.FromResult(Accept);
+        }
+
+        public IReadOnlyList<string> ArgumentsOf(Guid instanceId) => [];
+
+        public Task CloseAsync(WindowId windowId)
+        {
+            runtime.Apply(new ForceWindowCloseCommand(windowId));
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> RelaunchAsync(WindowRelaunchRequest request)
+        {
+            Relaunched.Add(request);
+            Guid instance = Guid.NewGuid();
+            request.Started(instance);
+            runtime.Apply(new CreateWindowCommand(new WindowRuntimeState(
+                WindowId.FromGuid(Guid.NewGuid()),
+                request.AppId,
+                WindowOwnerId.FromGuid(instance),
+                "Craft",
+                null,
+                new WindowBounds(40, 30, 500, 360),
+                null,
+                0,
+                WindowVisualState.Normal,
+                new WindowConstraints(true, 320, 240, 2000, 1200))
+            {
+                Frame = WindowFrame.Default with { RestartsToChangeScreen = true },
+                DisplayId = request.Display,
+            }));
+            return Task.FromResult(true);
         }
     }
 

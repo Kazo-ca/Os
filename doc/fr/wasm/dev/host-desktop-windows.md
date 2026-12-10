@@ -62,6 +62,24 @@ de test (`--test-demo`).
 - L'onglet de Kazo OS se ferme : le navigateur ferme les fenêtres qu'il a ouvertes.
 - `ReturnAsync` ramène la fenêtre et ferme la fenêtre du navigateur.
 
+### Apps qui redémarrent (ADR 0295)
+
+Une app `screenChange: "restart"` (`WindowRuntime.RestartsToChangeScreen`) ne passe pas par le
+portail : son iframe se rechargerait vide. Voir [`restarting-apps.md`](restarting-apps.md).
+
+- **Sortie** : `WindowRestartCoordinator.RestartAsync(fenêtre, destination, WindowRestartReason.HostDesktop)`.
+  Après OK dans l'avertissement, la destination ouvre la fenêtre du navigateur pendant ce clic et
+  ajoute un écran hôte vide ; l'app y redémarre (une fenêtre principale créée sur un écran hôte
+  vide y entre aussitôt). Annuler, bloqueur ou fenêtre fermée entre-temps : l'écran vide est
+  retiré, la fenêtre du navigateur fermée, l'app reste où elle était.
+- **Fermeture par l'utilisateur** : la fenêtre du navigateur demande la confirmation du navigateur
+  (`beforeunload`, `DisplaySurfaceService.SetCloseGuardAsync`, ADR 0295 §5) ; la fermeture par
+  l'OS ne demande rien. Une fois fermée, l'écran hôte est retiré et le coordinateur relance l'app
+  sur l'écran 1 sans avertissement (`ScreenClosed`).
+- **Retour** (`ReturnAsync`) : `RestartAsync(…, WindowRestartReason.ReturnToDesktop)` vers l'écran
+  d'origine s'il existe encore, sinon l'écran 1 ; la fermeture de l'ancienne fenêtre ferme la
+  fenêtre du navigateur.
+
 Les étapes sont mises en file une par une (`Enqueue`), pour qu'une fermeture qui arrive pendant une
 ouverture ne se croise pas avec elle.
 
@@ -95,7 +113,8 @@ schéma fixe, écrit dans le journal un avertissement
 
 - `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopWindowServiceTests.cs` : sortie et écran hôte,
   refus, bloqueur, place retenue et écrite, titre et icône suivis, fermeture des deux côtés,
-  retour sur l'écran 1 quand l'écran d'origine a disparu.
+  retour sur l'écran 1 quand l'écran d'origine a disparu ; app qui redémarre : sortie, Annuler,
+  bloqueur, retour, confirmation `beforeunload`.
 - `Kazo.Os.Platform.Core.Tests/Shell/ScreensSettingsTests.cs` : aller-retour de `[host-windows]`
   dans un vrai fichier, ids d'app refusés.
 - `Kazo.Os.Platform.Blazor.Tests/WindowAnimationTests.cs` : la fenêtre principale d'un écran hôte
@@ -115,5 +134,6 @@ Benoit.
 - [x] Titre et favicon suivis.
 - [x] Taille de la zone de travail à l'ouverture, place suivie et retenue dans `[host-windows]`.
 - [x] Fermeture dans les deux sens.
+- [x] Apps qui redémarrent : sortie et retour par `WindowRestartCoordinator`, confirmation `beforeunload`.
 - [x] Tests unitaires et UI.E2E Chromium.
 - [ ] Entrées de menu, raccourcis, barre des tâches (chantier 3).

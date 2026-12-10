@@ -1,4 +1,6 @@
+using Kazo.Os.AppSdk.Blazor;
 using Kazo.Os.AppSdk.Blazor.Display;
+using Kazo.Os.Platform.Blazor.Windows;
 using Kazo.Os.Platform.Core.Settings;
 using Kazo.Os.Platform.Core.Shell;
 using Kazo.Os.Simulation.Abstractions.Settings;
@@ -95,6 +97,7 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     private readonly DisplaySurfaceService _surfaces;
     private readonly WindowRuntime _runtime;
     private readonly IOsSettingsService? _settings;
+    private readonly WindowRestartCoordinator? _restarts;
     private readonly ILogger _logger;
     private readonly List<HostDesktopWindow> _windows = [];
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -107,12 +110,18 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// <param name="runtime">The window manager the host screens are registered in.</param>
     /// <param name="settings">Reads and writes <c>screens.config</c>; without it no place is remembered.</param>
     /// <param name="logger">Receives the reads and writes that failed.</param>
+    /// <param name="restarts">
+    /// Restarts the apps that cannot move into another document (ADR 0295); without it, their
+    /// windows stay in Kazo OS.
+    /// </param>
     public HostDesktopWindowService(
         DisplaySurfaceService surfaces,
         WindowRuntime runtime,
         IOsSettingsService? settings = null,
-        ILogger<HostDesktopWindowService>? logger = null)
+        ILogger<HostDesktopWindowService>? logger = null,
+        WindowRestartCoordinator? restarts = null)
     {
+        _restarts = restarts;
         _surfaces = surfaces ?? throw new ArgumentNullException(nameof(surfaces));
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _settings = settings;
@@ -177,9 +186,20 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
             return new HostDesktopOpenResult(HostDesktopOpenStatus.Refused, null);
         }
 
+        bool restarts = _runtime.RestartsToChangeScreen(windowId);
+        if (restarts && _restarts is null)
+        {
+            return new HostDesktopOpenResult(HostDesktopOpenStatus.Refused, null);
+        }
+
         // Read before the window opens: the place goes in the open call. A user gesture lasts a few
         // seconds (transient activation), so a read of the settings file keeps it.
         ScreenGeometry? remembered = await ReadGeometryAsync(window.AppId, cancellationToken);
+        if (restarts)
+        {
+            return await ShowByRestartAsync(window, remembered, cancellationToken);
+        }
+
         DisplaySurfaceOptions options = new(
             window.Title,
             (int)Math.Round(window.Bounds.Width),
@@ -225,6 +245,10 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// Nothing happens for a window that is not outside.
     /// </summary>
     /// <param name="windowId">The app window.</param>
+    /// <remarks>
+    /// An app that must restart to change screen (ADR 0295) is restarted there instead, after the
+    /// user accepted the warning: its old window closes, which closes its browser window.
+    /// </remarks>
     public async Task ReturnAsync(WindowId windowId)
     {
         if (Find(windowId) is not { } host || host.IsEnding)
@@ -232,9 +256,90 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
             return;
         }
 
+        if (_restarts is not null && _runtime.RestartsToChangeScreen(windowId))
+        {
+            DisplayId back = _runtime.UserDisplays.Contains(host.Origin) ? host.Origin : DisplayId.Primary;
+            await _restarts.RestartAsync(windowId, () => Task.FromResult<DisplayId?>(back), WindowRestartReason.ReturnToDesktop);
+            return;
+        }
+
         host.IsEnding = true;
         BringBack(host);
         await host.Surface.CloseAsync();
+    }
+
+    /// <summary>
+    /// Shows an app that must restart to change screen (ADR 0295 §4): once the user accepted the
+    /// warning, the browser window opens during the OK click as an empty host screen, and the app
+    /// starts again there (a main window created on an empty host screen enters it).
+    /// </summary>
+    private async Task<HostDesktopOpenResult> ShowByRestartAsync(
+        WindowRuntimeState window,
+        ScreenGeometry? remembered,
+        CancellationToken cancellationToken)
+    {
+        IDisplaySurface? surface = null;
+        DisplayId? displayId = null;
+        bool blocked = false;
+        bool restarted = await _restarts!.RestartAsync(
+            window.Id,
+            async () =>
+            {
+                DisplaySurfaceOpenResult opened = await _surfaces.OpenHostSurfaceAsync(
+                    new DisplaySurfaceOptions(window.Title, (int)Math.Round(window.Bounds.Width), (int)Math.Round(window.Bounds.Height)),
+                    window.Id.ToString(),
+                    remembered is { } place ? new ScreenPlacementRect(place.Left, place.Top, place.Width, place.Height) : null,
+                    window.IconAssetPath,
+                    cancellationToken);
+                if (opened.Status != DisplaySurfaceOpenStatus.Opened || opened.Surface is not { } open)
+                {
+                    blocked = opened.Status == DisplaySurfaceOpenStatus.Blocked;
+                    return null;
+                }
+
+                surface = open;
+                displayId = _runtime.NextHostDisplayId;
+                _runtime.Apply(new AddDisplayCommand(
+                    displayId.Value,
+                    new WindowBounds(0, 0, Math.Max(1, open.Width), Math.Max(1, open.Height)),
+                    DisplayKind.HostWindow));
+                return displayId;
+            },
+            WindowRestartReason.HostDesktop,
+            cancellationToken);
+
+        WindowRuntimeState? started = displayId is { } id
+            ? _runtime.Windows.FirstOrDefault(candidate => candidate.DisplayId == id && candidate.OwnerId is null)
+            : null;
+        if (!restarted || surface is null || started is null || surface.State != DisplaySurfaceState.Open)
+        {
+            // Refused, cancelled, or the browser window closed meanwhile: take the empty screen away.
+            // A window that did start there comes back to screen 1 and restarts (ADR 0295 §5).
+            if (displayId is { } empty && _runtime.Displays.Contains(empty))
+            {
+                _runtime.Apply(new RemoveDisplayCommand(empty));
+            }
+
+            if (surface is not null)
+            {
+                await surface.CloseAsync();
+            }
+
+            return new HostDesktopOpenResult(blocked ? HostDesktopOpenStatus.Blocked : HostDesktopOpenStatus.Refused, null);
+        }
+
+        HostDesktopWindow host = new(started.Id, started.AppId, displayId!.Value, window.DisplayId, surface) { Geometry = remembered };
+        _windows.Add(host);
+        surface.Changed += OnSurfaceChanged;
+        _runtime.Apply(new FocusWindowCommand(started.Id));
+
+        // ADR 0295 §5: closing this browser window loses what the app did not save, so the browser
+        // asks first where it allows it.
+        await _surfaces.SetCloseGuardAsync(surface, true);
+        await surface.SetTitleAsync(started.Title);
+        await _surfaces.SetIconAsync(surface, started.IconAssetPath);
+        Changed?.Invoke();
+        return new HostDesktopOpenResult(HostDesktopOpenStatus.Opened, host);
     }
 
     /// <summary>Lets the work started by the window manager's and the surfaces' events finish (tests).</summary>

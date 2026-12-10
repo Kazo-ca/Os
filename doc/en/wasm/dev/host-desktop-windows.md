@@ -60,6 +60,24 @@ The "On the computer's desktop" menu entries, shortcuts and the taskbar come in 
 - The Kazo OS tab closes: the browser closes the windows it opened.
 - `ReturnAsync` brings the window back and closes the browser window.
 
+### Apps that restart (ADR 0295)
+
+An app with `screenChange: "restart"` (`WindowRuntime.RestartsToChangeScreen`) does not go
+through the portal: its iframe would reload empty. See [`restarting-apps.md`](restarting-apps.md).
+
+- **Going out**: `WindowRestartCoordinator.RestartAsync(window, destination, WindowRestartReason.HostDesktop)`.
+  After OK in the warning, the destination opens the browser window during that click and adds an
+  empty host screen; the app restarts there (a main window created on an empty host screen enters
+  it). Cancel, blocker or a browser window closed meanwhile: the empty screen is removed, the
+  browser window closed, the app stays where it was.
+- **Closed by the user**: the browser window asks the browser's confirmation (`beforeunload`,
+  `DisplaySurfaceService.SetCloseGuardAsync`, ADR 0295 §5); the OS closing it never asks. Once
+  closed, the host screen is removed and the coordinator restarts the app on screen 1 without
+  warning (`ScreenClosed`).
+- **Return** (`ReturnAsync`): `RestartAsync(…, WindowRestartReason.ReturnToDesktop)` to the origin
+  screen when it still exists, screen 1 otherwise; the old window closing closes the browser
+  window.
+
 Steps are queued one at a time (`Enqueue`), so a closing that arrives during an opening does not
 cross it.
 
@@ -92,7 +110,8 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
 
 - `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopWindowServiceTests.cs`: going out and host
   screen, refusals, blocker, remembered and written place, followed title and icon, closing on both
-  sides, return to screen 1 when the origin screen is gone.
+  sides, return to screen 1 when the origin screen is gone; app that restarts: going out, Cancel,
+  blocker, return, `beforeunload` confirmation.
 - `Kazo.Os.Platform.Core.Tests/Shell/ScreensSettingsTests.cs`: round trip of `[host-windows]` in a
   real file, refused app ids.
 - `Kazo.Os.Platform.Blazor.Tests/WindowAnimationTests.cs`: the main window of a host screen has no
@@ -111,5 +130,6 @@ A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Be
 - [x] Title and favicon followed.
 - [x] Content-area size at opening, place followed and remembered in `[host-windows]`.
 - [x] Closing both ways.
+- [x] Apps that restart: going out and return through `WindowRestartCoordinator`, `beforeunload` confirmation.
 - [x] Unit tests and Chromium UI.E2E.
 - [ ] Menu entries, shortcuts, taskbar (work item 3).
