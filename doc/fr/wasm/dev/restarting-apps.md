@@ -126,5 +126,5 @@ dernier état déposé.
 - [x] Menus, boîte de message, notification du glisser.
 - [x] Contexte, relance, redémarrage forcé.
 - [x] API du SDK, docs, tests unitaires.
-- [ ] UI.E2E avec une app de test à iframe.
-- [ ] Apps Craft et module Craft : issues `TODO`.
+- [ ] UI.E2E avec une app de test à iframe (#668).
+- [x] Apps Craft et module Craft : issues `TODO` (#662 et une issue par dépôt d'app Craft).

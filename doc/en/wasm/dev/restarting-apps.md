@@ -125,5 +125,5 @@ screen 1, **without warning**, each `Restart` app that was there, with its last 
 - [x] Menus, message box, drag notification.
 - [x] Context, relaunch, forced restart.
 - [x] SDK API, docs, unit tests.
-- [ ] UI.E2E with an iframe test app.
-- [ ] Craft apps and Craft module: `TODO` issues.
+- [ ] UI.E2E with an iframe test app (#668).
+- [x] Craft apps and Craft module: `TODO` issues (#662 and one issue per Craft app repository).
