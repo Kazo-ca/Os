@@ -550,9 +550,13 @@ Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Deconstruct(out string? MediaType, out Sy
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Equals(Kazo.Os.AppSdk.Apps.KazoAppFileHandler? other) -> bool
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Extensions.init -> void
+Kazo.Os.AppSdk.Apps.KazoAppFileHandler.IconUrl.get -> string?
+Kazo.Os.AppSdk.Apps.KazoAppFileHandler.IconUrl.init -> void
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.KazoAppFileHandler(string? MediaType, System.Collections.Generic.IReadOnlyList<string!>! Extensions, System.Collections.Generic.IReadOnlyList<string!>! Actions) -> void
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.MediaType.get -> string?
 Kazo.Os.AppSdk.Apps.KazoAppFileHandler.MediaType.init -> void
+Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Priority.get -> int
+Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Priority.init -> void
 Kazo.Os.AppSdk.Apps.KazoAppIcons
 Kazo.Os.AppSdk.Apps.KazoAppInfo
 Kazo.Os.AppSdk.Apps.KazoAppInfo.<Clone>$() -> Kazo.Os.AppSdk.Apps.KazoAppInfo!

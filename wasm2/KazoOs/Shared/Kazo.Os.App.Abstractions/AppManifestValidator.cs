@@ -647,6 +647,33 @@ public static partial class AppManifestValidator
             ValidateUniqueValues(handler.Extensions, "fileHandlers.extensions", errors);
             ValidateUniqueValues(handler.Actions, "fileHandlers.actions", errors);
             ValidateExecuteAction(handler, errors);
+            ValidateFileHandlerIcon(handler, manifest.Assets, errors);
+        }
+    }
+
+    /// <summary>
+    /// Checks a file type's icon (ADR 0293 §1): a package-relative path of an image the manifest
+    /// declares in <c>assets</c>, like the app's own icon.
+    /// </summary>
+    private static void ValidateFileHandlerIcon(
+        FileHandlerManifest handler,
+        IReadOnlyList<AssetManifest> assets,
+        List<ManifestValidationError> errors)
+    {
+        if (handler.Icon is not { } icon)
+        {
+            return;
+        }
+
+        ValidatePackageRelativePath(icon, "fileHandlers.icon", errors);
+        AssetManifest? asset = assets.FirstOrDefault(item => string.Equals(item.Path, icon, StringComparison.Ordinal));
+        if (asset is null)
+        {
+            AddError(errors, "manifest.fileHandler.icon.undeclared", "fileHandlers.icon", $"File type icon '{icon}' is not declared in assets.");
+        }
+        else if (asset.Kind != AssetKind.Image)
+        {
+            AddError(errors, "manifest.fileHandler.icon.not-image", "fileHandlers.icon", $"File type icon '{icon}' is declared as {asset.Kind}, not as an image.");
         }
     }
 

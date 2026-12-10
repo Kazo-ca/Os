@@ -85,7 +85,8 @@
     disabling a feature without uninstalling it (ADR 0249, 0285, 0288), the shell route to
     execute-capable apps (ADR 0251, 0289), the Terminal showing a guest program (ADR 0252, 0290),
     the marked sender on launch and open (ADR 0253, 0291), per-user events (ADR 0254) and the
-    relay flow identities of a feature (ADR 0255, 0292), all folded into PublicAPI.Shipped.txt.
+    relay flow identities of a feature (ADR 0255, 0292) and the file-type icons apps provide
+    (fileHandlers icon key, ADR 0293), all folded into PublicAPI.Shipped.txt.
     The Terminal package carries OsX86.Interface.dll 0.1.0-alpha.e4b774d from local-feed/ until
     Os-x86 publishes it (answer 333 B).
     3.5.0 (2026-11-17): third-party network drive providers as Store features (ADR 0282, 0284:

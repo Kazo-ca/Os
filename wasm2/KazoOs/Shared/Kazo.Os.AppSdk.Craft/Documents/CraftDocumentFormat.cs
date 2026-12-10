@@ -12,4 +12,12 @@ namespace Kazo.Os.AppSdk.Craft;
 /// its own file.
 /// </param>
 /// <param name="Opens">The app opens this format (an export-only format does not).</param>
-public sealed record CraftDocumentFormat(string Extension, string MediaType, bool IsDefault, bool IsCopy, bool Opens = true);
+public sealed record CraftDocumentFormat(string Extension, string MediaType, bool IsDefault, bool IsCopy, bool Opens = true)
+{
+    /// <summary>
+    /// Gets the package-relative path of this format's document icon (ADR 0293 §1), declared in the
+    /// app's assets as an image, or <see langword="null"/>: the manifest's file handler of its media
+    /// type takes the icon of its first format that has one.
+    /// </summary>
+    public string? Icon { get; init; }
+}

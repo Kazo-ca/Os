@@ -780,6 +780,12 @@ internal static class WireCodec
 
                 WriteStrings(writer, "ex", handler.Extensions);
                 WriteStrings(writer, "ac", handler.Actions);
+                WriteOptional(writer, "iu", handler.IconUrl);
+                if (handler.Priority != 0)
+                {
+                    writer.WriteNumber("pr", handler.Priority);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -805,7 +811,12 @@ internal static class WireCodec
             app.GetFlag("sys"),
             app.GetFlag("hid"),
             [.. app.GetProperty("fh").EnumerateArray().Select(static handler => new KazoAppFileHandler(
-                handler.GetOptionalString("mt"), ReadStrings(handler, "ex"), ReadStrings(handler, "ac")))])
+                handler.GetOptionalString("mt"), ReadStrings(handler, "ex"), ReadStrings(handler, "ac"))
+            {
+                // ADR 0293: a file type's icon and priority, so a worker app sees them too.
+                IconUrl = handler.GetOptionalString("iu"),
+                Priority = handler.TryGetProperty("pr", out JsonElement priority) ? priority.GetInt32() : 0
+            })])
         {
             Urls = app.TryGetProperty("u", out _) ? ReadStrings(app, "u") : [],
             Capabilities = app.TryGetProperty("cp", out _) ? ReadStrings(app, "cp") : []

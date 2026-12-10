@@ -813,6 +813,8 @@ Kazo.Os.App.Abstractions.FileHandler.Equals(Kazo.Os.App.Abstractions.FileHandler
 Kazo.Os.App.Abstractions.FileHandler.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Kazo.Os.App.Abstractions.FileHandler.Extensions.init -> void
 Kazo.Os.App.Abstractions.FileHandler.FileHandler(string? MediaType, System.Collections.Generic.IReadOnlyList<string!>! Extensions, System.Collections.Generic.IReadOnlyList<string!>! Actions, int Priority = 0) -> void
+Kazo.Os.App.Abstractions.FileHandler.Icon.get -> string?
+Kazo.Os.App.Abstractions.FileHandler.Icon.init -> void
 Kazo.Os.App.Abstractions.FileHandler.MediaType.get -> string?
 Kazo.Os.App.Abstractions.FileHandler.MediaType.init -> void
 Kazo.Os.App.Abstractions.FileHandler.Priority.get -> int
@@ -827,6 +829,8 @@ Kazo.Os.App.Abstractions.FileHandlerManifest.Equals(Kazo.Os.App.Abstractions.Fil
 Kazo.Os.App.Abstractions.FileHandlerManifest.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Kazo.Os.App.Abstractions.FileHandlerManifest.Extensions.init -> void
 Kazo.Os.App.Abstractions.FileHandlerManifest.FileHandlerManifest(string? MediaType, System.Collections.Generic.IReadOnlyList<string!>! Extensions, System.Collections.Generic.IReadOnlyList<string!>! Actions, int Priority = 0) -> void
+Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.get -> string?
+Kazo.Os.App.Abstractions.FileHandlerManifest.Icon.init -> void
 Kazo.Os.App.Abstractions.FileHandlerManifest.MediaType.get -> string?
 Kazo.Os.App.Abstractions.FileHandlerManifest.MediaType.init -> void
 Kazo.Os.App.Abstractions.FileHandlerManifest.Priority.get -> int
