@@ -67,9 +67,10 @@ ContextMenuOverlay ─ draws, submenu, keyboard, placement on the screen where t
 | `move-to-previous-screen` | `Super+Shift+Left` | `Ctrl+Alt+Shift+Left` |
 | `move-to-next-screen` | `Super+Shift+Right` | `Ctrl+Alt+Shift+Right` |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 The first two move the active window to the screen before or after it **by number**, going round (from
-screen 3 back to screen 1). With a single screen nothing happens. `toggle-host-desktop` takes the active window out to the computer's desktop or brings it back (ADR 0294 §6).
+screen 3 back to screen 1). With a single screen nothing happens. `toggle-host-desktop` takes the active window out to the computer's desktop or brings it back (ADR 0294 §6); `toggle-always-on-top` keeps it always on top, or brings it back when it already is.
 
 ## 4. Identification veil
 

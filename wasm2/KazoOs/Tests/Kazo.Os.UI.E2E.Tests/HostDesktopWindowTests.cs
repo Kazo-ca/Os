@@ -181,4 +181,65 @@ public sealed class HostDesktopWindowTests(ITestOutputHelper output)
             await Task.Delay(100);
         }
     }
+
+    [Fact]
+    public async Task An_app_goes_always_on_top_in_a_picture_in_picture_window_and_comes_back_when_it_closes()
+    {
+        string solutionDirectory = E2ESupport.FindSolutionDirectory();
+        int port = E2ESupport.ReservePort();
+        string address = $"http://127.0.0.1:{port}";
+        using Process server = E2ESupport.StartHarness(solutionDirectory, address, testDemo: true, output);
+
+        try
+        {
+            using IPlaywright playwright = await Playwright.CreateAsync();
+            await using IBrowser browser = await ChromiumLauncher.LaunchAsync(playwright, new BrowserTypeLaunchOptions { Headless = true });
+            await using IBrowserContext context = await browser.NewContextAsync();
+            IPage page = await context.NewPageAsync();
+            E2ESupport.AttachDiagnostics(page, output);
+
+            await E2ESupport.NavigateWhenReadyAsync(page, address, output);
+            await E2ESupport.CreateLocalProfileAndReachDesktopAsync(page, output);
+            Assert.True(await page.EvaluateAsync<bool>("() => typeof window.documentPictureInPicture?.requestWindow === 'function'"));
+            await E2ESupport.OpenAppAsync(page, "Text Editor", output);
+            ILocator editor = page.Locator("article.window-host.is-focused");
+            await Assertions.Expect(editor).ToBeVisibleAsync(new() { Timeout = 15000 });
+            string windowId = (await editor.GetAttributeAsync("data-window-id"))!;
+            await page.Locator("#editor-textarea").FillAsync("typed in Kazo OS");
+
+            // Out: one Document Picture-in-Picture window, with the window alone inside and no OS chrome.
+            IPage onTop = await context.RunAndWaitForPageAsync(() => page.Locator("#btn-test-always-on-top").ClickAsync());
+            E2ESupport.AttachDiagnostics(onTop, output);
+            await Assertions.Expect(page.Locator("#test-demo-status")).ToHaveTextAsync("HostDesktop:Opened", new() { Timeout = 15000 });
+            ILocator hosted = onTop.Locator($".host-desktop-window article.window-host.is-hosted[data-window-id='{windowId}']");
+            await Assertions.Expect(hosted).ToBeVisibleAsync(new() { Timeout = 20000 });
+            await Assertions.Expect(page.Locator($"article.window-host[data-window-id='{windowId}']")).ToHaveCountAsync(0);
+            await Assertions.Expect(hosted.Locator(".window-chrome")).ToHaveCountAsync(0);
+            Assert.True(await page.EvaluateAsync<bool>("() => documentPictureInPicture.window !== null"));
+            string? icon = await onTop.EvaluateAsync<string?>("() => document.querySelector('link[data-kazoos-icon]')?.href ?? null");
+            Assert.Null(icon);
+            output.WriteLine("[test] the Text Editor is always on top, in the Picture-in-Picture window.");
+
+            // Same app instance: the text is there, and the keyboard still reaches it.
+            ILocator textarea = onTop.Locator("#editor-textarea");
+            await Assertions.Expect(textarea).ToHaveValueAsync("typed in Kazo OS");
+            await textarea.ClickAsync();
+            await onTop.Keyboard.PressAsync("End");
+            await onTop.Keyboard.TypeAsync(", then on top");
+            await Assertions.Expect(textarea).ToHaveValueAsync("typed in Kazo OS, then on top");
+
+            // Closing the Picture-in-Picture window brings the app back into Kazo OS, with its text and its chrome.
+            await onTop.CloseAsync();
+            ILocator back = page.Locator($"article.window-host[data-window-id='{windowId}']");
+            await Assertions.Expect(back).ToBeVisibleAsync(new() { Timeout = 15000 });
+            await Assertions.Expect(back).Not.ToHaveClassAsync(new Regex("is-hosted"));
+            await Assertions.Expect(back.Locator(".window-chrome")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.Locator("#editor-textarea")).ToHaveValueAsync("typed in Kazo OS, then on top");
+            output.WriteLine("[test] closing the Picture-in-Picture window brought the app back with its text.");
+        }
+        finally
+        {
+            E2ESupport.StopProcess(server);
+        }
+    }
 }

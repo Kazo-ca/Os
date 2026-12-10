@@ -76,20 +76,47 @@ public sealed partial class HostDesktopWindowServiceTests
     }
 
     [Fact]
-    public async Task Always_on_top_and_windows_that_cannot_change_screen_are_unavailable()
+    public async Task Always_on_top_needs_the_browser_api_and_windows_that_cannot_change_screen_are_unavailable()
     {
         Harness harness = new();
+        await harness.DetectAsync(supported: false);
         WindowId window = harness.CreateWindow();
         WindowId singleScreen = harness.CreateWindow(frame: WindowFrame.Default with { CanChangeScreen = false });
 
-        // « Always on top » arrives with work item 4 of the series.
         Assert.Equal(HostDesktopShowResult.Unavailable, await harness.Gateway(window).ShowOnHostDesktopAsync(HostDesktopMode.AlwaysOnTop));
-        Assert.False(harness.Gateway(window).HostDesktopSupport.HasFlag(HostDesktopSupport.AlwaysOnTop));
+        Assert.Equal(HostDesktopSupport.Window, harness.Gateway(window).HostDesktopSupport);
 
         IAppWindowGateway refused = harness.Gateway(singleScreen);
         Assert.Equal(HostDesktopSupport.None, refused.HostDesktopSupport);
         Assert.Equal(HostDesktopShowResult.Unavailable, await refused.ShowOnHostDesktopAsync(HostDesktopMode.Window));
-        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier == "openHost");
+        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier is "openHost" or "openPip");
+    }
+
+    [Fact]
+    public async Task The_gateway_shows_its_window_always_on_top_and_switches_mode()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId window = harness.CreateWindow();
+        IAppWindowGateway gateway = harness.Gateway(window);
+        List<HostDesktopPlacement> changes = [];
+        gateway.HostDesktopPlacementChanged += changes.Add;
+        Assert.Equal(HostDesktopSupport.Window | HostDesktopSupport.AlwaysOnTop, gateway.HostDesktopSupport);
+
+        Assert.Equal(HostDesktopShowResult.Opened, await gateway.ShowOnHostDesktopAsync(HostDesktopMode.AlwaysOnTop));
+        Assert.Equal(HostDesktopPlacement.AlwaysOnTop, gateway.HostDesktopPlacement);
+        Assert.Equal(HostDesktopSupport.Window | HostDesktopSupport.AlwaysOnTop, gateway.HostDesktopSupport);
+
+        // Asking again opens nothing; the other mode switches the window.
+        Assert.Equal(HostDesktopShowResult.Opened, await gateway.ShowOnHostDesktopAsync(HostDesktopMode.AlwaysOnTop));
+        Assert.Single(harness.Surfaces.Calls, call => call.Identifier == "openPip");
+        Assert.Equal(HostDesktopShowResult.Opened, await gateway.ShowOnHostDesktopAsync(HostDesktopMode.Window));
+        await harness.Service.WhenIdleAsync();
+        Assert.Equal(HostDesktopPlacement.HostWindow, gateway.HostDesktopPlacement);
+
+        Assert.True(await gateway.ReturnToDesktopAsync());
+        Assert.Equal(HostDesktopPlacement.Desktop, gateway.HostDesktopPlacement);
+        Assert.Equal([HostDesktopPlacement.AlwaysOnTop, HostDesktopPlacement.HostWindow, HostDesktopPlacement.Desktop], changes);
     }
 
     [Fact]

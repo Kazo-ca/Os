@@ -295,6 +295,8 @@ public sealed partial class WindowKeyboardCommands : IDisposable
                     && await MoveToScreenAsync(windowId, target).ConfigureAwait(true);
             case WindowKeyboardAction.ToggleHostDesktop:
                 return await ToggleHostDesktopAsync(windowId).ConfigureAwait(true);
+            case WindowKeyboardAction.ToggleAlwaysOnTop:
+                return await ToggleAlwaysOnTopAsync(windowId).ConfigureAwait(true);
             default:
                 return false;
         }

@@ -30,11 +30,13 @@
     protected override void OnInitialized() => HostWindows.Changed += OnChanged;
 
     /// <inheritdoc />
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             HostWindows.Start();
+            // ADR 0294 §1: « Toujours au-dessus » is offered only where the browser has the API.
+            await HostWindows.DetectSupportAsync();
         }
     }
 

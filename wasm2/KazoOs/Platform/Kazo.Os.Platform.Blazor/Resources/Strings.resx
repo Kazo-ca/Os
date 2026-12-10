@@ -818,6 +818,9 @@
   <data name="WindowMenu.ShowOnHostDesktop" xml:space="preserve">
     <value>Show on the computer's desktop</value>
   </data>
+  <data name="WindowMenu.AlwaysOnTop" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
   <data name="WindowMenu.ReturnToDesktop" xml:space="preserve">
     <value>Bring back into Kazo OS</value>
   </data>

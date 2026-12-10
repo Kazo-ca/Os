@@ -41,7 +41,7 @@ Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostWindowLayer() -> void
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.ToString() -> string!
-override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRender(bool firstRender) -> void
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnInitialized() -> void
 static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator !=(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
 static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator ==(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
@@ -98,6 +98,12 @@ override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.ToString() -> str
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartNoticeTimeout -> System.TimeSpan
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Mode.get -> Kazo.Os.AppSdk.Blazor.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.AlwaysOnTop.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.CanShow(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.HostDesktopMode mode) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.DetectSupportAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.IsAlwaysOnTopSupported.get -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ShowAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.HostDesktopMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!>!
 Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem
 Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.get -> bool
 Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.init -> void
@@ -124,3 +130,28 @@ Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.get -> Kazo.O
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.set -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetHostDesktopMenuItem(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleHostDesktopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.IsEnabled.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.IsEnabled.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Label.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Label.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.LeavesAlwaysOnTop.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.LeavesAlwaysOnTop.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.MustStayOnScreen.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.MustStayOnScreen.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.RestartsApp.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.RestartsApp.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Shortcut.get -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Shortcut.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.WindowAlwaysOnTopMenuItem(bool LeavesAlwaysOnTop, string! Label, string? Shortcut, bool IsEnabled, bool RestartsApp, bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetAlwaysOnTopMenuItem(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.SwitchAlwaysOnTopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleAlwaysOnTopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Deconstruct(out bool LeavesAlwaysOnTop, out string! Label, out string? Shortcut, out bool IsEnabled, out bool RestartsApp, out bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Equals(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? other) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.ToString() -> string!
+static Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? right) -> bool

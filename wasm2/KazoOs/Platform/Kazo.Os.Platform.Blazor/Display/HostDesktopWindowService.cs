@@ -36,7 +36,7 @@ public enum HostDesktopOpenStatus
     Cancelled,
 }
 
-/// <summary>Result of <see cref="HostDesktopWindowService.ShowAsync"/>.</summary>
+/// <summary>Result of <see cref="HostDesktopWindowService.ShowAsync(WindowId, HostDesktopMode, CancellationToken)"/>.</summary>
 /// <param name="Status">Whether the window went out.</param>
 /// <param name="Window">The window of the computer's desktop when <paramref name="Status"/> is <see cref="HostDesktopOpenStatus.Opened"/>.</param>
 public sealed record HostDesktopOpenResult(HostDesktopOpenStatus Status, HostDesktopWindow? Window);
@@ -47,8 +47,9 @@ public sealed record HostDesktopOpenResult(HostDesktopOpenStatus Status, HostDes
 /// </summary>
 public sealed class HostDesktopWindow
 {
-    internal HostDesktopWindow(WindowId windowId, string appId, DisplayId displayId, DisplayId origin, IDisplaySurface surface)
+    internal HostDesktopWindow(WindowId windowId, string appId, DisplayId displayId, DisplayId origin, IDisplaySurface surface, HostDesktopMode mode)
     {
+        Mode = mode;
         WindowId = windowId;
         AppId = appId;
         DisplayId = displayId;
@@ -56,13 +57,19 @@ public sealed class HostDesktopWindow
         Surface = surface;
     }
 
+    /// <summary>Gets where the window is: its own browser window, or always on top.</summary>
+    public HostDesktopMode Mode { get; }
+
     /// <summary>Gets the app window shown.</summary>
     public WindowId WindowId { get; }
 
     /// <summary>Gets the app that owns the window: its place is remembered under this id.</summary>
     public string AppId { get; }
 
-    /// <summary>Gets the host screen of the window in the window manager (100 or more, <see cref="DisplayKind.HostWindow"/>).</summary>
+    /// <summary>
+    /// Gets the host screen of the window in the window manager (100 or more,
+    /// <see cref="DisplayKind.HostWindow"/> or <see cref="DisplayKind.PictureInPicture"/>).
+    /// </summary>
     public DisplayId DisplayId { get; }
 
     /// <summary>Gets the screen of Kazo OS the window left, where it comes back when it still exists.</summary>
@@ -84,11 +91,13 @@ public sealed class HostDesktopWindow
 /// as a host screen of <see cref="WindowRuntime"/>, and brings it back. The window's element moves
 /// there through the window portal (ADR 0178 §3): the app is not recreated. The surface's title
 /// follows the window's title and its favicon the window's icon; its place is remembered per app in
-/// the <c>[host-windows]</c> section of <c>~/.config/kazoos/screens.config</c>.
+/// the <c>[host-windows]</c> section of <c>~/.config/kazoos/screens.config</c>. It can also show the
+/// window always on top (ADR 0294 §1): a Document Picture-in-Picture window, registered as a
+/// <see cref="DisplayKind.PictureInPicture"/> host screen, one at a time.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A host browser opens a window only during a user gesture: <see cref="ShowAsync"/> is called from a
+/// A host browser opens a window only during a user gesture: <see cref="ShowAsync(WindowId, HostDesktopMode, CancellationToken)"/> is called from a
 /// click or a key press. One instance per session scope, like <see cref="WindowRuntime"/>. The phone
 /// shell never starts it, so it answers <see cref="HostDesktopOpenStatus.Unavailable"/> there.
 /// </para>
@@ -140,6 +149,15 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// <summary>Gets the app windows shown on the computer's desktop, in the order they went out.</summary>
     public IReadOnlyList<HostDesktopWindow> Windows => [.. _windows];
 
+    /// <summary>Gets the window shown always on top, or <see langword="null"/>: a tab has one at most (ADR 0294 §1).</summary>
+    public HostDesktopWindow? AlwaysOnTop => _windows.FirstOrDefault(window => window.Mode == HostDesktopMode.AlwaysOnTop && !window.IsEnding);
+
+    /// <summary>
+    /// Gets whether the browser has Document Picture-in-Picture, as found by
+    /// <see cref="DetectSupportAsync"/>; <see langword="false"/> until then.
+    /// </summary>
+    public bool IsAlwaysOnTopSupported { get; private set; }
+
     /// <summary>Gets whether the desktop shell started the service (<see cref="Start"/>); the phone shell never does.</summary>
     public bool IsStarted => _started && !_disposed;
 
@@ -160,6 +178,25 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Asks the browser whether it has Document Picture-in-Picture (ADR 0294 §1). The desktop shell
+    /// calls it once after <see cref="Start"/>; <see cref="Changed"/> follows.
+    /// </summary>
+    public async Task DetectSupportAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        bool supported = await _surfaces.SupportsPictureInPictureAsync();
+        if (supported != IsAlwaysOnTopSupported)
+        {
+            IsAlwaysOnTopSupported = supported;
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>Gets the window of the computer's desktop that shows <paramref name="windowId"/>, or <see langword="null"/>.</summary>
     /// <param name="windowId">The app window.</param>
     public HostDesktopWindow? Find(WindowId windowId) => _windows.FirstOrDefault(window => window.WindowId == windowId);
@@ -169,7 +206,27 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// Kazo OS with a taskbar button, that may change screen (ADR 0294 §6), not already outside.
     /// </summary>
     /// <param name="windowId">The app window.</param>
-    public bool CanShow(WindowId windowId) => Find(windowId) is null && IsEligible(StateOf(windowId));
+    public bool CanShow(WindowId windowId) => CanShow(windowId, HostDesktopMode.Window);
+
+    /// <summary>
+    /// Gets whether <paramref name="windowId"/> may go to <paramref name="mode"/> (ADR 0294 §6): a
+    /// main window of Kazo OS with a taskbar button, that may change screen, or a window already on
+    /// the computer's desktop in the other mode. Always on top needs the browser's API.
+    /// </summary>
+    /// <param name="windowId">The app window.</param>
+    /// <param name="mode">Where it would go.</param>
+    public bool CanShow(WindowId windowId, HostDesktopMode mode)
+    {
+        if (mode == HostDesktopMode.AlwaysOnTop && !IsAlwaysOnTopSupported)
+        {
+            return false;
+        }
+
+        WindowRuntimeState? window = StateOf(windowId);
+        return Find(windowId) is { } current
+            ? !current.IsEnding && current.Mode != mode && IsMainWindow(window)
+            : IsEligible(window);
+    }
 
     /// <summary>
     /// Shows an app window in its own window of the browser (ADR 0294 §3). Call it from a user
@@ -178,16 +235,30 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// </summary>
     /// <param name="windowId">The app window.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<HostDesktopOpenResult> ShowAsync(WindowId windowId, CancellationToken cancellationToken = default)
+    public Task<HostDesktopOpenResult> ShowAsync(WindowId windowId, CancellationToken cancellationToken = default) =>
+        ShowAsync(windowId, HostDesktopMode.Window, cancellationToken);
+
+    /// <summary>
+    /// Shows an app window on the computer's desktop (ADR 0294 §1, §3): in its own window of the
+    /// browser, or always on top. Call it from a user gesture. A window already outside switches to
+    /// the other mode and keeps the screen it came from. A window going always on top brings back
+    /// the one that was there (§8). A refused window leaves the app where it is and posts the
+    /// « window blocked » notification of the surfaces.
+    /// </summary>
+    /// <param name="windowId">The app window.</param>
+    /// <param name="mode">Where it goes.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<HostDesktopOpenResult> ShowAsync(WindowId windowId, HostDesktopMode mode, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!_started)
+        if (!_started || (mode == HostDesktopMode.AlwaysOnTop && !IsAlwaysOnTopSupported))
         {
             return new HostDesktopOpenResult(HostDesktopOpenStatus.Unavailable, null);
         }
 
         WindowRuntimeState? window = StateOf(windowId);
-        if (window is null || !IsEligible(window) || Find(windowId) is not null)
+        HostDesktopWindow? current = Find(windowId);
+        if (window is null || !CanShow(windowId, mode))
         {
             return new HostDesktopOpenResult(HostDesktopOpenStatus.Refused, null);
         }
@@ -199,25 +270,32 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
         }
 
         // Read before the window opens: the place goes in the open call. A user gesture lasts a few
-        // seconds (transient activation), so a read of the settings file keeps it.
-        ScreenGeometry? remembered = await ReadGeometryAsync(window.AppId, cancellationToken);
-        if (restarts)
+        // seconds (transient activation), so a read of the settings file keeps it. Always on top
+        // remembers nothing: the browser places it (§5).
+        ScreenGeometry? remembered = mode == HostDesktopMode.Window
+            ? await ReadGeometryAsync(window.AppId, cancellationToken)
+            : null;
+        DisplayId origin = current?.Origin ?? window.DisplayId;
+
+        // One window always on top (§1): the browser closes the first when it opens the next, so the
+        // first one's end is handled here, not by its "closed" event.
+        HostDesktopWindow? displaced = mode == HostDesktopMode.AlwaysOnTop ? AlwaysOnTop : null;
+        if (displaced is not null)
         {
-            return await ShowByRestartAsync(window, remembered, cancellationToken);
+            displaced.IsEnding = true;
         }
 
-        DisplaySurfaceOptions options = new(
-            window.Title,
-            (int)Math.Round(window.Bounds.Width),
-            (int)Math.Round(window.Bounds.Height));
-        DisplaySurfaceOpenResult opened = await _surfaces.OpenHostSurfaceAsync(
-            options,
-            windowId.ToString(),
-            remembered is { } place ? new ScreenPlacementRect(place.Left, place.Top, place.Width, place.Height) : null,
-            window.IconAssetPath,
-            cancellationToken);
+        if (restarts)
+        {
+            HostDesktopOpenResult restarted = await ShowByRestartAsync(window, mode, origin, remembered, cancellationToken);
+            await SettleDisplacedAsync(displaced, restarted.Status == HostDesktopOpenStatus.Opened);
+            return restarted;
+        }
+
+        DisplaySurfaceOpenResult opened = await OpenSurfaceAsync(mode, window, remembered, cancellationToken);
         if (opened.Status != DisplaySurfaceOpenStatus.Opened || opened.Surface is not { } surface)
         {
+            await SettleDisplacedAsync(displaced, replaced: false);
             return new HostDesktopOpenResult(
                 opened.Status == DisplaySurfaceOpenStatus.Blocked ? HostDesktopOpenStatus.Blocked : HostDesktopOpenStatus.Unavailable,
                 null);
@@ -225,22 +303,38 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
 
         // The window may have closed or left while the browser window opened.
         window = StateOf(windowId);
-        if (window is null || !IsEligible(window) || Find(windowId) is not null)
+        bool stillThere = current is null
+            ? window is not null && IsEligible(window) && Find(windowId) is null
+            : window is not null && !current.IsEnding && _windows.Contains(current) && window.DisplayId == current.DisplayId;
+        if (!stillThere)
         {
             await surface.CloseAsync();
+            await SettleDisplacedAsync(displaced, replaced: false);
             return new HostDesktopOpenResult(HostDesktopOpenStatus.Refused, null);
+        }
+
+        if (current is not null)
+        {
+            // Its move to the new host screen is not a return: the service retires it below.
+            current.IsEnding = true;
         }
 
         DisplayId displayId = _runtime.NextHostDisplayId;
         _runtime.Apply(new AddDisplayCommand(
             displayId,
             new WindowBounds(0, 0, Math.Max(1, surface.Width), Math.Max(1, surface.Height)),
-            DisplayKind.HostWindow));
-        HostDesktopWindow host = new(windowId, window.AppId, displayId, window.DisplayId, surface) { Geometry = remembered };
+            KindOf(mode)));
+        HostDesktopWindow host = new(windowId, window!.AppId, displayId, origin, surface, mode) { Geometry = remembered };
         _windows.Add(host);
         surface.Changed += OnSurfaceChanged;
         _runtime.Apply(new MoveWindowToDisplayCommand(windowId, displayId));
         _runtime.Apply(new FocusWindowCommand(windowId));
+        if (current is not null)
+        {
+            await RetireAsync(current);
+        }
+
+        await SettleDisplacedAsync(displaced, replaced: true);
         Changed?.Invoke();
         return new HostDesktopOpenResult(HostDesktopOpenStatus.Opened, host);
     }
@@ -281,6 +375,8 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
     /// </summary>
     private async Task<HostDesktopOpenResult> ShowByRestartAsync(
         WindowRuntimeState window,
+        HostDesktopMode mode,
+        DisplayId origin,
         ScreenGeometry? remembered,
         CancellationToken cancellationToken)
     {
@@ -293,12 +389,7 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
             async () =>
             {
                 accepted = true;
-                DisplaySurfaceOpenResult opened = await _surfaces.OpenHostSurfaceAsync(
-                    new DisplaySurfaceOptions(window.Title, (int)Math.Round(window.Bounds.Width), (int)Math.Round(window.Bounds.Height)),
-                    window.Id.ToString(),
-                    remembered is { } place ? new ScreenPlacementRect(place.Left, place.Top, place.Width, place.Height) : null,
-                    window.IconAssetPath,
-                    cancellationToken);
+                DisplaySurfaceOpenResult opened = await OpenSurfaceAsync(mode, window, remembered, cancellationToken);
                 if (opened.Status != DisplaySurfaceOpenStatus.Opened || opened.Surface is not { } open)
                 {
                     blocked = opened.Status == DisplaySurfaceOpenStatus.Blocked;
@@ -310,7 +401,7 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
                 _runtime.Apply(new AddDisplayCommand(
                     displayId.Value,
                     new WindowBounds(0, 0, Math.Max(1, open.Width), Math.Max(1, open.Height)),
-                    DisplayKind.HostWindow));
+                    KindOf(mode)));
                 return displayId;
             },
             WindowRestartReason.HostDesktop,
@@ -339,7 +430,7 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
             return new HostDesktopOpenResult(status, null);
         }
 
-        HostDesktopWindow host = new(started.Id, started.AppId, displayId!.Value, window.DisplayId, surface) { Geometry = remembered };
+        HostDesktopWindow host = new(started.Id, started.AppId, displayId!.Value, origin, surface, mode) { Geometry = remembered };
         _windows.Add(host);
         surface.Changed += OnSurfaceChanged;
         _runtime.Apply(new FocusWindowCommand(started.Id));
@@ -348,9 +439,75 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
         // asks first where it allows it.
         await _surfaces.SetCloseGuardAsync(surface, true);
         await surface.SetTitleAsync(started.Title);
-        await _surfaces.SetIconAsync(surface, started.IconAssetPath);
+        if (mode == HostDesktopMode.Window)
+        {
+            await _surfaces.SetIconAsync(surface, started.IconAssetPath);
+        }
         Changed?.Invoke();
         return new HostDesktopOpenResult(HostDesktopOpenStatus.Opened, host);
+    }
+
+    /// <summary>Opens the browser window of <paramref name="mode"/> for <paramref name="window"/>, during the user's gesture.</summary>
+    private Task<DisplaySurfaceOpenResult> OpenSurfaceAsync(
+        HostDesktopMode mode,
+        WindowRuntimeState window,
+        ScreenGeometry? remembered,
+        CancellationToken cancellationToken)
+    {
+        DisplaySurfaceOptions options = new(
+            window.Title,
+            (int)Math.Round(window.Bounds.Width),
+            (int)Math.Round(window.Bounds.Height));
+        return mode == HostDesktopMode.AlwaysOnTop
+            ? _surfaces.OpenPictureInPictureSurfaceAsync(options, window.Id.ToString(), cancellationToken)
+            : _surfaces.OpenHostSurfaceAsync(
+                options,
+                window.Id.ToString(),
+                remembered is { } place ? new ScreenPlacementRect(place.Left, place.Top, place.Width, place.Height) : null,
+                window.IconAssetPath,
+                cancellationToken);
+    }
+
+    private static DisplayKind KindOf(HostDesktopMode mode) =>
+        mode == HostDesktopMode.AlwaysOnTop ? DisplayKind.PictureInPicture : DisplayKind.HostWindow;
+
+    /// <summary>
+    /// Ends the window that was always on top before another one took its place (ADR 0294 §8): it
+    /// comes back into Kazo OS and its browser window closes, if the browser did not close it
+    /// already. When the new window did not open, it stays, unless its browser window ended meanwhile.
+    /// </summary>
+    private async Task SettleDisplacedAsync(HostDesktopWindow? displaced, bool replaced)
+    {
+        if (displaced is null || !_windows.Contains(displaced))
+        {
+            return;
+        }
+
+        if (!replaced && displaced.Surface.State == DisplaySurfaceState.Open)
+        {
+            displaced.IsEnding = false;
+            return;
+        }
+
+        BringBack(displaced);
+        await displaced.Surface.CloseAsync();
+    }
+
+    /// <summary>
+    /// Takes away the window of the computer's desktop a window left for the other mode: its host
+    /// screen, now empty, and its browser window. The app window is not moved: it is already in
+    /// its new place.
+    /// </summary>
+    private async Task RetireAsync(HostDesktopWindow host)
+    {
+        _windows.Remove(host);
+        host.Surface.Changed -= OnSurfaceChanged;
+        if (_runtime.Displays.Contains(host.DisplayId))
+        {
+            _runtime.Apply(new RemoveDisplayCommand(host.DisplayId));
+        }
+
+        await host.Surface.CloseAsync();
     }
 
     /// <summary>Lets the work started by the window manager's and the surfaces' events finish (tests).</summary>
@@ -390,13 +547,17 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
 
     /// <summary>Only a main window of a screen of the user leaves (ADR 0294 §6); ADR 0263 windows stay.</summary>
     private bool IsEligible(WindowRuntimeState? window) =>
+        IsMainWindow(window)
+        && !window!.DisplayId.IsHost
+        && _runtime.UserDisplays.Contains(window.DisplayId);
+
+    /// <summary>A main window with a taskbar button that may change screen (ADR 0294 §6), wherever it is.</summary>
+    private static bool IsMainWindow(WindowRuntimeState? window) =>
         window is not null
         && window.Modality != WindowModality.OwnerModal
         && window.OwnerId is null
         && window.Frame.ShowInTaskbar
-        && window.Frame.CanChangeScreen
-        && !window.DisplayId.IsHost
-        && _runtime.UserDisplays.Contains(window.DisplayId);
+        && window.Frame.CanChangeScreen;
 
     /// <summary>
     /// Moves the window back to the screen it left when it is not screen 1, then removes the host
@@ -461,7 +622,7 @@ public sealed class HostDesktopWindowService : IAsyncDisposable
                 case WindowTitleChangedEvent title when Find(title.WindowId) is { IsEnding: false } host:
                     Enqueue(() => host.Surface.SetTitleAsync(title.Title).AsTask());
                     break;
-                case WindowIconChangedEvent icon when Find(icon.WindowId) is { IsEnding: false } host:
+                case WindowIconChangedEvent icon when Find(icon.WindowId) is { IsEnding: false, Mode: HostDesktopMode.Window } host:
                     Enqueue(() => _surfaces.SetIconAsync(host.Surface, icon.IconAssetPath).AsTask());
                     break;
             }

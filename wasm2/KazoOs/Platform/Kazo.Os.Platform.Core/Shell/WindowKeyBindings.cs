@@ -61,6 +61,13 @@ public enum WindowKeyboardAction
     /// it back into Kazo OS when it is already there (ADR 0294 §6).
     /// </summary>
     ToggleHostDesktop,
+
+    /// <summary>
+    /// Keep the active window always on top of the computer's desktop, in a Document
+    /// Picture-in-Picture window of the browser, or bring it back into Kazo OS when it is already
+    /// always on top (ADR 0294 §1 and §6).
+    /// </summary>
+    ToggleAlwaysOnTop,
 }
 
 /// <summary>Which of the two default key sets a binding belongs to (ADR 0095 §3).</summary>
@@ -333,6 +340,7 @@ public static class WindowKeyBindingsSettingsDocuments
         (WindowKeyboardAction.MoveToPreviousScreen, "move-to-previous-screen", "Super+Shift+Left", "Ctrl+Alt+Shift+Left"),
         (WindowKeyboardAction.MoveToNextScreen, "move-to-next-screen", "Super+Shift+Right", "Ctrl+Alt+Shift+Right"),
         (WindowKeyboardAction.ToggleHostDesktop, "toggle-host-desktop", "Super+Shift+Up", "Ctrl+Alt+Shift+Up"),
+        (WindowKeyboardAction.ToggleAlwaysOnTop, "toggle-always-on-top", "Super+Shift+Down", "Ctrl+Alt+Shift+Down"),
     ];
 
     /// <summary>Gets the declared schema: one string key per action in each of the two sections.</summary>

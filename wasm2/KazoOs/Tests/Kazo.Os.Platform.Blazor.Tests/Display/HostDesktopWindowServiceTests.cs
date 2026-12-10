@@ -311,6 +311,183 @@ public sealed partial class HostDesktopWindowServiceTests
         Assert.Contains(harness.Surfaces.Calls, call => call.Identifier == "close");
     }
 
+    [Fact]
+    public async Task Always_on_top_opens_a_picture_in_picture_window_on_its_own_host_screen()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId window = harness.CreateWindow(title: "Notes", icon: "icons/notes.svg");
+        harness.Surfaces.PipReply = """{"status":"opened","width":480,"height":300}""";
+
+        Assert.True(harness.Service.IsAlwaysOnTopSupported);
+        Assert.True(harness.Service.CanShow(window, HostDesktopMode.AlwaysOnTop));
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(window, HostDesktopMode.AlwaysOnTop);
+
+        Assert.Equal(HostDesktopOpenStatus.Opened, result.Status);
+        HostDesktopWindow host = Assert.IsType<HostDesktopWindow>(result.Window);
+        Assert.Equal(HostDesktopMode.AlwaysOnTop, host.Mode);
+        Assert.Same(host, harness.Service.AlwaysOnTop);
+        Assert.Equal(DisplayKind.PictureInPicture, harness.Runtime.GetDisplayKind(host.DisplayId));
+        Assert.Equal(window, harness.Runtime.GetHostedWindow(host.DisplayId));
+        Assert.Equal(new WindowBounds(0, 0, 480, 300), harness.State(window).Bounds);
+        Assert.False(harness.Service.CanShow(window, HostDesktopMode.AlwaysOnTop));
+
+        // ADR 0294 §1, §4, §5: no remembered place, no icon; the content's size is asked.
+        (_, object?[] arguments) = Assert.Single(harness.Surfaces.Calls, call => call.Identifier == "openPip");
+        Assert.Equal("Notes", arguments[2]);
+        Assert.Equal(window.ToString(), arguments[5]);
+        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier is "openHost" or "setIcon");
+        Assert.Equal(0, harness.Settings.Reads);
+    }
+
+    [Fact]
+    public async Task Without_the_browser_api_always_on_top_is_unavailable()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: false);
+        WindowId window = harness.CreateWindow();
+
+        Assert.False(harness.Service.IsAlwaysOnTopSupported);
+        Assert.False(harness.Service.CanShow(window, HostDesktopMode.AlwaysOnTop));
+        Assert.True(harness.Service.CanShow(window, HostDesktopMode.Window));
+        Assert.Equal(HostDesktopOpenStatus.Unavailable, (await harness.Service.ShowAsync(window, HostDesktopMode.AlwaysOnTop)).Status);
+        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier == "openPip");
+    }
+
+    [Fact]
+    public async Task A_module_that_answers_unavailable_leaves_the_app_and_posts_nothing()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId window = harness.CreateWindow();
+        harness.Surfaces.PipReply = """{"status":"unavailable","width":0,"height":0}""";
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(window, HostDesktopMode.AlwaysOnTop);
+
+        Assert.Equal(HostDesktopOpenStatus.Unavailable, result.Status);
+        Assert.Empty(harness.Service.Windows);
+        Assert.Equal([DisplayId.Primary], harness.Runtime.Displays);
+    }
+
+    [Fact]
+    public async Task A_second_window_always_on_top_brings_the_first_back()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId first = harness.CreateWindow();
+        WindowId second = harness.CreateWindow();
+        WindowRuntimeState before = harness.State(first);
+        HostDesktopWindow one = (await harness.Service.ShowAsync(first, HostDesktopMode.AlwaysOnTop)).Window!;
+
+        HostDesktopWindow two = (await harness.Service.ShowAsync(second, HostDesktopMode.AlwaysOnTop)).Window!;
+        await harness.Service.WhenIdleAsync();
+
+        Assert.Same(two, Assert.Single(harness.Service.Windows));
+        Assert.Same(two, harness.Service.AlwaysOnTop);
+        Assert.Equal(DisplaySurfaceState.Closed, one.Surface.State);
+        Assert.DoesNotContain(one.DisplayId, harness.Runtime.Displays);
+        Assert.Equal(DisplayId.Primary, harness.State(first).DisplayId);
+        Assert.Equal(before.Bounds, harness.State(first).Bounds);
+        Assert.Equal(two.DisplayId, harness.State(second).DisplayId);
+    }
+
+    [Fact]
+    public async Task The_browser_closing_the_first_picture_in_picture_window_itself_is_not_handled_twice()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId first = harness.CreateWindow();
+        WindowId second = harness.CreateWindow();
+        HostDesktopWindow one = (await harness.Service.ShowAsync(first, HostDesktopMode.AlwaysOnTop)).Window!;
+
+        // The browser closes the first window when it opens the next one: its "closed" arrives during the open.
+        harness.Surfaces.BeforePipReply = () => harness.SurfaceService.OnSurfaceEvent(one.Surface.Id, "closed", 0, 0);
+        HostDesktopWindow two = (await harness.Service.ShowAsync(second, HostDesktopMode.AlwaysOnTop)).Window!;
+        await harness.Service.WhenIdleAsync();
+
+        Assert.Same(two, Assert.Single(harness.Service.Windows));
+        Assert.Equal(DisplayId.Primary, harness.State(first).DisplayId);
+        Assert.Equal([DisplayId.Primary, two.DisplayId], harness.Runtime.Displays);
+    }
+
+    [Fact]
+    public async Task A_blocked_second_picture_in_picture_window_keeps_the_first()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId first = harness.CreateWindow();
+        WindowId second = harness.CreateWindow();
+        HostDesktopWindow one = (await harness.Service.ShowAsync(first, HostDesktopMode.AlwaysOnTop)).Window!;
+        harness.Surfaces.PipReply = """{"status":"blocked","width":0,"height":0}""";
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(second, HostDesktopMode.AlwaysOnTop);
+        await harness.Service.WhenIdleAsync();
+
+        Assert.Equal(HostDesktopOpenStatus.Blocked, result.Status);
+        Assert.Same(one, Assert.Single(harness.Service.Windows));
+        Assert.Equal(one.DisplayId, harness.State(first).DisplayId);
+
+        // The first one still comes back when its window closes later.
+        harness.SurfaceService.OnSurfaceEvent(one.Surface.Id, "closed", 0, 0);
+        await harness.Service.WhenIdleAsync();
+        Assert.Empty(harness.Service.Windows);
+        Assert.Equal(DisplayId.Primary, harness.State(first).DisplayId);
+    }
+
+    [Fact]
+    public async Task A_window_switches_between_its_browser_window_and_always_on_top()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        DisplayId second = DisplayId.FromNumber(2);
+        harness.Runtime.Apply(new AddDisplayCommand(second, new WindowBounds(0, 0, 1920, 1080)));
+        WindowId window = harness.CreateWindow();
+        harness.Runtime.Apply(new MoveWindowToDisplayCommand(window, second));
+        WindowRuntimeState before = harness.State(window);
+        HostDesktopWindow outside = (await harness.Service.ShowAsync(window)).Window!;
+
+        Assert.True(harness.Service.CanShow(window, HostDesktopMode.AlwaysOnTop));
+        Assert.False(harness.Service.CanShow(window, HostDesktopMode.Window));
+        HostDesktopWindow onTop = (await harness.Service.ShowAsync(window, HostDesktopMode.AlwaysOnTop)).Window!;
+        await harness.Service.WhenIdleAsync();
+
+        Assert.Same(onTop, Assert.Single(harness.Service.Windows));
+        Assert.Equal(DisplaySurfaceState.Closed, outside.Surface.State);
+        Assert.DoesNotContain(outside.DisplayId, harness.Runtime.Displays);
+        Assert.Equal(onTop.DisplayId, harness.State(window).DisplayId);
+        Assert.Equal(second, onTop.Origin);
+
+        HostDesktopWindow again = (await harness.Service.ShowAsync(window, HostDesktopMode.Window)).Window!;
+        await harness.Service.WhenIdleAsync();
+        Assert.Equal(HostDesktopMode.Window, again.Mode);
+        Assert.Equal(DisplaySurfaceState.Closed, onTop.Surface.State);
+        Assert.Equal(second, again.Origin);
+
+        // Back where it was before it left, on screen 2.
+        await harness.Service.ReturnAsync(window);
+        Assert.Equal([DisplayId.Primary, second], harness.Runtime.Displays);
+        Assert.Equal(second, harness.State(window).DisplayId);
+        Assert.Equal(before.Bounds, harness.State(window).Bounds);
+    }
+
+    [Fact]
+    public async Task An_app_that_restarts_goes_always_on_top_by_restarting_in_the_picture_in_picture_window()
+    {
+        Harness harness = new();
+        await harness.DetectAsync(supported: true);
+        WindowId old = harness.CreateWindow(frame: WindowFrame.Default with { RestartsToChangeScreen = true });
+
+        HostDesktopOpenResult result = await harness.Service.ShowAsync(old, HostDesktopMode.AlwaysOnTop);
+
+        Assert.Equal(HostDesktopOpenStatus.Opened, result.Status);
+        HostDesktopWindow host = result.Window!;
+        Assert.Equal(HostDesktopMode.AlwaysOnTop, host.Mode);
+        Assert.Equal(DisplayKind.PictureInPicture, harness.Runtime.GetDisplayKind(host.DisplayId));
+        Assert.Equal(host.DisplayId, Assert.Single(harness.RestartHost.Relaunched).Display);
+        Assert.Contains(harness.Surfaces.Calls, call => call.Identifier == "openPip");
+        Assert.DoesNotContain(harness.Surfaces.Calls, call => call.Identifier is "openHost" or "setIcon");
+    }
+
     private sealed partial class Harness
     {
         public Harness(bool start = true)
@@ -338,6 +515,13 @@ public sealed partial class HostDesktopWindowServiceTests
         public WindowRestartCoordinator Restarts { get; }
 
         public FakeRestartHost RestartHost { get; }
+
+        /// <summary>Asks the scripted module whether the browser has Document Picture-in-Picture.</summary>
+        public Task DetectAsync(bool supported)
+        {
+            Surfaces.SupportsPictureInPicture = supported;
+            return Service.DetectSupportAsync();
+        }
 
         public WindowRuntimeState State(WindowId id) => Runtime.Windows.Single(window => window.Id == id);
 
@@ -429,6 +613,13 @@ public sealed partial class HostDesktopWindowServiceTests
     {
         public string OpenReply { get; set; } = """{"status":"opened","width":800,"height":600}""";
 
+        public string PipReply { get; set; } = """{"status":"opened","width":400,"height":300}""";
+
+        public bool SupportsPictureInPicture { get; set; }
+
+        /// <summary>Runs while <c>openPip</c> is pending, as the browser would.</summary>
+        public Action? BeforePipReply { get; set; }
+
         public List<(string Identifier, object?[] Arguments)> Calls { get; } = [];
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -437,7 +628,19 @@ public sealed partial class HostDesktopWindowServiceTests
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
             Calls.Add((identifier, args ?? []));
-            string json = identifier == "openHost" ? OpenReply : "null";
+            if (identifier == "openPip")
+            {
+                BeforePipReply?.Invoke();
+                BeforePipReply = null;
+            }
+
+            string json = identifier switch
+            {
+                "openHost" => OpenReply,
+                "openPip" => PipReply,
+                "supportsPictureInPicture" => SupportsPictureInPicture ? "true" : "false",
+                _ => "null",
+            };
             return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>(json)!);
         }
 
@@ -451,6 +654,8 @@ public sealed partial class HostDesktopWindowServiceTests
 
         public int Writes { get; private set; }
 
+        public int Reads { get; private set; }
+
         public event EventHandler<OsSettingsChangedEventArgs>? DocumentChanged
         {
             add { }
@@ -462,6 +667,7 @@ public sealed partial class HostDesktopWindowServiceTests
         public ValueTask<LayeredConfigSnapshot> ReadAsync(OsSettingsDocument document, CancellationToken cancellationToken = default)
         {
             Assert.Equal(ScreensSettingsDocuments.DocumentId, document.DocumentId);
+            Reads++;
             return ValueTask.FromResult(new LayeredConfigSnapshot(
                 Values.Where(value => document.Schema.Fields.ContainsKey(value.Key)).ToDictionary(StringComparer.Ordinal),
                 new Dictionary<string, SettingLayer>(StringComparer.Ordinal),

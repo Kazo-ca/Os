@@ -4,7 +4,8 @@
 
 Chantier `host-desktop/2-desktop-window` du
 [plan « fenêtres d'app sur le bureau de l'ordinateur »](plans/host-desktop-plan.md), mise en
-œuvre de l'[ADR 0294](adr/0294-app-windows-on-the-host-desktop.md) §3, §4, §5 et §8. Il s'appuie
+œuvre de l'[ADR 0294](adr/0294-app-windows-on-the-host-desktop.md) §3, §4, §5 et §8, complété par le chantier
+`host-desktop/4-always-on-top` (§1 : toujours au-dessus). Il s'appuie
 sur les écrans hôtes du gestionnaire de fenêtres
 ([`window-runtime-displays.md`](window-runtime-displays.md) §8), sur les surfaces d'affichage
 ([`detached-display-windows.md`](detached-display-windows.md)) et sur le portail des fenêtres
@@ -20,7 +21,8 @@ celui de l'ordinateur.
 
 Le chantier 2 livre le service et un bouton du panneau de test (`--test-demo`). Les entrées de
 menu, le raccourci et le bouton de la barre des tâches viennent du chantier `host-desktop/3-menus`
-(§7).
+(§7). Le chantier 4 ajoute le mode « Toujours au-dessus » et
+son propre bouton de test.
 
 ## 2. Architecture
 
@@ -84,6 +86,44 @@ portail : son iframe se rechargerait vide. Voir [`restarting-apps.md`](restartin
 Les étapes sont mises en file une par une (`Enqueue`), pour qu'une fermeture qui arrive pendant une
 ouverture ne se croise pas avec elle.
 
+### Toujours au-dessus (ADR 0294 §1)
+
+`ShowAsync(fenêtre, HostDesktopMode.AlwaysOnTop)` montre la fenêtre dans une fenêtre **Document
+Picture-in-Picture** du navigateur : une petite fenêtre qui reste devant toutes les autres
+fenêtres de l'ordinateur, sans barre d'adresse.
+
+| | `HostDesktopMode.Window` | `HostDesktopMode.AlwaysOnTop` |
+|---|---|---|
+| Fenêtre du navigateur | `window.open` (`openHost`) | `documentPictureInPicture.requestWindow` (`openPip`) |
+| Écran hôte | `DisplayKind.HostWindow` | `DisplayKind.PictureInPicture` |
+| Taille à l'ouverture | place retenue, sinon la zone de contenu | la zone de contenu ; le navigateur peut la réduire |
+| Place | retenue dans `[host-windows]` | choisie par le navigateur, pas retenue |
+| Favicon | l'icône de l'app | aucun (le navigateur n'en montre pas) |
+| Combien | une par fenêtre d'app | **une par onglet** |
+
+- **Détection** : `HostWindowLayer` appelle `DetectSupportAsync` après `Start` ;
+  `IsAlwaysOnTopSupported` dit alors si le navigateur a l'API (`supportsPictureInPicture` de
+  `displaySurfaces.js` : Chrome et Edge sur ordinateur, Firefox 151 et plus ; ni Safari, ni les
+  téléphones). Sans elle, `CanShow(fenêtre, AlwaysOnTop)` vaut `false` et `ShowAsync` répond
+  `Unavailable` ; l'entrée de menu du chantier 3 est absente.
+- **Une seule à la fois** (§8) : le navigateur ferme la fenêtre Picture-in-Picture précédente de
+  l'onglet quand il ouvre la suivante. Le service marque la fenêtre qui y était (`AlwaysOnTop`)
+  comme en fin de vie avant de demander, pour que l'événement « fermée » de cette fenêtre ne soit
+  pas traité deux fois ; une fois la nouvelle ouverte, la première revient dans Kazo OS (sur l'écran
+  qu'elle a quitté, à sa place). Si la nouvelle est refusée, la première reste.
+- **Changer de mode** : une fenêtre déjà dehors peut passer à l'autre mode (`CanShow(fenêtre, mode)`
+  vaut `true` pour le mode où elle n'est pas). La nouvelle fenêtre du navigateur s'ouvre, la fenêtre
+  d'app passe sur le nouvel écran hôte, puis l'ancien écran hôte et sa fenêtre du navigateur sont
+  retirés. L'écran d'où elle est d'abord partie (`Origin`) est gardé pour son retour.
+- **Retour** : comme la fenêtre du navigateur. Fermer la fenêtre Picture-in-Picture (son bouton de
+  fermeture, ou le bouton « retour à l'onglet » du navigateur) ramène l'app ; `ReturnAsync` la
+  ferme.
+- **Apps qui redémarrent** (ADR 0295) : la destination du redémarrage ouvre la fenêtre
+  Picture-in-Picture pendant le clic sur OK, sur un écran hôte `PictureInPicture`.
+- `requestWindow` est appelé avant toute attente dans le module (le geste de l'utilisateur doit
+  encore être là). Un refus (`NotAllowedError`) donne `Blocked`, avec la notification « fenêtre
+  bloquée ».
+
 ## 3. Section `[host-windows]` de `screens.config`
 
 ```ini
@@ -100,9 +140,11 @@ schéma fixe, écrit dans le journal un avertissement
 
 ## 4. API publique
 
-- `HostDesktopWindowService` : `Start`, `IsStarted`, `Windows`, `Find`, `CanShow`, `ShowAsync`,
-  `ReturnAsync`, `Changed`, `DisposeAsync`.
-- `HostDesktopWindow` : `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`.
+- `HostDesktopWindowService` : `Start`, `IsStarted`, `Windows`, `Find`, `CanShow` (avec ou sans
+  mode), `ShowAsync` (avec ou sans mode), `ReturnAsync`, `Changed`, `DisposeAsync` ;
+  `DetectSupportAsync`, `IsAlwaysOnTopSupported`, `AlwaysOnTop` (chantier 4).
+- `HostDesktopMode` (`Window`, `AlwaysOnTop`).
+- `HostDesktopWindow` : `WindowId`, `AppId`, `DisplayId`, `Origin`, `Surface`, `Geometry`, `Mode`.
 - `HostDesktopOpenStatus` (`Opened`, `Blocked`, `Unavailable`, `Refused`, `Cancelled`) et `HostDesktopOpenResult`.
 - Les apps y accèdent par le SDK (`IAppWindowGateway`, `WindowAppBase`, chantier 5) :
   [`window-model.md`](../framework/window-model.md) §8. La passerelle traduit `Refused` en `Unavailable`.
@@ -117,7 +159,10 @@ schéma fixe, écrit dans le journal un avertissement
 - `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopWindowServiceTests.cs` : sortie et écran hôte,
   refus, bloqueur, place retenue et écrite, titre et icône suivis, fermeture des deux côtés,
   retour sur l'écran 1 quand l'écran d'origine a disparu ; app qui redémarre : sortie, Annuler,
-  bloqueur, retour, confirmation `beforeunload`.
+  bloqueur, retour, confirmation `beforeunload` ; toujours au-dessus : écran hôte
+  Picture-in-Picture sans icône ni place retenue, navigateur sans l'API, module qui répond
+  `unavailable`, une seule à la fois (y compris quand le navigateur ferme lui-même la première),
+  deuxième fenêtre bloquée, passage d'un mode à l'autre, app qui redémarre.
 - `Kazo.Os.Platform.Core.Tests/Shell/ScreensSettingsTests.cs` : aller-retour de `[host-windows]`
   dans un vrai fichier, ids d'app refusés.
 - `Kazo.Os.Platform.Blazor.Tests/WindowAnimationTests.cs` : la fenêtre principale d'un écran hôte
@@ -125,12 +170,19 @@ schéma fixe, écrit dans le journal un avertissement
 - `Kazo.Os.UI.E2E.Tests/HostDesktopWindowTests.cs` (Chromium, `--test-demo`) : l'Éditeur de texte
   sort avec le texte saisi, sans cadre, sous son titre et avec un favicon, à la taille de sa zone
   de travail ; la saisie continue dehors ; fermer la fenêtre du navigateur le ramène avec son cadre
-  et son texte. Le bouton `#btn-test-host-desktop` du panneau de test sort la fenêtre active.
+  et son texte. Le bouton `#btn-test-host-desktop` du panneau de test sort la fenêtre active. Un
+  deuxième test l'envoie toujours au-dessus (`#btn-test-always-on-top`) : Chromium sans tête a
+  Document Picture-in-Picture sur `127.0.0.1` (contexte sécurisé), donc le test vérifie la fenêtre
+  seule sans cadre et sans favicon, la saisie dedans, et le retour à sa fermeture.
 - `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopMenuTests.cs` (chantier 3) : entrée présente
   pour une fenêtre principale seulement, sortie puis retour par l'entrée et par le raccourci,
   entrée grisée avec la raison (ADR 0263), icône d'avertissement (ADR 0295), bloqueur, place de
   l'entrée dans les deux menus de la barre de titre, entrées de placement désactivées dehors,
   bouton de la barre des tâches marqué et mise au premier plan de la fenêtre du navigateur.
+- `HostDesktopMenuTests.AlwaysOnTop.cs` (chantier 4) : « Toujours au-dessus » seulement avec l'API,
+  sa place entre l'entrée du bureau et « Autre écran », sortie toujours au-dessus puis vers une
+  fenêtre à elle seule par le menu, le raccourci dans les deux sens, rien sans l'API, entrée grisée
+  et refus pour `canChangeScreen: false`, icône d'avertissement pour une app qui redémarre.
 - `Kazo.Os.Taskbar.Blazor.Tests/TaskbarWindowInteractionTests.cs` : un clic sur le bouton d'une
   fenêtre sortie l'active seulement.
 - `HostDesktopWindowTests.The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back`
@@ -139,7 +191,8 @@ schéma fixe, écrit dans le journal un avertissement
   `Ctrl+Alt+Shift+Up`.
 
 Un essai réel dans Chrome et Edge (plusieurs moniteurs, bloqueur de fenêtres) reste à faire par
-Benoit.
+Benoit, ainsi qu'un essai de « Toujours au-dessus » dans Chrome ou Edge sur ordinateur (place et
+taille choisies par le navigateur, bouton « retour à l'onglet ») et dans Firefox 151 ou plus.
 
 ## 6. Tâches
 
@@ -151,6 +204,7 @@ Benoit.
 - [x] Apps qui redémarrent : sortie et retour par `WindowRestartCoordinator`, confirmation `beforeunload`.
 - [x] Tests unitaires et UI.E2E Chromium.
 - [x] API du SDK (chantier 5).
+- [x] Toujours au-dessus : Document Picture-in-Picture, détection, une seule à la fois, changement de mode, retour (chantier 4).
 - [x] Entrées de menu, raccourci, barre des tâches (chantier 3, §7).
 
 ## 7. Menus, raccourci et barre des tâches (chantier 3)
@@ -179,18 +233,27 @@ de la barre des tâches reçoivent une entrée juste avant « Autre écran ▸ �
 - Dehors, le menu du bouton de la barre des tâches désactive Agrandir, Réduire, Déplacer,
   Redimensionner et Ancrer : le navigateur et le système de l'ordinateur placent la fenêtre.
   « Autre écran ▸ Écran N » ramène aussi la fenêtre, sur l'écran choisi.
-- L'entrée « Toujours au-dessus » vient du chantier 4.
+- Le chantier 4 ajoute, juste après, « Toujours au-dessus » (`window.toggle-always-on-top`) quand
+  le navigateur a Document Picture-in-Picture (`HostDesktopWindowService.IsAlwaysOnTopSupported`),
+  dans Kazo OS ou depuis une fenêtre à elle seule. Une fenêtre toujours au-dessus a à la place
+  « Afficher sur le bureau de l'ordinateur » (`window.leave-always-on-top`), qui la passe dans une
+  fenêtre à elle seule, et la première entrée devient « Ramener dans Kazo OS ». Mêmes règles :
+  grisée pour `canChangeScreen: false` (la ligne de raison au-dessus dit déjà pourquoi), icône
+  d'avertissement pour une app qui redémarre. Sans l'API, pas d'entrée.
 
 ### Raccourci
 
-Une action réglable dans `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` :
+Deux actions réglables dans `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop` et `WindowKeyboardAction.ToggleAlwaysOnTop` :
 
 | Clé | `[linux]` | `[fallback]` |
 | --- | --- | --- |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
-Elle sort la fenêtre active, ou la ramène quand elle est déjà dehors. La touche est un geste : le
-navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces deux
+`toggle-host-desktop` sort la fenêtre active, ou la ramène quand elle est déjà dehors.
+`toggle-always-on-top` (`WindowKeyboardAction.ToggleAlwaysOnTop`, chantier 4) la garde toujours
+au-dessus, ou la ramène quand elle l'est déjà ; sans l'API, elle ne fait rien. La touche est un geste : le
+navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces
 touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur iframe.
 
 ### Bouton de la barre des tâches
@@ -209,3 +272,7 @@ touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur i
   `IsEnabled`, `RestartsApp`, `MustStayOnScreen`).
 - `WindowKeyboardAction.ToggleHostDesktop`.
 - `TaskbarWindowItem.IsOnHostDesktop`.
+- Chantier 4 : `WindowKeyboardCommands.GetAlwaysOnTopMenuItem`, `SwitchAlwaysOnTopAsync` (l'entrée
+  de menu), `ToggleAlwaysOnTopAsync` (le raccourci), `WindowAlwaysOnTopMenuItem`
+  (`LeavesAlwaysOnTop`, `Label`, `Shortcut`, `IsEnabled`, `RestartsApp`, `MustStayOnScreen`), et
+  `WindowKeyboardAction.ToggleAlwaysOnTop`.

@@ -168,6 +168,7 @@ an empty value removes the key.
 | `toggle-fullscreen` | | `Alt+F11` |
 | `move-to-previous-screen` / `move-to-next-screen` | `Super+Shift+Left` / `Super+Shift+Right` | `Ctrl+Alt+Shift+Left` / `Ctrl+Alt+Shift+Right` |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 The Linux keys are only active if the keyboard is locked (`navigator.keyboard.lock()`,
 called in full screen): otherwise, the host system intercepts them. The replacement keys
@@ -202,7 +203,8 @@ that has focus. A letter is recognized by its physical key when Alt changes the 
   [`../dev/other-screen-menus.md`](../dev/other-screen-menus.md).
 - **Computer's desktop** (ADR 0294 §6): "Show on the computer's desktop" (window menu, Maximize
   menu, taskbar button menu) and `toggle-host-desktop` take the main window out into its own browser
-  window; "Bring back into Kazo OS" brings it back. Details in
+  window; "Always on top" and `toggle-always-on-top` keep it on top of every program (browsers with
+  Document Picture-in-Picture); "Bring back into Kazo OS" brings it back. Details in
   [`../dev/host-desktop-windows.md`](../dev/host-desktop-windows.md) §7.
 - **Close** follows the path of the Close button (`IWindowCloseGuard` included).
 - **Keyboard focus**: the window that becomes the active window (switcher, closing the one
@@ -496,9 +498,12 @@ to change place ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.m
 
 - **No capability** (Q9 = A): the app only moves its own window, which shows what it already
   shows.
-- **« Always on top »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture) comes with
-  work item 4 of the series; until then `HostDesktopSupport` does not hold it and the request
-  returns `Unavailable`.
+- **« Always on top »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture):
+  `HostDesktopSupport` holds `AlwaysOnTop` only where the browser has the API (Chrome and Edge on a
+  computer, Firefox 151 and later); elsewhere the request returns `Unavailable`. The placement is
+  then `AlwaysOnTop`. A tab has one such window: when another window goes there, this one comes
+  back and its placement becomes `Desktop`. A window already outside switches to the other mode
+  when asked; asking for the mode it is in returns `Opened` and opens nothing.
 - **An app that restarts**: the OS shows its warning, then starts the app again in the browser
   window; the old instance closes (see §6 and `restarting-apps.md`). The new instance reads
   `HostDesktopPlacement == HostWindow`.
@@ -570,7 +575,8 @@ it follows the service only while a listener subscribes, and stops when its wind
 - `HostDesktopWindowServiceTests` (Platform.Blazor, file `HostDesktopGatewayTests.cs`),
   `WindowAppBaseHostDesktopTests.cs` (Blazor SDK): window moved out and back through the gateway,
   placement event (browser window closed by the user), a closed window's gateway that stops
-  following the service, « always on top » and `canChangeScreen: false` unavailable, blocker,
+  following the service, « always on top » (opened, mode switch, unavailable without the browser's
+  API) and `canChangeScreen: false` unavailable, blocker,
   declined warning, gateway from before the API, hook on the app's thread.
 
 ## Task list

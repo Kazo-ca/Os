@@ -357,10 +357,32 @@ public sealed class AppWindowGatewayFactory
 
         private HostDesktopWindowService? HostDesktop => factory._hostDesktop?.Invoke();
 
-        public HostDesktopSupport HostDesktopSupport =>
-            HostDesktop is { IsStarted: true } service && (service.Find(windowId) is not null || service.CanShow(windowId))
-                ? HostDesktopSupport.Window
-                : HostDesktopSupport.None;
+        public HostDesktopSupport HostDesktopSupport
+        {
+            get
+            {
+                if (HostDesktop is not { IsStarted: true } service)
+                {
+                    return HostDesktopSupport.None;
+                }
+
+                // A mode is offered where the window is in it already or may go to it (ADR 0294 §7);
+                // always on top also needs the browser's Document Picture-in-Picture.
+                HostDesktopMode? current = service.Find(windowId)?.Mode;
+                HostDesktopSupport support = HostDesktopSupport.None;
+                if (current == HostDesktopMode.Window || service.CanShow(windowId, HostDesktopMode.Window))
+                {
+                    support |= HostDesktopSupport.Window;
+                }
+
+                if (current == HostDesktopMode.AlwaysOnTop || service.CanShow(windowId, HostDesktopMode.AlwaysOnTop))
+                {
+                    support |= HostDesktopSupport.AlwaysOnTop;
+                }
+
+                return support;
+            }
+        }
 
         public HostDesktopPlacement HostDesktopPlacement => PlacementIn(HostDesktop);
 
@@ -398,18 +420,18 @@ public sealed class AppWindowGatewayFactory
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // « Always on top » comes with work item 4 of the series; until then no host offers it.
-            if (mode != HostDesktopMode.Window || HostDesktop is not { } service)
+            if (HostDesktop is not { } service)
             {
                 return HostDesktopShowResult.Unavailable;
             }
 
-            if (service.Find(windowId) is not null)
+            // Already there: nothing to open. In the other mode, the service switches it (ADR 0294 §1).
+            if (service.Find(windowId)?.Mode == mode)
             {
                 return HostDesktopShowResult.Opened;
             }
 
-            HostDesktopOpenResult result = await service.ShowAsync(windowId, cancellationToken);
+            HostDesktopOpenResult result = await service.ShowAsync(windowId, mode, cancellationToken);
             return result.Status switch
             {
                 HostDesktopOpenStatus.Opened => HostDesktopShowResult.Opened,
@@ -434,7 +456,12 @@ public sealed class AppWindowGatewayFactory
         }
 
         private HostDesktopPlacement PlacementIn(HostDesktopWindowService? service) =>
-            service?.Find(windowId) is null ? HostDesktopPlacement.Desktop : HostDesktopPlacement.HostWindow;
+            service?.Find(windowId)?.Mode switch
+            {
+                null => HostDesktopPlacement.Desktop,
+                HostDesktopMode.AlwaysOnTop => HostDesktopPlacement.AlwaysOnTop,
+                _ => HostDesktopPlacement.HostWindow,
+            };
 
         private void OnHostDesktopChanged()
         {

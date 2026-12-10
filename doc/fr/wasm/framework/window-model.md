@@ -168,6 +168,7 @@ une valeur vide retire la touche.
 | `toggle-fullscreen` | | `Alt+F11` |
 | `move-to-previous-screen` / `move-to-next-screen` | `Super+Shift+Left` / `Super+Shift+Right` | `Ctrl+Alt+Shift+Left` / `Ctrl+Alt+Shift+Right` |
 | `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 Les touches Linux ne sont actives que si le clavier est verrouillé (`navigator.keyboard.lock()`,
 appelé en plein écran) : sans cela, le système hôte les intercepte. Les touches de remplacement
@@ -202,7 +203,9 @@ qui a le focus. Une lettre est reconnue par sa touche physique quand Alt change 
   [`../dev/other-screen-menus.md`](../dev/other-screen-menus.md).
 - **Bureau de l'ordinateur** (ADR 0294 §6) : « Afficher sur le bureau de l'ordinateur » (menu de
   la fenêtre, menu d'Agrandir, menu du bouton de la barre des tâches) et `toggle-host-desktop` sortent
-  la fenêtre principale dans sa propre fenêtre du navigateur ; « Ramener dans Kazo OS » la ramène.
+  la fenêtre principale dans sa propre fenêtre du navigateur ; « Toujours au-dessus » et
+  `toggle-always-on-top` la gardent devant tous les programmes (navigateurs avec Document
+  Picture-in-Picture) ; « Ramener dans Kazo OS » la ramène.
   Détails dans [`../dev/host-desktop-windows.md`](../dev/host-desktop-windows.md) §7.
 - **Fermer** suit le chemin du bouton Fermer (`IWindowCloseGuard` compris).
 - **Focus clavier** : la fenêtre qui devient la fenêtre active (sélecteur, fermeture de celle du
@@ -500,9 +503,12 @@ redémarre pour changer de place ([ADR 0295](../dev/adr/0295-apps-that-restart-t
 
 - **Pas de capacité** (Q9 = A) : l'app ne sort que sa propre fenêtre, qui montre ce qu'elle
   montre déjà.
-- **« Toujours au-dessus »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture) arrive
-  avec le chantier 4 de la série ; d'ici là `HostDesktopSupport` ne le contient pas et la demande
-  rend `Unavailable`.
+- **« Toujours au-dessus »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture) :
+  `HostDesktopSupport` contient `AlwaysOnTop` seulement si le navigateur a l'API (Chrome et Edge sur
+  ordinateur, Firefox 151 et plus) ; ailleurs la demande rend `Unavailable`. Le placement est alors
+  `AlwaysOnTop`. Un onglet n'a qu'une telle fenêtre : quand une autre fenêtre y passe, celle-ci
+  revient et son placement devient `Desktop`. Une fenêtre déjà dehors passe à l'autre mode sur
+  demande ; demander le mode où elle est déjà rend `Opened` et n'ouvre rien.
 - **App qui redémarre** : l'OS affiche son avertissement, puis relance l'app dans la fenêtre du
   navigateur ; l'ancienne instance se ferme (voir §6 et `restarting-apps.md`). La nouvelle instance
   lit `HostDesktopPlacement == HostWindow`.
@@ -574,8 +580,8 @@ elle ne suit le service que tant qu'un abonné écoute, et cesse quand sa fenêt
 - `HostDesktopWindowServiceTests` (Platform.Blazor, fichier `HostDesktopGatewayTests.cs`),
   `WindowAppBaseHostDesktopTests.cs` (SDK Blazor) : fenêtre sortie et ramenée par la passerelle,
   événement de placement (fenêtre du navigateur fermée par l'utilisateur), passerelle d'une fenêtre
-  fermée qui ne suit plus le service, « toujours au-dessus » et `canChangeScreen: false`
-  indisponibles, bloqueur, avertissement refusé, passerelle d'avant l'API, crochet sur le fil de
+  fermée qui ne suit plus le service, « toujours au-dessus » (ouverture, changement de mode,
+  indisponible sans l'API du navigateur), `canChangeScreen: false` indisponible, bloqueur, avertissement refusé, passerelle d'avant l'API, crochet sur le fil de
   l'app.
 
 ## Liste des tâches
