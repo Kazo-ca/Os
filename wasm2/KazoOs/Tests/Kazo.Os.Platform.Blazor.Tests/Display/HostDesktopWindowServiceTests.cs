@@ -551,7 +551,7 @@ public sealed partial class HostDesktopWindowServiceTests
     }
 
     /// <summary>The shell's side of a restart: answers the warning, closes the window, starts the app again.</summary>
-    private sealed class FakeRestartHost(WindowRuntime runtime) : IWindowRestartHost
+    internal sealed class FakeRestartHost(WindowRuntime runtime) : IWindowRestartHost
     {
         public bool Accept { get; set; } = true;
 
@@ -597,7 +597,7 @@ public sealed partial class HostDesktopWindowServiceTests
         }
     }
 
-    private sealed class FakeJsRuntime(FakeModule surfaces) : IJSRuntime
+    internal sealed class FakeJsRuntime(FakeModule surfaces) : IJSRuntime
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
             InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -609,7 +609,7 @@ public sealed partial class HostDesktopWindowServiceTests
         }
     }
 
-    private sealed class FakeModule : IJSObjectReference
+    internal sealed class FakeModule : IJSObjectReference
     {
         public string OpenReply { get; set; } = """{"status":"opened","width":800,"height":600}""";
 

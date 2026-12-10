@@ -30,6 +30,15 @@ public sealed partial class WindowManagerOverlays : ComponentBase
     /// <summary>Id of the « Nouvel écran » entry.</summary>
     internal const string NewScreenItemId = "window.new-screen";
 
+    /// <summary>Id of « Afficher sur le bureau de l'ordinateur » (ADR 0294 §6).</summary>
+    internal const string ShowOnHostDesktopItemId = "window.toggle-host-desktop";
+
+    /// <summary>Id of « Ramener dans Kazo OS » (ADR 0294 §6).</summary>
+    internal const string ReturnToDesktopItemId = "window.return-to-desktop";
+
+    /// <summary>The greyed line under « Afficher sur le bureau de l'ordinateur » for a window that must stay on its screen (ADR 0263).</summary>
+    internal const string HostDesktopUnavailableItemId = "window.host-desktop-unavailable";
+
     /// <summary>Id prefix of the « Écran N » entries, followed by the number (the screen veil reads it).</summary>
     internal const string ScreenItemIdPrefix = "window.screen.";
 

@@ -115,8 +115,8 @@
             <button type="button" id="btn-test-demo" @onclick="RunTestDemoAsync" disabled="@_testDemoRunning">
                 @(_testDemoRunning ? "Seeding…" : "Test Demo")
             </button>
-            @* ADR 0294: the menus that show a window on the computer's desktop come with work item
-               host-desktop/3-menus; until then the UI tests reach the service through this button. *@
+            @* ADR 0294: shows the focused window on the computer's desktop without opening a menu,
+               for the UI tests of the service itself; the menus are covered by HostDesktopMenuTests. *@
             <button type="button" id="btn-test-host-desktop" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode.Window)">Host desktop</button>
             <button type="button" id="btn-test-always-on-top" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode.AlwaysOnTop)">Always on top</button>
             @if (_testDemoStatus is not null)
@@ -646,12 +646,14 @@
         _restartOnScreen = (windowId, destination) =>
             Restarts.RestartAsync(windowId, destination, Kazo.Os.AppSdk.Blazor.WindowRestartReason.ScreenChange);
         KeyboardCommands.RestartOnScreen = _restartOnScreen;
+        // ADR 0294 §6: « Afficher sur le bureau de l'ordinateur » and « Ramener dans Kazo OS ».
+        KeyboardCommands.HostDesktop = HostWindows;
         _processSubscription = new WindowProcessObserver(EventBus, ProcessManager, Orchestrator, WindowRuntime, LaunchCoordinator, work => InvokeAsync(work));
 
         _taskbarWindowSource = new TaskbarWindowSourceAdapter(
             WindowRuntime,
             window => TaskbarScreenFilter.Lists(DisplayId.Primary, Screens.PrimaryTaskbar, window.DisplayId));
-        _taskbarCommands = new TaskbarCommandDispatcherAdapter(WindowRuntime, CloseCoordinator, CloseGuards);
+        _taskbarCommands = new TaskbarCommandDispatcherAdapter(WindowRuntime, CloseCoordinator, CloseGuards) { HostDesktop = HostWindows };
         _launcher = new TaskbarLauncherAdapter();
         _primaryLauncher = _launcher.For(DisplayId.Primary);
         Screens.Changed += OnScreensChanged;
@@ -778,6 +780,11 @@
         if (ReferenceEquals(KeyboardCommands.RestartOnScreen, _restartOnScreen))
         {
             KeyboardCommands.RestartOnScreen = null;
+        }
+
+        if (ReferenceEquals(KeyboardCommands.HostDesktop, HostWindows))
+        {
+            KeyboardCommands.HostDesktop = null;
         }
 
         if (ReferenceEquals(Restarts.Host, _restartHost))

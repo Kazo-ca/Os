@@ -167,6 +167,7 @@ an empty value removes the key.
 | `snap-left` / `snap-right` | `Super+Left` / `Super+Right` | `Alt+Shift+Left` / `Alt+Shift+Right` |
 | `toggle-fullscreen` | | `Alt+F11` |
 | `move-to-previous-screen` / `move-to-next-screen` | `Super+Shift+Left` / `Super+Shift+Right` | `Ctrl+Alt+Shift+Left` / `Ctrl+Alt+Shift+Right` |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
 
 The Linux keys are only active if the keyboard is locked (`navigator.keyboard.lock()`,
 called in full screen): otherwise, the host system intercepts them. The replacement keys
@@ -199,6 +200,10 @@ that has focus. A letter is recognized by its physical key when Alt changes the 
 - **Change screen** (ADR 0178 §6): `move-to-previous-screen` / `move-to-next-screen` send the
   active window to the screen before or after it, by number, going round. Details in
   [`../dev/other-screen-menus.md`](../dev/other-screen-menus.md).
+- **Computer's desktop** (ADR 0294 §6): "Show on the computer's desktop" (window menu, Maximize
+  menu, taskbar button menu) and `toggle-host-desktop` take the main window out into its own browser
+  window; "Bring back into Kazo OS" brings it back. Details in
+  [`../dev/host-desktop-windows.md`](../dev/host-desktop-windows.md) §7.
 - **Close** follows the path of the Close button (`IWindowCloseGuard` included).
 - **Keyboard focus**: the window that becomes the active window (switcher, closing the one
   on top, taskbar) also receives keyboard focus: the last control that had it in

@@ -68,13 +68,16 @@ public static class ReservedKeys
         ["Enter"] = "Enter",
     };
 
-    /// <summary>The window manager's default chords, both key sets (Kazo OS 3.3.0).</summary>
+    /// <summary>The window manager's default chords, both key sets (Kazo OS 3.3.0, plus ADR 0294).</summary>
     public static IReadOnlyList<string> OsChords { get; } =
     [
         "Alt+Tab", "Alt+Backquote", "Alt+Shift+Tab", "Alt+Shift+Backquote",
         "Alt+F4", "Alt+Q", "Alt+Space", "Alt+F3", "Alt+F7", "Alt+F8", "Alt+F9", "Alt+F10", "Alt+F11",
         "Super+Up", "Super+Down", "Super+Left", "Super+Right", "Alt+Shift+Left", "Alt+Shift+Right",
         "Super+Shift+Left", "Super+Shift+Right", "Ctrl+Alt+Shift+Left", "Ctrl+Alt+Shift+Right",
+
+        // ADR 0294 §6: show on the computer's desktop, or bring back.
+        "Super+Shift+Up", "Ctrl+Alt+Shift+Up",
     ];
 
     /// <summary>The window manager's chords, parsed, all targeting <see cref="ReservedKeyTarget.Os"/>.</summary>

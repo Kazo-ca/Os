@@ -9,8 +9,9 @@ using Microsoft.Extensions.Localization;
 namespace Kazo.Os.Platform.Blazor.Windows;
 
 /// <summary>
-/// Builds the entries of a window menu (ADR 0179 §3-5): its commands, then « Autre écran ▸ ». The
-/// title bar's menu and the taskbar button's menu (ADR 0194 §3) share them.
+/// Builds the entries of a window menu (ADR 0179 §3-5): its commands, then « Afficher sur le bureau
+/// de l'ordinateur » or « Ramener dans Kazo OS » (ADR 0294 §6) and « Autre écran ▸ ». The title
+/// bar's two menus and the taskbar button's menu (ADR 0194 §3) share them.
 /// </summary>
 internal static class WindowMenuDefinitions
 {
@@ -42,7 +43,9 @@ internal static class WindowMenuDefinitions
             entry.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.ExecuteForWindowAsync(action, windowId));
         }
 
-        KazoMenuItemDefinition otherScreen = definition.AddGroup().Add(WindowManagerOverlays.OtherScreenItemId, text["WindowMenu.OtherScreen"]);
+        KazoMenuGroupDefinition places = definition.AddGroup();
+        AddHostDesktopEntry(places, commands, text, windowId, receiver);
+        KazoMenuItemDefinition otherScreen = places.Add(WindowManagerOverlays.OtherScreenItemId, text["WindowMenu.OtherScreen"]);
         if (!commands.CanChangeScreen(windowId))
         {
             // ADR 0263: the window must stay on its screen; the submenu says why instead of listing screens.
@@ -75,5 +78,37 @@ internal static class WindowMenuDefinitions
         newScreen.Icon = warning;
         newScreen.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.MoveToNewScreenAsync(windowId));
         otherScreen.Children.Add(create);
+    }
+
+    /// <summary>
+    /// Adds « Afficher sur le bureau de l'ordinateur » or « Ramener dans Kazo OS » (ADR 0294 §6)
+    /// when the window has the entry: with the warning icon when it restarts the app (ADR 0295),
+    /// greyed out with the text of ADR 0263 below it when the window must stay on its screen.
+    /// </summary>
+    private static void AddHostDesktopEntry(
+        KazoMenuGroupDefinition group,
+        WindowKeyboardCommands commands,
+        IStringLocalizer text,
+        WindowId windowId,
+        object receiver)
+    {
+        if (commands.GetHostDesktopMenuItem(windowId) is not { } item)
+        {
+            return;
+        }
+
+        KazoMenuItemDefinition entry = group.Add(
+            item.BringsBack ? WindowManagerOverlays.ReturnToDesktopItemId : WindowManagerOverlays.ShowOnHostDesktopItemId,
+            item.Label);
+        entry.Shortcut = item.Shortcut;
+        entry.IsDisabled = !item.IsEnabled;
+        entry.Icon = item.RestartsApp && item.IsEnabled ? RestartWarningIcon : null;
+        entry.OnClick = EventCallback.Factory.Create<object?>(receiver, () => commands.ToggleHostDesktopAsync(windowId));
+        if (item.MustStayOnScreen)
+        {
+            // A disabled entry opens no submenu: the reason of ADR 0263 goes on its own greyed line.
+            KazoMenuItemDefinition reason = group.Add(WindowManagerOverlays.HostDesktopUnavailableItemId, text["WindowMenu.ScreenChangeUnavailable"]);
+            reason.IsDisabled = true;
+        }
     }
 }
