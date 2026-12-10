@@ -10,8 +10,8 @@ public sealed partial class TrimmedPublishTests
     /// ADR 0294 on the trimmed publish: the window portal, the display surface module and the
     /// Document Picture-in-Picture module are reached only through JavaScript interop, which the
     /// trimmer cannot see. The Text Editor goes to a browser window of its own from the Maximize
-    /// button's menu, keeps its text and the keyboard there, switches to « Toujours au-dessus » with
-    /// its shortcut pressed in that browser window, and comes back into Kazo OS when the
+    /// button's menu, keeps its text and the keyboard there, switches to « Toujours au-dessus » from
+    /// its taskbar button's menu, and comes back into Kazo OS when the
     /// Picture-in-Picture window closes, with no console error.
     /// </summary>
     [TrimmedPublishFact]
@@ -48,23 +48,19 @@ public sealed partial class TrimmedPublishTests
             await Assertions.Expect(textarea).ToHaveValueAsync("trimmed outside");
             Log("the Text Editor is in a browser window of its own, with its text and a favicon.");
 
-            // Ctrl+Alt+Shift+Down pressed in that browser window: always on top, the browser window closes.
-            IPage onTop = await session.Context.RunAndWaitForPageAsync(async () =>
-            {
-                try
-                {
-                    await outside.Keyboard.PressAsync("Control+Alt+Shift+ArrowDown");
-                }
-                catch (PlaywrightException) when (outside.IsClosed)
-                {
-                    // The switch closes this browser window before the key-up reaches it.
-                }
-            });
+            // « Toujours au-dessus » from the taskbar button's menu, in the Kazo OS tab: the browser asks
+            // for a gesture in the tab that opens the Picture-in-Picture window, so a key pressed in the
+            // browser window of the computer's desktop cannot do it.
+            ILocator button = page.Locator($".taskbar-item[data-taskbar-window-id='{windowId}']");
+            await button.ClickAsync(new() { Button = MouseButton.Right });
+            ILocator taskbarMenu = page.Locator("[data-context-menu='taskbar-window-menu'][data-menu-level='0']");
+            IPage onTop = await session.Context.RunAndWaitForPageAsync(
+                () => taskbarMenu.Locator("[data-menu-item='window.toggle-always-on-top']").ClickAsync());
             await Assertions.Expect(onTop.Locator($"article.window-host.is-hosted[data-window-id='{windowId}']"))
                 .ToBeVisibleAsync(new() { Timeout = StepTimeoutMs });
             await Assertions.Expect(onTop.Locator("#editor-textarea")).ToHaveValueAsync("trimmed outside");
             await WaitClosedAsync(outside);
-            Log("the shortcut switched the window to always on top.");
+            Log("the taskbar menu switched the window to always on top.");
 
             // Closing the Picture-in-Picture window brings the app back, with its chrome and its text.
             await onTop.CloseAsync();

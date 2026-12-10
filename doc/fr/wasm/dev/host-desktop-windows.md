@@ -198,8 +198,8 @@ schéma fixe, écrit dans le journal un avertissement
   ferme l'app et sa fenêtre Picture-in-Picture.
 - `TrimmedPublishTests.Trimmed_publish_shows_an_app_on_the_computers_desktop_and_always_on_top`
   (chantier 7, `build/publish-trimmed.sh`) : sur la publication rognée, sortie par le menu
-  d'Agrandir, favicon, texte et clavier dehors, `Ctrl+Alt+Shift+Down` pressé dans la fenêtre du
-  navigateur la passe toujours au-dessus, retour à la fermeture, aucune erreur de console
+  d'Agrandir, favicon, texte et clavier dehors, « Toujours au-dessus » du menu du bouton de la
+  barre des tâches, retour à la fermeture, aucune erreur de console
   ([`trimmed-publish.md`](trimmed-publish.md)).
 - Fixture de compatibilité du SDK (`Kazo.Os.SdkCompatibility.Tests`) : les apps compilées contre
   les SDK publiés se chargent toujours ; la série n'ajoute que des membres (membres d'interface
@@ -271,6 +271,14 @@ Deux actions réglables dans `keybindings.config` (ADR 0095), `WindowKeyboardAct
 au-dessus, ou la ramène quand elle l'est déjà ; sans l'API, elle ne fait rien. La touche est un geste : le
 navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces
 touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur iframe.
+
+Limite du navigateur (vue au chantier 7) : `toggle-always-on-top` pressé **dans une fenêtre du
+bureau de l'ordinateur** ne peut pas ouvrir la fenêtre Picture-in-Picture. Le navigateur demande
+le geste dans l'onglet qui l'ouvre (`requestWindow` exige une activation de l'onglet de Kazo OS),
+et la fenêtre Picture-in-Picture se fermerait avec la fenêtre du navigateur qui l'aurait ouverte.
+La demande est refusée (`Blocked`) et la fenêtre reste où elle est ; « Toujours au-dessus » du
+menu du bouton de la barre des tâches, dans l'onglet, la fait passer. `toggle-host-desktop` pressé
+dehors marche : ramener une fenêtre n'ouvre rien.
 
 ### Bouton de la barre des tâches
 
