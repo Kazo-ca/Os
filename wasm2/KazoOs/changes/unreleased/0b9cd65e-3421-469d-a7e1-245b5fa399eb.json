@@ -1,0 +1,16 @@
+{
+  "id": "0b9cd65e-3421-469d-a7e1-245b5fa399eb",
+  "category": "fixed",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "The .NET packages move to 10.0.16 for a security fix",
+    "fr": "Les paquets .NET passent en 10.0.16 pour un correctif de sécurité"
+  },
+  "description": {
+    "en": "Kazo OS and its SDK packages now reference the ASP.NET Core, Entity Framework Core and Microsoft.Extensions packages 10.0.16 instead of 10.0.14, whose Microsoft.Extensions.Validation has a high severity vulnerability (GHSA-rqwp-67g9-2w53). An app that references one of these packages directly at 10.0.14 moves it to 10.0.16 when it updates the SDK, or the restore reports a downgrade.",
+    "fr": "Kazo OS et les paquets de son SDK référencent maintenant les paquets ASP.NET Core, Entity Framework Core et Microsoft.Extensions 10.0.16 au lieu de 10.0.14, dont Microsoft.Extensions.Validation a une faille de gravité élevée (GHSA-rqwp-67g9-2w53). Une app qui référence directement l’un de ces paquets en 10.0.14 le passe en 10.0.16 en mettant à jour le SDK, sinon la restauration signale une rétrogradation."
+  },
+  "links": []
+}
