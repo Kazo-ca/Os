@@ -1,1 +1,3 @@
 #nullable enable
+Kazo.Os.Windowing.Blazor.WindowHost.IsHosted.get -> bool
+Kazo.Os.Windowing.Blazor.WindowHost.IsHosted.set -> void

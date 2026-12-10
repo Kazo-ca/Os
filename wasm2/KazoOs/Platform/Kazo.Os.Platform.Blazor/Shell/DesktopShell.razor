@@ -24,6 +24,7 @@
 @inject AppWindowGatewayFactory WindowGateways
 @inject WindowKeyboardCommands KeyboardCommands
 @inject Kazo.Os.Platform.Blazor.Display.ScreenService Screens
+@inject Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService HostWindows
 @inject ISessionService SessionService
 @inject ISimulationClock SimulationClock
 @inject IEventBus EventBus
@@ -112,6 +113,9 @@
             <button type="button" id="btn-test-demo" @onclick="RunTestDemoAsync" disabled="@_testDemoRunning">
                 @(_testDemoRunning ? "Seeding…" : "Test Demo")
             </button>
+            @* ADR 0294: the menus that show a window on the computer's desktop come with work item
+               host-desktop/3-menus; until then the UI tests reach the service through this button. *@
+            <button type="button" id="btn-test-host-desktop" @onclick="ShowFocusedOnHostDesktopAsync">Host desktop</button>
             @if (_testDemoStatus is not null)
             {
                 <output id="test-demo-status" role="status">@_testDemoStatus</output>
@@ -127,6 +131,9 @@
 
     @* ADR 0178 §4: the secondary screens, each with its desktop, and the « Restaurer les écrans » offer. *@
     <Kazo.Os.Platform.Blazor.Display.ScreenLayer ScreenContent="SecondaryDesktopFragment" ScreenTaskbar="SecondaryTaskbarFragment" />
+
+    @* ADR 0294 §3: the app windows shown on the computer's desktop, each in its browser window. *@
+    <Kazo.Os.Platform.Blazor.Display.HostWindowLayer HostContent="HostDesktopFragment" />
 
     @* ADR 0179 §2: these overlays show on the screen where the user acts. *@
     @* ADR 0179 §6: the number of screen 1 while « Autre écran ▸ Écran N » is highlighted. *@
@@ -258,6 +265,16 @@
     /// and its clock. The notification area and the clock panel stay on screen 1; the session's Power
     /// button is in the Start menu (ADR 0195). The Start menu opened from it shows on that screen.
     /// </summary>
+    /// <summary>
+    /// What a window of the computer's desktop shows (ADR 0294 §3): the desktop area of its host
+    /// screen, with the shared window layers, so the app window moves into it and fills it.
+    /// </summary>
+    private RenderFragment<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow> HostDesktopFragment => host =>
+        @<DesktopArea Windows="WindowRuntime.Windows"
+                      Layers="_windowLayers"
+                      DisplayId="host.DisplayId"
+                      OnGesture="HandleGesture" />;
+
     private RenderFragment<Kazo.Os.Platform.Blazor.Display.SecondaryScreen> SecondaryTaskbarFragment => screen =>
         @<text>
             @if (_launcher.IsOpen && _launcher.Display == screen.Id)
@@ -534,6 +551,19 @@
             // this keeps the shell responsive instead of raising an unhandled exception through
             // the render loop for a display-only pointer gesture.
         }
+    }
+
+    /// <summary>Test panel only: shows the focused window on the computer's desktop (ADR 0294).</summary>
+    private async Task ShowFocusedOnHostDesktopAsync()
+    {
+        if (!TestDemoEnabled || WindowRuntime.Windows.FirstOrDefault(window => window.IsFocused) is not { } focused)
+        {
+            _testDemoStatus = "HostDesktop:NoWindow";
+            return;
+        }
+
+        Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult result = await HostWindows.ShowAsync(focused.Id);
+        _testDemoStatus = $"HostDesktop:{result.Status}";
     }
 
     private async Task RunTestDemoAsync()

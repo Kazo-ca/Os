@@ -74,4 +74,5 @@ state (`TODO` issues in their repositories).
 - [x] ADR 0294 and plan.
 - [x] Answers to questions 7 to 9, ADR 0295.
 - [x] Work item 1: host screens in `WindowRuntime`.
-- [ ] Work items 2 to 7.
+- [x] Work item 2: desktop window ([`host-desktop-windows.md`](../host-desktop-windows.md)).
+- [ ] Work items 3 to 7.

@@ -118,6 +118,24 @@ public sealed class WindowAnimationTests
         Assert.Equal(0, harness.Js.CloseCount);
     }
 
+    [Fact]
+    public async Task The_main_window_of_a_host_screen_has_no_os_chrome()
+    {
+        // ADR 0294 §3: the browser's title bar replaces the OS chrome of a window on the computer's desktop.
+        await using Harness harness = new();
+
+        await harness.RenderAsync(Window(), isHosted: true);
+
+        Assert.False(harness.RendersChrome());
+        Assert.Contains("is-hosted", harness.HostClass().Split(' '));
+        Assert.Equal("Test window", harness.AriaLabel());
+
+        await harness.RenderAsync(Window());
+
+        Assert.True(harness.RendersChrome());
+        Assert.DoesNotContain("is-hosted", harness.HostClass().Split(' '));
+    }
+
     private static WindowRuntimeState Window(
         WindowVisualState state = WindowVisualState.Normal,
         WindowBounds? bounds = null,
@@ -146,12 +164,13 @@ public sealed class WindowAnimationTests
 
         public RecordingJsRuntime Js { get; } = new();
 
-        public Task RenderAsync(WindowRuntimeState window, bool showChrome = true) => Dispatch(async () =>
+        public Task RenderAsync(WindowRuntimeState window, bool showChrome = true, bool isHosted = false) => Dispatch(async () =>
         {
             ParameterView parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
             {
                 [nameof(WindowHost.Window)] = window,
-                [nameof(WindowHost.ShowChrome)] = showChrome
+                [nameof(WindowHost.ShowChrome)] = showChrome,
+                [nameof(WindowHost.IsHosted)] = isHosted
             });
             if (_rootId < 0)
             {
@@ -186,6 +205,22 @@ public sealed class WindowAnimationTests
         }
 
         public bool IsHidden() => Attribute("hidden") is not null;
+
+        public string? AriaLabel() => Attribute("aria-label") as string;
+
+        public bool RendersChrome()
+        {
+            ArrayRange<RenderTreeFrame> frames = _renderer.Frames(_rootId);
+            for (int i = 0; i < frames.Count; i++)
+            {
+                if (frames.Array[i].FrameType == RenderTreeFrameType.Component && frames.Array[i].ComponentType == typeof(WindowChrome))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public string HostClass() => Attribute("class") as string ?? string.Empty;
 

@@ -175,7 +175,7 @@ See the work items of the [plan](../plans/host-desktop-plan.md).
 
 - [x] ADR and plan.
 - [x] Host screens in the window manager.
-- [ ] Desktop window (surface, portal, title, icon, place).
+- [x] Desktop window (surface, portal, title, icon, place): [`host-desktop-windows.md`](../host-desktop-windows.md).
 - [ ] Menus, shortcuts, taskbar.
 - [ ] Always on top.
 - [ ] SDK API.
