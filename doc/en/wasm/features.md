@@ -136,6 +136,16 @@ This section lists what is released in the `main` branch and online.
   [`drag-between-screens.md`](dev/drag-between-screens.md))
 - **Detached windows**: an application can show its content in a real,
   separate browser window. ([`detached-display-windows.md`](dev/detached-display-windows.md))
+- **App on the computer's desktop**: an app window leaves the Kazo OS tab for a
+  browser window of its own, with the app's title and icon, or stays always on
+  top of the other windows (picture-in-picture), from the window menu, the
+  taskbar button or `Ctrl+Alt+Shift+Up`/`Down`; closing the browser window
+  brings it back. An iframe app goes there by restarting, after a warning, and
+  can also change screen through the menu. Apps reach it through the SDK.
+  ([`host-desktop-windows.md`](dev/host-desktop-windows.md),
+  [`restarting-apps.md`](dev/restarting-apps.md),
+  [ADR 0294](dev/adr/0294-app-windows-on-the-host-desktop.md),
+  [ADR 0295](dev/adr/0295-apps-that-restart-to-change-screen.md))
 
 ### Mobile interface
 
@@ -510,7 +520,6 @@ points to its PR.
 | File address served on demand | An app gets an address to read a large file (audio, video) without copying it in memory, with partial reads to seek in a track. `storage/base` series; the partial read is done (work item 3), the address is still to do. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Drag files onto an app | Public SDK contract to receive files dragged from the File Explorer or the desktop. | To write | [#380](https://github.com/Kazo-ca/Os/issues/380) |
 | Apps' file-type icons | A file takes the icon of the app that opens it, or the document icon it declares (`icon` in a `fileHandler`), in the explorer, on the desktop and in the file dialogs. Series `file-type-icons/base`, with the document icons of Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
-| App on the computer's desktop | Take an app window out of the Kazo OS tab: in a browser window of its own, with the app's title and icon, or always on top of the other windows (picture-in-picture). An iframe app goes there by restarting, after a warning, and can also change screen through the menu. Series `host-desktop/base`. | [0294](dev/adr/0294-app-windows-on-the-host-desktop.md), [0295](dev/adr/0295-apps-that-restart-to-change-screen.md) | |
 
 ### Network
 

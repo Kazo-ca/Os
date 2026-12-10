@@ -140,6 +140,17 @@ Cette section liste ce qui est publié dans la branche `main` et en ligne.
   [`drag-between-screens.md`](dev/drag-between-screens.md))
 - **Fenêtres détachées** : une application peut afficher son contenu dans une
   vraie fenêtre séparée du navigateur. ([`detached-display-windows.md`](dev/detached-display-windows.md))
+- **App sur le bureau de l'ordinateur** : une fenêtre d'app sort de l'onglet de
+  Kazo OS dans une fenêtre du navigateur à elle, avec le titre et l'icône de
+  l'app, ou reste toujours au-dessus des autres fenêtres (image dans l'image),
+  par le menu de la fenêtre, le bouton de la barre des tâches ou
+  `Ctrl+Alt+Maj+Haut`/`Bas` ; fermer la fenêtre du navigateur la ramène. Une app
+  à iframe y va en redémarrant, après un avertissement, et peut aussi changer
+  d'écran par le menu. Les apps y accèdent par le SDK.
+  ([`host-desktop-windows.md`](dev/host-desktop-windows.md),
+  [`restarting-apps.md`](dev/restarting-apps.md),
+  [ADR 0294](dev/adr/0294-app-windows-on-the-host-desktop.md),
+  [ADR 0295](dev/adr/0295-apps-that-restart-to-change-screen.md))
 
 ### Interface mobile
 
@@ -529,7 +540,6 @@ dans `main`, le lien mène à sa PR.
 | Adresse de fichier servie à la demande | Une app reçoit une adresse pour lire un gros fichier (audio, vidéo) sans le copier en mémoire, avec lecture partielle pour avancer dans un morceau. Série `storage/base` ; la lecture partielle est faite (chantier 3), l'adresse reste à faire. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Glisser des fichiers vers une app | Contrat public du SDK pour recevoir des fichiers glissés depuis l'explorateur ou le bureau. | À écrire | [#380](https://github.com/Kazo-ca/Os/issues/380) |
 | Icônes des types de fichier des apps | Un fichier prend l'icône de l'app qui l'ouvre, ou l'icône de document qu'elle déclare (`icon` dans un `fileHandler`), dans l'explorateur, sur le bureau et dans les boîtes de dialogue. Série `file-type-icons/base`, avec les icônes de document de Word, Spreadsheets, Pdf, Deck, Photo, Vector et Fig. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
-| App sur le bureau de l'ordinateur | Sortir une fenêtre d'app de l'onglet de Kazo OS : dans une fenêtre du navigateur à elle, avec le titre et l'icône de l'app, ou toujours au-dessus des autres fenêtres (image dans l'image). Une app à iframe y va en redémarrant, après un avertissement, et peut aussi changer d'écran par le menu. Série `host-desktop/base`. | [0294](dev/adr/0294-app-windows-on-the-host-desktop.md), [0295](dev/adr/0295-apps-that-restart-to-change-screen.md) | |
 
 ### Réseau
 

@@ -15,7 +15,8 @@
 # installed and launched by a direct link ?autolaunch=<appId> (ADR 0258), a Craft app window
 # built on the Kazo.Os.AppSdk.Craft module (ADR 0259), and the WebDAV sample drive provider
 # installed by kazopkg as a feature, whose drive type mount then knows, then connected by its form
-# against a test WebDAV server answered by Playwright, read and written (ADR 0282, ADR 0284).
+# against a test WebDAV server answered by Playwright, read and written (ADR 0282, ADR 0284), and an
+# app window shown on the computer's desktop then always on top (ADR 0294).
 # Exit code 0 only when the publish and every test (EXPECTED_TESTS) passed.
 #
 #   --skip-build      reuse the existing publish and test build
@@ -274,7 +275,7 @@ grep -E '^\s*\[(trimmed|chromium)\]' "$LOGS/tests.log" | sed "s/^ */    /"
 # a Craft app window on the OS module, installed by kazopkg (ADR 0259, TrimmedPublishTests.CraftApps.cs),
 # and a drive provider installed by kazopkg as a feature, connected by its form, read and written
 # (ADR 0282, TrimmedPublishTests.DriveProviders.cs).
-EXPECTED_TESTS=16
+EXPECTED_TESTS=17
 if [[ $code -eq 0 ]] && grep -qE "^\s*Passed: +$EXPECTED_TESTS\s*$" "$LOGS/tests.log" && ! grep -qE '^\s*Skipped: +[1-9]' "$LOGS/tests.log"; then
     [[ -z "$PWA_URL" ]] && log "note: the offline test did not run (no 127.0.0.2)"
     log "RESULT: PASS"

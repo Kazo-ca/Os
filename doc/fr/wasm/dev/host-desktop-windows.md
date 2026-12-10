@@ -189,6 +189,22 @@ schéma fixe, écrit dans le journal un avertissement
   (Chromium, sans `--test-demo`) : entrée et raccourci affichés dans le menu de la fenêtre, sortie
   par le menu d'Agrandir, bouton marqué, retour par le menu du bouton, puis sortie et retour par
   `Ctrl+Alt+Shift+Up`.
+- `HostDesktopEndToEndTests` (chantier 7, Chromium, sans `--test-demo`) : tout le parcours par
+  les gestes d'une personne. Sortie par `Ctrl+Alt+Shift+Up`, fenêtre du navigateur réduite à
+  640 × 480, retour ; à la sortie suivante, la fenêtre s'ouvre à 640 × 480 (`[host-windows]`) ;
+  « Toujours au-dessus » depuis le menu du bouton de la barre des tâches remplace la fenêtre du
+  navigateur ; Kazo Paint passé toujours au-dessus par `Ctrl+Alt+Shift+Down` ramène l'Éditeur de
+  texte avec son texte (une seule à la fois) ; « Fermer » dans le menu de la barre des tâches
+  ferme l'app et sa fenêtre Picture-in-Picture.
+- `TrimmedPublishTests.Trimmed_publish_shows_an_app_on_the_computers_desktop_and_always_on_top`
+  (chantier 7, `build/publish-trimmed.sh`) : sur la publication rognée, sortie par le menu
+  d'Agrandir, favicon, texte et clavier dehors, « Toujours au-dessus » du menu du bouton de la
+  barre des tâches, retour à la fermeture, aucune erreur de console
+  ([`trimmed-publish.md`](trimmed-publish.md)).
+- Fixture de compatibilité du SDK (`Kazo.Os.SdkCompatibility.Tests`) : les apps compilées contre
+  les SDK publiés se chargent toujours ; la série n'ajoute que des membres (membres d'interface
+  par défaut sur `IAppWindowGateway`), sans nouvelle fixture tant que la version n'est pas
+  publiée.
 
 Un essai réel dans Chrome et Edge (plusieurs moniteurs, bloqueur de fenêtres) reste à faire par
 Benoit, ainsi qu'un essai de « Toujours au-dessus » dans Chrome ou Edge sur ordinateur (place et
@@ -255,6 +271,14 @@ Deux actions réglables dans `keybindings.config` (ADR 0095), `WindowKeyboardAct
 au-dessus, ou la ramène quand elle l'est déjà ; sans l'API, elle ne fait rien. La touche est un geste : le
 navigateur accepte d'ouvrir la fenêtre pendant son traitement. Les apps Craft réservent ces
 touches (`ReservedKeys.OsChords`) pour que l'OS les reçoive aussi depuis leur iframe.
+
+Limite du navigateur (vue au chantier 7) : `toggle-always-on-top` pressé **dans une fenêtre du
+bureau de l'ordinateur** ne peut pas ouvrir la fenêtre Picture-in-Picture. Le navigateur demande
+le geste dans l'onglet qui l'ouvre (`requestWindow` exige une activation de l'onglet de Kazo OS),
+et la fenêtre Picture-in-Picture se fermerait avec la fenêtre du navigateur qui l'aurait ouverte.
+La demande est refusée (`Blocked`) et la fenêtre reste où elle est ; « Toujours au-dessus » du
+menu du bouton de la barre des tâches, dans l'onglet, la fait passer. `toggle-host-desktop` pressé
+dehors marche : ramener une fenêtre n'ouvre rien.
 
 ### Bouton de la barre des tâches
 

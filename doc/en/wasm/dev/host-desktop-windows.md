@@ -182,6 +182,20 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
   (Chromium, without `--test-demo`): entry and shortcut shown in the window menu, out through the
   Maximize menu, button marked, back through the button's menu, then out and back with
   `Ctrl+Alt+Shift+Up`.
+- `HostDesktopEndToEndTests` (work item 7, Chromium, no `--test-demo`): the whole journey with a
+  person's gestures. Out with `Ctrl+Alt+Shift+Up`, browser window made 640 × 480, back; the next
+  time it opens at 640 × 480 (`[host-windows]`); "Always on top" from the taskbar button's menu
+  replaces the browser window; Kazo Paint sent always on top with `Ctrl+Alt+Shift+Down` brings the
+  Text Editor back with its text (one at a time); "Close" in the taskbar menu closes the app and
+  its Picture-in-Picture window.
+- `TrimmedPublishTests.Trimmed_publish_shows_an_app_on_the_computers_desktop_and_always_on_top`
+  (work item 7, `build/publish-trimmed.sh`): on the trimmed publish, out from the Maximize
+  button's menu, favicon, text and keyboard outside, "Always on top" from the taskbar button's
+  menu, back on close, no console error
+  ([`trimmed-publish.md`](trimmed-publish.md)).
+- SDK compatibility fixture (`Kazo.Os.SdkCompatibility.Tests`): apps compiled against the
+  published SDKs still load; the series only adds members (default interface members on
+  `IAppWindowGateway`), with no new fixture until the version is published.
 
 A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Benoit, and so is a
 trial of always on top in a desktop Chrome or Edge (the place and size chosen by the browser, the
@@ -247,6 +261,14 @@ Two actions set in `keybindings.config` (ADR 0095), `WindowKeyboardAction.Toggle
 top, or brings it back when it already is; without the API it does nothing. The key press is a
 gesture: the browser accepts to open the window while it is handled. Craft apps reserve these keys
 (`ReservedKeys.OsChords`) so the OS also gets them from their iframe.
+
+Browser limit (seen in work item 7): `toggle-always-on-top` pressed **in a browser window of the
+computer's desktop** cannot open the Picture-in-Picture window. The browser wants the gesture in
+the tab that opens it (`requestWindow` needs an activation of the Kazo OS tab), and the
+Picture-in-Picture window would close with the browser window that opened it. The request is
+refused (`Blocked`) and the window stays where it is; "Always on top" in the taskbar button's menu,
+in the tab, switches it. `toggle-host-desktop` pressed outside works: bringing a window back opens
+nothing.
 
 ### Taskbar button
 
