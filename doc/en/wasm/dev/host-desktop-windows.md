@@ -16,9 +16,8 @@ desktop, next to other programs. It is the same app instance: its state (typed t
 document) follows it, nothing is recreated. In the browser window, the app window fills the whole
 space and loses the Kazo OS frame: the frame is the computer's.
 
-The "On the computer's desktop" menu entries, shortcuts and the taskbar come in work item
-`host-desktop/3-menus`. This work item ships the service and a button of the test panel
-(`--test-demo`).
+Work item 2 ships the service and a button of the test panel (`--test-demo`). The menu entries,
+the shortcut and the taskbar button come from work item `host-desktop/3-menus` (§7).
 
 ## 2. Architecture
 
@@ -123,6 +122,16 @@ logs a warning `unknown key 'host-windows.<id>' ignored`; it has no effect.
   out with its typed text, without frame, under its title and with a favicon, at the size of its
   content area; typing goes on outside; closing the browser window brings it back with its frame
   and text. The test panel button `#btn-test-host-desktop` takes the active window out.
+- `Kazo.Os.Platform.Blazor.Tests/Display/HostDesktopMenuTests.cs` (work item 3): entry present for
+  a main window only, out then back through the entry and the shortcut, entry greyed out with the
+  reason (ADR 0263), warning icon (ADR 0295), blocker, place of the entry in both title bar menus,
+  placement entries disabled outside, taskbar button marked and browser window brought forward.
+- `Kazo.Os.Taskbar.Blazor.Tests/TaskbarWindowInteractionTests.cs`: a click on the button of a
+  window that is out only activates it.
+- `HostDesktopWindowTests.The_window_menus_the_taskbar_and_the_shortcut_send_the_window_out_and_back`
+  (Chromium, without `--test-demo`): entry and shortcut shown in the window menu, out through the
+  Maximize menu, button marked, back through the button's menu, then out and back with
+  `Ctrl+Alt+Shift+Up`.
 
 A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Benoit.
 
@@ -136,4 +145,60 @@ A real trial in Chrome and Edge (several monitors, pop-up blocker) is left to Be
 - [x] Apps that restart: going out and return through `WindowRestartCoordinator`, `beforeunload` confirmation.
 - [x] Unit tests and Chromium UI.E2E.
 - [x] SDK API (work item 5).
-- [ ] Menu entries, shortcuts, taskbar (work item 3).
+- [x] Menu entries, shortcut, taskbar (work item 3, §7).
+
+## 7. Menus, shortcut and taskbar (work item 3)
+
+Work item `host-desktop/3-menus`, ADR 0294 §6 and the mark of §3.
+
+### Entry of the three menus
+
+The window menu (icon, `Alt+Space`), the Maximize right-click menu and the taskbar button's menu
+get an entry just before "Other screen ▸", in the same group (`WindowMenuDefinitions.AddWindowEntries`):
+
+| Where the window is | Entry (`data-menu-item`) |
+| --- | --- |
+| In a screen of Kazo OS | "Show on the computer's desktop" (`window.toggle-host-desktop`) |
+| On the computer's desktop | "Bring back into Kazo OS" (`window.return-to-desktop`) |
+
+- Only a main window with a taskbar button has the entry: not modal windows, dialogs or windows
+  without a button. No entry either when `HostDesktopWindowService` is not started (phone, host
+  without JavaScript).
+- `canChangeScreen: false` (ADR 0263): the entry is greyed out and a greyed line under it gives the
+  text of ADR 0263 (`window.host-desktop-unavailable`). A disabled entry opens no submenu, hence the
+  line. The shortcut is refused with the ADR 0263 notification.
+- `screenChange: "restart"` (ADR 0295): the entry carries the warning icon; choosing it opens the
+  message box before the restart.
+- Outside, the taskbar button's menu disables Maximize, Minimize, Move, Resize and Snap: the
+  browser and the computer's system place the window. "Other screen ▸ Screen N" also brings the
+  window back, to the chosen screen.
+- The "Always on top" entry comes with work item 4.
+
+### Shortcut
+
+One action set in `keybindings.config` (ADR 0095), `WindowKeyboardAction.ToggleHostDesktop`:
+
+| Key | `[linux]` | `[fallback]` |
+| --- | --- | --- |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+
+It takes the active window out, or brings it back when it is already out. The key press is a
+gesture: the browser accepts to open the window while it is handled. Craft apps reserve both keys
+(`ReservedKeys.OsChords`) so the OS also gets them from their iframe.
+
+### Taskbar button
+
+- `TaskbarWindowItem.IsOnHostDesktop` (true for a window of a host screen): class
+  `is-on-host-desktop` (dashed border), `external-link` mark right of the title, accessible name
+  completed with "on the computer's desktop".
+- Click: the window is never minimized; `TaskbarCommandDispatcherAdapter.Activate` focuses it and
+  brings its browser window forward (`IDisplaySurface.FocusAsync`). The browser may decline;
+  nothing else changes then.
+
+### API (`PublicAPI.Unshipped.txt`)
+
+- `WindowKeyboardCommands.HostDesktop` (set by `DesktopShell`), `GetHostDesktopMenuItem`,
+  `ToggleHostDesktopAsync`, and `WindowHostDesktopMenuItem` (`BringsBack`, `Label`, `Shortcut`,
+  `IsEnabled`, `RestartsApp`, `MustStayOnScreen`).
+- `WindowKeyboardAction.ToggleHostDesktop`.
+- `TaskbarWindowItem.IsOnHostDesktop`.

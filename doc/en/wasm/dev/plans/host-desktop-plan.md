@@ -77,4 +77,5 @@ state (`TODO` issues in their repositories).
 - [x] Work item 2: desktop window ([`host-desktop-windows.md`](../host-desktop-windows.md)).
 - [x] Work item 6: apps that restart to change screen ([`restarting-apps.md`](../restarting-apps.md)).
 - [x] Work item 5: SDK API ([`window-model.md`](../../framework/window-model.md) §8).
-- [ ] Work items 3, 4 and 7.
+- [x] Work item 3: menus, shortcut, taskbar ([`host-desktop-windows.md`](../host-desktop-windows.md) §7).
+- [ ] Work items 4 and 7.

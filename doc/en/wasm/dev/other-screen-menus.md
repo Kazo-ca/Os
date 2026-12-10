@@ -12,8 +12,11 @@ on the screen service ([`screen-service.md`](screen-service.md)).
 
 | Opened by | Menu (`data-context-menu`) | Entries |
 | --- | --- | --- |
-| Right click on the app icon, `Alt+Space`, `Alt+F3` | `window-menu` | Maximize/Restore, Minimize, Move, Resize, Snap left, Snap right, Full screen, Close; separator; **Other screen ▸** |
-| Right click on the Maximize/Restore button | `window-maximize-menu` | Snap left, Snap right, Full screen; separator; **Other screen ▸** |
+| Right click on the app icon, `Alt+Space`, `Alt+F3` | `window-menu` | Maximize/Restore, Minimize, Move, Resize, Snap left, Snap right, Full screen, Close; separator; **Show on the computer's desktop**; **Other screen ▸** |
+| Right click on the Maximize/Restore button | `window-maximize-menu` | Snap left, Snap right, Full screen; separator; **Show on the computer's desktop**; **Other screen ▸** |
+
+"Show on the computer's desktop" (or "Bring back into Kazo OS" in the taskbar button's menu of a
+window that is out) comes from ADR 0294 §6: see [`host-desktop-windows.md`](host-desktop-windows.md) §7.
 
 **Other screen ▸**: Screen 1, Screen 2, … (every screen of `WindowRuntime.Displays`, the window's
 own screen disabled); separator; **New screen**. The submenu also exists with a single screen.
@@ -63,9 +66,10 @@ ContextMenuOverlay ─ draws, submenu, keyboard, placement on the screen where t
 | --- | --- | --- |
 | `move-to-previous-screen` | `Super+Shift+Left` | `Ctrl+Alt+Shift+Left` |
 | `move-to-next-screen` | `Super+Shift+Right` | `Ctrl+Alt+Shift+Right` |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
 
-They move the active window to the screen before or after it **by number**, going round (from
-screen 3 back to screen 1). With a single screen nothing happens.
+The first two move the active window to the screen before or after it **by number**, going round (from
+screen 3 back to screen 1). With a single screen nothing happens. `toggle-host-desktop` takes the active window out to the computer's desktop or brings it back (ADR 0294 §6).
 
 ## 4. Identification veil
 

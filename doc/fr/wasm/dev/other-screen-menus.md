@@ -12,8 +12,12 @@ et sur le service d'écrans ([`screen-service.md`](screen-service.md)).
 
 | Ouverture | Menu (`data-context-menu`) | Entrées |
 | --- | --- | --- |
-| Clic droit sur l'icône de l'app, `Alt+Space`, `Alt+F3` | `window-menu` | Agrandir/Restaurer, Réduire, Déplacer, Redimensionner, Ancrer à gauche, Ancrer à droite, Plein écran, Fermer ; séparateur ; **Autre écran ▸** |
-| Clic droit sur le bouton Agrandir/Restaurer | `window-maximize-menu` | Ancrer à gauche, Ancrer à droite, Plein écran ; séparateur ; **Autre écran ▸** |
+| Clic droit sur l'icône de l'app, `Alt+Space`, `Alt+F3` | `window-menu` | Agrandir/Restaurer, Réduire, Déplacer, Redimensionner, Ancrer à gauche, Ancrer à droite, Plein écran, Fermer ; séparateur ; **Afficher sur le bureau de l'ordinateur** ; **Autre écran ▸** |
+| Clic droit sur le bouton Agrandir/Restaurer | `window-maximize-menu` | Ancrer à gauche, Ancrer à droite, Plein écran ; séparateur ; **Afficher sur le bureau de l'ordinateur** ; **Autre écran ▸** |
+
+« Afficher sur le bureau de l'ordinateur » (ou « Ramener dans Kazo OS » dans le menu du bouton de
+la barre des tâches d'une fenêtre sortie) vient de l'ADR 0294 §6 : voir
+[`host-desktop-windows.md`](host-desktop-windows.md) §7.
 
 **Autre écran ▸** : Écran 1, Écran 2, … (tous les écrans de `WindowRuntime.Displays`, l'écran de la
 fenêtre désactivé) ; séparateur ; **Nouvel écran**. Le sous-menu existe aussi avec un seul écran.
@@ -64,9 +68,10 @@ ContextMenuOverlay ─ dessine, sous-menu, clavier, placement sur l'écran où l
 | --- | --- | --- |
 | `move-to-previous-screen` | `Super+Shift+Left` | `Ctrl+Alt+Shift+Left` |
 | `move-to-next-screen` | `Super+Shift+Right` | `Ctrl+Alt+Shift+Right` |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
 
-Ils déplacent la fenêtre active vers l'écran d'avant ou d'après **par numéro**, en faisant le tour
-(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe.
+Les deux premiers déplacent la fenêtre active vers l'écran d'avant ou d'après **par numéro**, en faisant le tour
+(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe. `toggle-host-desktop` sort la fenêtre active sur le bureau de l'ordinateur ou l'y ramène (ADR 0294 §6).
 
 ## 4. Voile d'identification
 

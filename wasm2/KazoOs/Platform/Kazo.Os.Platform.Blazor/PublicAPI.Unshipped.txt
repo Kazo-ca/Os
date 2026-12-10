@@ -98,3 +98,29 @@ override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.ToString() -> str
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartNoticeTimeout -> System.TimeSpan
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.IsEnabled.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.IsEnabled.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Label.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Label.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.MustStayOnScreen.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.MustStayOnScreen.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.RestartsApp.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.RestartsApp.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Shortcut.get -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Shortcut.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.WindowHostDesktopMenuItem(bool BringsBack, string! Label, string? Shortcut, bool IsEnabled, bool RestartsApp, bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Deconstruct(out bool BringsBack, out string! Label, out string? Shortcut, out bool IsEnabled, out bool RestartsApp, out bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Equals(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? other) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem!
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.ToString() -> string!
+static Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? right) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetHostDesktopMenuItem(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleHostDesktopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!

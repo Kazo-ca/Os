@@ -78,7 +78,7 @@ public sealed record WindowScreenMenuItem(DisplayId Display, string Label, bool 
 /// outside full screen the host system keeps Alt+Tab, Alt+F4 and Super for itself.
 /// </para>
 /// </remarks>
-public sealed class WindowKeyboardCommands : IDisposable
+public sealed partial class WindowKeyboardCommands : IDisposable
 {
     /// <summary>Distance a window moves or grows per arrow key, in CSS pixels.</summary>
     public const double KeyboardStep = 10;
@@ -293,6 +293,8 @@ public sealed class WindowKeyboardCommands : IDisposable
             case WindowKeyboardAction.MoveToPreviousScreen or WindowKeyboardAction.MoveToNextScreen:
                 return AdjacentScreen(window.DisplayId, action == WindowKeyboardAction.MoveToNextScreen) is { } target
                     && await MoveToScreenAsync(windowId, target).ConfigureAwait(true);
+            case WindowKeyboardAction.ToggleHostDesktop:
+                return await ToggleHostDesktopAsync(windowId).ConfigureAwait(true);
             default:
                 return false;
         }
@@ -396,14 +398,17 @@ public sealed class WindowKeyboardCommands : IDisposable
             return [];
         }
 
-        bool normal = window.VisualState == WindowVisualState.Normal;
+        // ADR 0294 §3: outside the OS (a host screen), the browser and the computer's system place
+        // and size the window; the OS's own placement entries do nothing there.
+        bool placeable = !window.DisplayId.IsHost;
+        bool normal = window.VisualState == WindowVisualState.Normal && placeable;
         bool maximized = window.VisualState == WindowVisualState.Maximized;
-        bool resizable = window.Frame.UserCanResize(window.Constraints);
-        bool maximizable = window.Frame.UserCanMaximize(window.Constraints);
+        bool resizable = window.Frame.UserCanResize(window.Constraints) && placeable;
+        bool maximizable = window.Frame.UserCanMaximize(window.Constraints) && placeable;
         return
         [
-            new(WindowKeyboardAction.ToggleMaximize, _text[maximized ? "WindowMenu.Restore" : "WindowMenu.Maximize"], ShortcutOf(WindowKeyboardAction.ToggleMaximize), maximized || maximizable),
-            new(WindowKeyboardAction.Minimize, _text["WindowMenu.Minimize"], ShortcutOf(WindowKeyboardAction.Minimize), window.Frame.UserCanMinimize),
+            new(WindowKeyboardAction.ToggleMaximize, _text[maximized ? "WindowMenu.Restore" : "WindowMenu.Maximize"], ShortcutOf(WindowKeyboardAction.ToggleMaximize), placeable && (maximized || maximizable)),
+            new(WindowKeyboardAction.Minimize, _text["WindowMenu.Minimize"], ShortcutOf(WindowKeyboardAction.Minimize), placeable && window.Frame.UserCanMinimize),
             new(WindowKeyboardAction.Move, _text["WindowMenu.Move"], ShortcutOf(WindowKeyboardAction.Move), normal && window.Constraints.IsMovable),
             new(WindowKeyboardAction.Resize, _text["WindowMenu.Resize"], ShortcutOf(WindowKeyboardAction.Resize), normal && resizable),
             new(WindowKeyboardAction.SnapLeft, _text["WindowMenu.SnapLeft"], ShortcutOf(WindowKeyboardAction.SnapLeft), resizable),

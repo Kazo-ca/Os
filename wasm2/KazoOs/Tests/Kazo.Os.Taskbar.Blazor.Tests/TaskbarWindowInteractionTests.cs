@@ -39,6 +39,20 @@ public sealed class TaskbarWindowInteractionTests
         Assert.Equal([("Activate", window.Id)], commands.Calls);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_window_on_the_computer_s_desktop_is_only_activated(bool isFocused)
+    {
+        // ADR 0294 §3: the browser owns that window; the button brings it forward, never minimizes it.
+        RecordingCommands commands = new();
+        TaskbarWindowItem window = CreateItem(isFocused, isMinimized: false) with { IsOnHostDesktop = true };
+
+        TaskbarWindowInteraction.HandleClick(window, commands);
+
+        Assert.Equal([("Activate", window.Id)], commands.Calls);
+    }
+
     [Fact]
     public void Null_window_or_commands_throws()
     {
