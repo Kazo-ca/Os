@@ -115,6 +115,8 @@ public sealed class KazoRelayException : SocketException
         KazoNetworkError.RelayDisabled => "The Kazo server's operator turned the relay off.",
         KazoNetworkError.RelayGrantPending => "The Kazo server has not received this app's permission yet.",
         KazoNetworkError.BlockedByAdministrator => "The Kazo server's operator blocks this port.",
+        KazoNetworkError.RelayIdentityDenied => "The Kazo server's relay refuses this flow identity's connection.",
+        KazoNetworkError.RelayIdentityUndecided => "The Kazo server's relay holds no decision for this flow identity yet.",
         _ => "The Kazo server's relay could not carry this connection."
     };
 }

@@ -1,0 +1,14 @@
+@namespace Kazo.Os.AppSdk.Terminal
+@implements IAsyncDisposable
+
+@*
+    A tab of TerminalTabs that shows a console its host app opens (ADR 0252 §1, ADR 0290, 335 A):
+    a KazoVtConsole connected to an ITerminalConsoleStream. The console ends when its program ends,
+    with Ctrl+Pause, or when the tab closes (ADR 0290, 337); the tab then closes.
+*@
+<KazoVtConsole @ref="_console"
+               AppContext="AppContext"
+               OnInput="SendInputAsync"
+               OnViewportChanged="ResizeAsync"
+               OnBreak="StopAsync"
+               FocusOnStart="FocusOnStart" />

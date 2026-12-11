@@ -57,6 +57,21 @@ public sealed record KazoAppInfo(
     /// </summary>
     public string? ParentId { get; init; }
 
+    /// <summary>
+    /// Gets the role of its feature a user must hold to see this entry point (ADR 0247 §2), or
+    /// <see langword="null"/> when it is open to every user. Settings ▸ Features shows it (ADR 0249 §1).
+    /// </summary>
+    public string? RequiresRole { get; init; }
+
+    /// <summary>Gets the roles a feature declares (ADR 0247 §1); empty for any other app.</summary>
+    public IReadOnlyList<Kazo.Os.AppSdk.Administration.KazoFeatureRole> Roles { get; init; } = [];
+
+    /// <summary>
+    /// Gets the identifiers of the permissions a feature declares for other apps to ask for
+    /// (ADR 0246); empty for any other app. Settings ▸ Features shows them (ADR 0249 §1).
+    /// </summary>
+    public IReadOnlyList<string> ProvidedCapabilities { get; init; } = [];
+
     /// <summary>Builds the public description of a manifest. Called by the platform's catalog gateway.</summary>
     /// <param name="manifest">Validated manifest.</param>
     /// <param name="isSystemApp">Whether the host declares the app as a system app.</param>
@@ -74,13 +89,21 @@ public sealed record KazoAppInfo(
             manifest.PublisherId,
             isSystemApp,
             manifest.Presentation.LaunchVisibility == AppLaunchVisibility.Hidden,
-            [.. manifest.FileHandlers.Select(static handler =>
-                new KazoAppFileHandler(handler.MediaType, [.. handler.Extensions], [.. handler.Actions]))])
+            [.. manifest.FileHandlers.Select(handler =>
+                new KazoAppFileHandler(handler.MediaType, [.. handler.Extensions], [.. handler.Actions])
+                {
+                    IconUrl = KazoAppAssets.AssetUrlOf(manifest, handler.Icon),
+                    Priority = handler.Priority
+                })])
         {
             Urls = manifest.Web is { } web ? [.. web.Urls] : [],
             Capabilities = [.. manifest.Capabilities],
             IconUrl = KazoAppAssets.IconUrlOf(manifest),
-            ParentId = manifest.Parent
+            ParentId = manifest.Parent,
+            RequiresRole = manifest.RequiresRole,
+            Roles = [.. (manifest.Roles ?? []).Select(role =>
+                new Kazo.Os.AppSdk.Administration.KazoFeatureRole(role.Id, role.Title, manifest.Id, manifest.Name))],
+            ProvidedCapabilities = [.. (manifest.ProvidedCapabilities ?? []).Select(static capability => capability.Id)]
         };
     }
 }
@@ -89,7 +112,21 @@ public sealed record KazoAppInfo(
 /// <param name="MediaType">MIME type (<c>text/markdown</c>), or <see langword="null"/>.</param>
 /// <param name="Extensions">Extensions with their leading dot (<c>.md</c>).</param>
 /// <param name="Actions">Supported actions (<c>open</c>, <c>edit</c>).</param>
-public sealed record KazoAppFileHandler(string? MediaType, IReadOnlyList<string> Extensions, IReadOnlyList<string> Actions);
+public sealed record KazoAppFileHandler(string? MediaType, IReadOnlyList<string> Extensions, IReadOnlyList<string> Actions)
+{
+    /// <summary>
+    /// Gets the page-relative URL of this file type's icon (ADR 0293 §1), for example
+    /// <c>_content/Kazo.Word/icons/docx.svg</c>, or <see langword="null"/> when the handler declares
+    /// none: the file control then draws the app's own icon (<see cref="KazoAppInfo.IconUrl"/>).
+    /// </summary>
+    public string? IconUrl { get; init; }
+
+    /// <summary>
+    /// Gets the declared tie-break preference (ADR 0293 §2): when several apps open a type and none is
+    /// the default, the file takes the icon of the one with the highest priority.
+    /// </summary>
+    public int Priority { get; init; }
+}
 
 /// <summary>How <see cref="KazoApps.OpenFileAsync"/> ended.</summary>
 public enum KazoOpenFileStatus

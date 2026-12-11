@@ -145,7 +145,7 @@ public sealed class AppIntentDispatcher
         _associations = associations ?? throw new ArgumentNullException(nameof(associations));
         _grants = grants ?? throw new ArgumentNullException(nameof(grants));
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
-        _shell = new ShellInterpreter(orchestrator, catalog, enablement);
+        _shell = new ShellInterpreter(orchestrator, catalog, enablement) { Programs = () => ShellPrograms?.Invoke() };
     }
 
     /// <summary>
@@ -153,6 +153,12 @@ public sealed class AppIntentDispatcher
     /// <see langword="null"/> (or a provider returning it) proposes nothing.
     /// </summary>
     public Func<CatalogAppSuggestions?>? CatalogSuggestions { get; init; }
+
+    /// <summary>
+    /// Gets what runs a program by its path in the commands an app sends (ADR 0251 §2);
+    /// <see langword="null"/> reads every file as a script, as before.
+    /// </summary>
+    public Func<Programs.ShellProgramServices?>? ShellPrograms { get; init; }
 
     /// <summary>Dispatches one intent request on behalf of an authenticated principal.</summary>
     /// <param name="request">Caller app, acting user, and typed intent.</param>
@@ -194,6 +200,7 @@ public sealed class AppIntentDispatcher
             EditFileIntent edit => await DispatchEditFileAsync(request, edit, principal),
             OpenUriIntent openUri => await DispatchOpenUriAsync(request, openUri, principal, cancellationToken),
             ShowAppSettingsIntent showSettings => await DispatchShowSettingsAsync(request, showSettings, principal),
+            ShowSettingsPageIntent showPage => await DispatchShowSettingsPageAsync(request, showPage, principal),
             CustomIntent custom => await DispatchCustomAsync(request, custom, principal, cancellationToken),
             _ => new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.unknown")
         };
@@ -211,11 +218,42 @@ public sealed class AppIntentDispatcher
     /// <summary>Prefix of the Settings argument naming the app whose page to show, <c>--app=&lt;id&gt;</c>.</summary>
     public const string SettingsAppArgumentPrefix = "--app=";
 
+    /// <summary>Prefix of the Settings argument naming the page to show, <c>--page=&lt;id&gt;</c> (ADR 0249 §4).</summary>
+    public const string SettingsPageArgumentPrefix = "--page=";
+
     /// <summary>Prefix of the folder-handler argument naming the item to select, <c>--select=&lt;path&gt;</c> (ADR 0096, section 1).</summary>
     public const string SelectArgumentPrefix = "--select=";
 
     /// <summary>Media type of a directory, whose default handler is the file manager (ADR 0039).</summary>
     public const string DirectoryMediaType = "inode/directory";
+
+    /// <summary>
+    /// The OS's own surface apps (ADR 0291, 341 A): a request that comes from them is the user's gesture on
+    /// the desktop or in the file manager (double-click, <c>.desktop</c> shortcut, "Open with"), marked
+    /// <see cref="KazoIntentSenderKind.Desktop"/>; any other app is <see cref="KazoIntentSenderKind.App"/>.
+    /// </summary>
+    public static IReadOnlySet<string> SurfaceAppIds { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "org.kazoos.desktop",
+        "org.kazoos.file-explorer",
+    };
+
+    /// <summary>
+    /// Marks the sender of a request (ADR 0253 §1): the caller the OS bound to the gateway, never anything
+    /// the caller put in its arguments. For the logs only; no permission reads it (ADR 0253 §2).
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The sender.</returns>
+    public static KazoIntentSender SenderOf(AppIntentRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return SenderOf(request.CallerAppId, request.UserId);
+    }
+
+    private static KazoIntentSender SenderOf(string callerAppId, string userId) => new(
+        callerAppId,
+        userId,
+        SurfaceAppIds.Contains(callerAppId) ? KazoIntentSenderKind.Desktop : KazoIntentSenderKind.App);
 
     private bool HasAppsLaunch(string callerAppId, string userId, AppAuthority actingAuthority) =>
         _grants.Evaluate(callerAppId, userId, AppCapabilities.AppsLaunch, actingAuthority, AppAuthority.User).Granted;
@@ -229,7 +267,8 @@ public sealed class AppIntentDispatcher
             return new AppIntentDispatchResult(AppIntentDispatchStatus.CapabilityDenied, ErrorCode: "intent.capability-denied");
         }
 
-        AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(intent.TargetAppId, principal, intent.Arguments));
+        AppLaunchResult launch = await _orchestrator.LaunchAsync(
+            new AppLaunchRequest(intent.TargetAppId, principal, intent.Arguments) { Sender = SenderOf(request) });
         return ToDispatchResult(launch);
     }
 
@@ -256,7 +295,7 @@ public sealed class AppIntentDispatcher
         }
 
         AppLaunchResult launch = await _orchestrator.LaunchAsync(
-            new AppLaunchRequest(resolution.AppId!, principal, [intent.Path.Value]));
+            new AppLaunchRequest(resolution.AppId!, principal, [intent.Path.Value]) { Sender = SenderOf(request) });
         return ToDispatchResult(launch);
     }
 
@@ -328,7 +367,9 @@ public sealed class AppIntentDispatcher
         }
         else
         {
-            session = ShellSession.CreateDetached(principal, intent.WorkingDirectory, Processes.LoginEnvironment.DefaultHostName);
+            // ADR 0291 344 A: the commands of a detached shell carry the app that asked.
+            session = ShellSession.CreateDetached(
+                principal, intent.WorkingDirectory, Processes.LoginEnvironment.DefaultHostName, request.CallerAppId);
         }
 
         using StringWriter standardOutput = new();
@@ -429,7 +470,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [parent.Value, SelectArgumentPrefix + intent.Path.Value];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.RevealFile, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.RevealFile, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -472,7 +516,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [intent.Path.Value];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             resolution.AppId!, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.EditFile, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.EditFile, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch) with { FellBackToOpen = fellBack };
     }
 
@@ -526,7 +573,10 @@ public sealed class AppIntentDispatcher
         string[] arguments = [intent.Uri.OriginalString];
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             resolution.AppId!, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.OpenUri, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.OpenUri, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -556,8 +606,47 @@ public sealed class AppIntentDispatcher
             : (SettingsAppId, new[] { SettingsAppArgumentPrefix + intent.TargetAppId });
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, arguments,
-            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments }));
+            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
         return launch.Status == AppLaunchStatus.NotFound && !ownPage
+            ? new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.show-settings.no-settings-app")
+            : ToDispatchResult(launch);
+    }
+
+    /// <summary>
+    /// Opens Settings on a page a feature adds to Settings ▸ Features (ADR 0249 §4):
+    /// <c>--page=&lt;id&gt;</c>, delivered to a running Settings as a show-settings intent. The caller
+    /// needs <see cref="AppCapabilities.AppsLaunch"/>. Whether the user may see the page (its role) is
+    /// Settings' answer: without the role, it opens on "Installed features" with a message.
+    /// </summary>
+    private async ValueTask<AppIntentDispatchResult> DispatchShowSettingsPageAsync(
+        AppIntentRequest request, ShowSettingsPageIntent intent, AuthenticatedPrincipal principal)
+    {
+        if (!HasAppsLaunch(request.CallerAppId, request.UserId, principal.Authority))
+        {
+            return new AppIntentDispatchResult(AppIntentDispatchStatus.CapabilityDenied, ErrorCode: "intent.capability-denied");
+        }
+
+        if (!_catalog.Manifests.TryGetValue(intent.PageId, out AppManifest? page) || page.Kind != AppKind.SettingsPage)
+        {
+            return new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.show-settings-page.not-found");
+        }
+
+        if (!_enablement.IsEnabled(intent.PageId))
+        {
+            return new AppIntentDispatchResult(AppIntentDispatchStatus.Disabled, ErrorCode: "intent.show-settings-page.disabled");
+        }
+
+        string[] arguments = [SettingsPageArgumentPrefix + intent.PageId];
+        AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
+            SettingsAppId, principal, arguments,
+            Intent: new AppIntentDelivery(AppIntentIds.ShowAppSettings, SenderAppId: request.CallerAppId) { Arguments = arguments })
+        {
+            Sender = SenderOf(request),
+        });
+        return launch.Status == AppLaunchStatus.NotFound
             ? new AppIntentDispatchResult(AppIntentDispatchStatus.NotFound, ErrorCode: "intent.show-settings.no-settings-app")
             : ToDispatchResult(launch);
     }
@@ -634,7 +723,10 @@ public sealed class AppIntentDispatcher
 
         AppLaunchResult launch = await _orchestrator.LaunchAsync(new AppLaunchRequest(
             handler, principal, [],
-            Intent: new AppIntentDelivery(intent.IntentId, intent.PayloadJson, request.CallerAppId)));
+            Intent: new AppIntentDelivery(intent.IntentId, intent.PayloadJson, request.CallerAppId))
+        {
+            Sender = SenderOf(request),
+        });
         return ToDispatchResult(launch);
     }
 
@@ -709,7 +801,10 @@ public sealed class AppIntentDispatcher
                 [],
                 Interactive: false,
                 SystemScope: true)
-            : new AppLaunchRequest(targetAppId, principal, []);
+            {
+                Sender = SenderOf(callerAppId, userId),
+            }
+            : new AppLaunchRequest(targetAppId, principal, []) { Sender = SenderOf(callerAppId, userId) };
         AppLaunchResult launch = await _orchestrator.LaunchAsync(request);
         return launch.Status switch
         {
@@ -821,9 +916,10 @@ public sealed class AppIntentDispatcher
 
     /// <summary>
     /// Resolves and authorizes a service-control target: it must be a catalog <see cref="AppKind.Service"/>
-    /// app, and the caller must either share its resolved entry-point assembly or hold
-    /// <see cref="AppCapabilities.ServicesManage"/>. Returns <see langword="null"/> and the resolved
-    /// manifest when authorized; otherwise returns the denial result to return to the caller.
+    /// app, and the caller must either share its resolved entry-point assembly, be a child of the same
+    /// feature (ADR 0262), or hold <see cref="AppCapabilities.ServicesManage"/>. Returns
+    /// <see langword="null"/> and the resolved manifest when authorized; otherwise returns the denial
+    /// result to return to the caller.
     /// </summary>
     private ServiceControlDispatchResult? AuthorizeServiceControl(
         string callerAppId, string userId, string targetAppId, AuthenticatedPrincipal principal, out AppManifest? target)
@@ -844,10 +940,18 @@ public sealed class AppIntentDispatcher
             && _orchestrator.TryGetDescriptor(targetAppId, out AppDescriptor? targetDescriptor)
             && ReferenceEquals(caller.Assembly, targetDescriptor.Assembly);
 
+        // A feature controls the services it provides (ADR 0262). Its code loads one child at a
+        // time (ADR 0047, Os#621), so a sibling service may have no descriptor yet: the catalog says
+        // which feature each child belongs to (Os#625).
+        bool sameFeature =
+            manifest.Parent is { } featureId
+            && _catalog.Manifests.TryGetValue(callerAppId, out AppManifest? callerManifest)
+            && string.Equals(callerManifest.Parent, featureId, StringComparison.Ordinal);
+
         bool hasServicesManage = _grants.Evaluate(
             callerAppId, userId, AppCapabilities.ServicesManage, principal.Authority, AppAuthority.User).Granted;
 
-        if (!sameAssembly && !hasServicesManage)
+        if (!sameAssembly && !sameFeature && !hasServicesManage)
         {
             return new ServiceControlDispatchResult(ServiceControlDispatchStatus.CapabilityDenied, ErrorCode: "service.capability-denied");
         }

@@ -302,6 +302,9 @@ Kazo.Os.Platform.Blazor.Dialogs.OpenFileDialogPresentation.Equals(Kazo.Os.Platfo
 Kazo.Os.Platform.Blazor.Dialogs.OpenFileDialogPresentation.OpenFileDialogPresentation(System.Guid Id, string! AppId, System.Guid AppInstanceId, Kazo.Os.Simulation.Abstractions.Processes.ProcessId ProcessId, string! UserId, Kazo.Os.Simulation.Abstractions.Gateways.IAppFileSystemGateway! FileSystem, Kazo.Os.AppSdk.Blazor.OpenFileDialogRequest! Request) -> void
 Kazo.Os.Platform.Blazor.Dialogs.OpenFileDialogPresentation.Request.get -> Kazo.Os.AppSdk.Blazor.OpenFileDialogRequest!
 Kazo.Os.Platform.Blazor.Dialogs.OpenFileDialogPresentation.Request.init -> void
+Kazo.Os.Platform.Blazor.Dialogs.OpenWithProgramChooser
+Kazo.Os.Platform.Blazor.Dialogs.OpenWithProgramChooser.ChooseAsync(Kazo.Os.AppSdk.IAppExecutionContext! app, Kazo.Os.AppSdk.Programs.ProgramLaunch! program, System.Collections.Generic.IReadOnlyList<string!>! appIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Kazo.Os.Platform.Core.Programs.ProgramChoice!>
+Kazo.Os.Platform.Blazor.Dialogs.OpenWithProgramChooser.OpenWithProgramChooser(Kazo.Os.Platform.Blazor.Dialogs.DialogCoordinator! dialogs) -> void
 Kazo.Os.Platform.Blazor.Dialogs.ProvidedFileDialog
 Kazo.Os.Platform.Blazor.Dialogs.ProvidedFileDialog.Coordinator.get -> Kazo.Os.Platform.Blazor.Dialogs.DialogCoordinator!
 Kazo.Os.Platform.Blazor.Dialogs.ProvidedFileDialog.Coordinator.set -> void
@@ -618,6 +621,13 @@ Kazo.Os.Platform.Blazor.Security.DangerousCapabilityApprovalOverlay.Broker.get -
 Kazo.Os.Platform.Blazor.Security.DangerousCapabilityApprovalOverlay.Broker.set -> void
 Kazo.Os.Platform.Blazor.Security.DangerousCapabilityApprovalOverlay.DangerousCapabilityApprovalOverlay() -> void
 Kazo.Os.Platform.Blazor.Security.DangerousCapabilityApprovalOverlay.Dispose() -> void
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.Changed -> System.EventHandler?
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.Dispose() -> void
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.FeatureSettingsPages(Kazo.Os.Platform.Core.AppCatalog! catalog, Kazo.Os.Platform.Core.Lifecycle.IAppEnablementRegistry! enablement, Kazo.Os.Simulation.Abstractions.Sessions.ISessionService! sessions, System.Func<Kazo.Os.Platform.Core.Roles.FeatureRoleService?>! roles, System.Func<System.Globalization.CultureInfo!>! culture, System.Func<bool>! isMobile, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<(Kazo.Os.Platform.Core.Discovery.AppDescriptor? Descriptor, string? Error)>!>! descriptors, Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.StartPage! start, System.Func<Kazo.Os.Simulation.Abstractions.Processes.ProcessId, Kazo.Os.Simulation.Abstractions.Processes.ProcessExitReason, System.Threading.Tasks.Task<bool>!>! stop) -> void
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.GetPages(Kazo.Os.AppSdk.IAppExecutionContext! host) -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Blazor.Settings.FeatureSettingsPageInfo!>!
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.OpenAsync(Kazo.Os.AppSdk.IAppExecutionContext! host, string! pageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Blazor.Settings.FeatureSettingsPageStart!>!
+Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.StartPage
 Kazo.Os.Platform.Blazor.Shell.AppLaunchProgress
 Kazo.Os.Platform.Blazor.Shell.AppLaunchProgress.AppLaunchProgress() -> void
 Kazo.Os.Platform.Blazor.Shell.AppLaunchProgress.Dispose() -> void
@@ -868,6 +878,8 @@ Kazo.Os.Platform.Blazor.Windows.AppBackHandlerRegistry.NavigateForwardAsync(Kazo
 Kazo.Os.Platform.Blazor.Windows.AppBackHandlerRegistry.Register(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.IAppBackHandler! handler) -> System.IDisposable!
 Kazo.Os.Platform.Blazor.Windows.AppBackHandlerRegistry.RegisterForward(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.IAppForwardHandler! handler) -> System.IDisposable!
 Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary
+Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary.AllowClose.get -> bool
+Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary.AllowClose.set -> void
 Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary.AppContext.get -> Kazo.Os.AppSdk.IAppExecutionContext?
 Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary.AppContext.set -> void
 Kazo.Os.Platform.Blazor.Windows.AppErrorBoundary.AppErrorBoundary() -> void
@@ -1105,6 +1117,7 @@ abstract Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation.<Clone>$() -> Kazo.O
 abstract Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation.<Clone>$() -> Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation!
 const Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.NotificationSource = "org.kazoos.display" -> string!
 const Kazo.Os.Platform.Blazor.LazyLoading.HostBuildNumber.MetadataKey = "KazoOsBuildNumber" -> string!
+const Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.PageArgument = "--type=settings-page" -> string!
 const Kazo.Os.Platform.Blazor.Shell.DesktopSurfaceHost.DesktopAppId = "org.kazoos.desktop" -> string!
 const Kazo.Os.Platform.Blazor.Shell.UpdateReadyNotification.RestartActionId = "kazoos.update.restart" -> string!
 const Kazo.Os.Platform.Blazor.Shell.UpdateReadyNotification.SourceAppId = "org.kazoos.update" -> string!
@@ -1325,6 +1338,7 @@ virtual Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation.PrintMembers(System.T
 virtual Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation.EqualityContract.get -> System.Type!
 virtual Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation.Equals(Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation? other) -> bool
 virtual Kazo.Os.Platform.Blazor.Dialogs.FileDialogPresentation.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages.StartPage.Invoke(string! appId, Kazo.Os.Simulation.Abstractions.Sessions.AuthenticatedPrincipal! principal, Kazo.Os.Simulation.Abstractions.Processes.ProcessId parentPid, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Core.Lifecycle.AppLaunchResult!>!
 virtual Kazo.Os.Platform.Blazor.Sites.KazoWebSiteHost.StartRenderer.Invoke(string! appId, Kazo.Os.Simulation.Abstractions.Sessions.AuthenticatedPrincipal! principal, Kazo.Os.Simulation.Abstractions.Processes.ProcessId parentPid, System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Core.Lifecycle.AppLaunchResult!>!
 ~override Kazo.Os.Platform.Blazor.Controls.PlatformComplexControlsProof.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Dialogs.AppChooserDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

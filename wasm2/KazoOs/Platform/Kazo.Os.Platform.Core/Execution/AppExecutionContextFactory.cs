@@ -198,6 +198,12 @@ public sealed class AppExecutionContextFactory
     }
 
     /// <summary>
+    /// Gets the per-user event journals behind <see cref="IAppExecutionContext.UserEvents"/> (ADR 0254);
+    /// <see langword="null"/> leaves every app without one.
+    /// </summary>
+    public Diagnostics.IUserEventLog? UserEvents { get; init; }
+
+    /// <summary>
     /// Gets the service behind <see cref="IAppExecutionContext.Background"/> (ADR 0128): each task
     /// becomes a child process of the app. Lazy because the service reaches the orchestrator (the app's
     /// descriptor) and the remote host, which depend on this factory. <see langword="null"/> keeps the
@@ -272,6 +278,7 @@ public sealed class AppExecutionContextFactory
                 InstalledLibraries = _appCatalog.InstalledLibraries,
                 Capabilities = _appCatalog.Capabilities,
                 PermissionStore = _appCatalog.PermissionStore,
+                UserEvents = UserEvents,
             };
 
     /// <summary>
@@ -353,7 +360,8 @@ public sealed class AppExecutionContextFactory
         AppCatalogGateway? catalogGateway = _appCatalog is null
             ? null
             : new AppCatalogGateway(
-                _appCatalog.Catalog, _appCatalog.Enablement, _appCatalog.FileAssociations, _appCatalog.Installation, principal, capabilities);
+                _appCatalog.Catalog, _appCatalog.Enablement, _appCatalog.FileAssociations, _appCatalog.Installation, principal, capabilities,
+                _appCatalog.ProgramFormats);
         AppManagementGateway? managementGateway = CreateManagementGateway(capabilities, manifest, principal, isRootElevated, language);
         AppClipboardGateway clipboardGateway = new(_clipboard, capabilities, process.SessionId, process.Pid);
 
@@ -375,6 +383,9 @@ public sealed class AppExecutionContextFactory
             {
                 RelayPolicy = RelayPolicy,
                 Lifetime = cancellationToken,
+                // ADR 0255 §1, ADR 0292 §1: only a Feature files its connections under flow identities.
+                IsFeature = manifest.Kind == AppKind.Feature,
+                UserId = userId,
                 // ADR 0282 §4 and ADR 0284: the only hosts a direct request may reach.
                 DirectHosts = manifest.DirectNetworkHosts ?? [],
                 ProviderHosts = AppDriveProviders.HostsOf(manifest),
@@ -479,6 +490,19 @@ public sealed class AppExecutionContextFactory
         if (TimeZones is { } timeZones)
         {
             context.SessionTimeZone = () => timeZones.TimeZone;
+        }
+
+        if (UserEvents is { } userEvents)
+        {
+            // ADR 0254: the journal of the user the app runs for, behind events.write; the app and the
+            // process come from this context, the sender from the launch, read at each write.
+            context.UserEvents = new AppUserEventsGateway(
+                userEvents,
+                capabilities,
+                Diagnostics.UserEventOwner.Of(principal),
+                manifest.Id,
+                process.Pid.Value,
+                () => context.Sender);
         }
 
         if (_metrics?.CrossOriginIsolation is { } isolation)
@@ -598,6 +622,10 @@ public sealed class AppExecutionContextFactory
                 GuestRequests = _administration.GuestRequests,
                 // ADR 0247 §1: Settings ▸ Users and kazorole grant and revoke the roles of the features.
                 Roles = _appCatalog?.Roles,
+                // ADR 0254 §3: an administrator reads another account's event journal.
+                UserEvents = UserEvents,
+                Audit = _administration.Audit,
+                Clock = () => _clock.UtcNow,
             },
             new AppComponentProviderAdministrationGateway(_administration.ComponentProviders, _administration.ApprovalPrompt, capabilities, gate),
             new AppFileMenuEntryAdministrationGateway(_administration.FileMenuEntries, capabilities, language));
@@ -672,6 +700,9 @@ public sealed record AppCatalogGatewayServices(
     Func<Elevation.IAdministratorAuthenticationAgent>? AuthenticationAgent = null,
     Func<Apps.AppAssetStore>? Assets = null)
 {
+    /// <summary>Finds the type of a file, behind <c>KazoApps.GetFileTypeAsync</c> (ADR 0289 §5); resolved at the first use.</summary>
+    public Func<Kazo.Os.Platform.Core.Programs.ProgramFormatService?>? ProgramFormats { get; init; }
+
     /// <summary>
     /// Gets the installer of apps from their GitHub repository (ADR 0182) behind
     /// <c>KazoAppPackages</c>; <see langword="null"/> leaves it unsupported.

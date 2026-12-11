@@ -780,6 +780,12 @@ internal static class WireCodec
 
                 WriteStrings(writer, "ex", handler.Extensions);
                 WriteStrings(writer, "ac", handler.Actions);
+                WriteOptional(writer, "iu", handler.IconUrl);
+                if (handler.Priority != 0)
+                {
+                    writer.WriteNumber("pr", handler.Priority);
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -805,7 +811,12 @@ internal static class WireCodec
             app.GetFlag("sys"),
             app.GetFlag("hid"),
             [.. app.GetProperty("fh").EnumerateArray().Select(static handler => new KazoAppFileHandler(
-                handler.GetOptionalString("mt"), ReadStrings(handler, "ex"), ReadStrings(handler, "ac")))])
+                handler.GetOptionalString("mt"), ReadStrings(handler, "ex"), ReadStrings(handler, "ac"))
+            {
+                // ADR 0293: a file type's icon and priority, so a worker app sees them too.
+                IconUrl = handler.GetOptionalString("iu"),
+                Priority = handler.TryGetProperty("pr", out JsonElement priority) ? priority.GetInt32() : 0
+            })])
         {
             Urls = app.TryGetProperty("u", out _) ? ReadStrings(app, "u") : [],
             Capabilities = app.TryGetProperty("cp", out _) ? ReadStrings(app, "cp") : []
@@ -1328,6 +1339,28 @@ internal static class WireCodec
         element.TryGetProperty("ca", out _) ? ReadStrings(element, "ca") : null,
         element.GetOptionalString("ec"));
 
+    /// <summary>Writes the program a process was launched to run (ADR 0289 §4) as the object <paramref name="name"/>.</summary>
+    public static void WriteProgramLaunch(Utf8JsonWriter writer, string name, Kazo.Os.AppSdk.Programs.ProgramLaunch program)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("p", program.Path);
+        if (program.MediaType is { } mediaType)
+        {
+            writer.WriteString("mt", mediaType);
+        }
+
+        writer.WriteNumber("d", (int)program.Detail);
+        WriteStrings(writer, "a", program.Arguments);
+        writer.WriteEndObject();
+    }
+
+    /// <summary>Reads what <see cref="WriteProgramLaunch"/> wrote.</summary>
+    public static Kazo.Os.AppSdk.Programs.ProgramLaunch ReadProgramLaunch(JsonElement element) => new(
+        element.GetString("p"),
+        element.GetOptionalString("mt"),
+        (Kazo.Os.AppSdk.Programs.ProgramDetail)element.GetInt32("d"),
+        ReadStrings(element, "a"));
+
     /// <summary>Writes one intent delivered to a process (ADR 0096, section 5) as the object <paramref name="name"/>.</summary>
     public static void WriteIntentDelivery(Utf8JsonWriter writer, string name, AppIntentDelivery delivery)
     {
@@ -1343,6 +1376,11 @@ internal static class WireCodec
             writer.WriteString("snd", sender);
         }
 
+        if (delivery.Sender is { } marked)
+        {
+            WriteIntentSender(writer, "sd", marked);
+        }
+
         WriteStrings(writer, "ar", delivery.Arguments);
         writer.WriteEndObject();
     }
@@ -1350,8 +1388,29 @@ internal static class WireCodec
     public static AppIntentDelivery ReadIntentDelivery(JsonElement element) =>
         new(element.GetString("id"), element.GetOptionalString("pl"), element.GetOptionalString("snd"))
         {
-            Arguments = ReadStrings(element, "ar")
+            Arguments = ReadStrings(element, "ar"),
+            Sender = element.GetOptional("sd") is { } sender ? ReadIntentSender(sender) : null
         };
+
+    /// <summary>Writes the sender the OS marked on a launch or an intent (ADR 0253) as the object <paramref name="name"/>.</summary>
+    public static void WriteIntentSender(Utf8JsonWriter writer, string name, KazoIntentSender sender)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("a", sender.AppId);
+        writer.WriteString("u", sender.UserId);
+        writer.WriteNumber("k", (int)sender.Kind);
+        writer.WriteEndObject();
+    }
+
+    public static KazoIntentSender ReadIntentSender(JsonElement element)
+    {
+        // A kind this OS does not know (a corrupt message) reads as the OS itself, never as another kind.
+        KazoIntentSenderKind kind = (KazoIntentSenderKind)element.GetInt32("k");
+        return new(
+            element.GetString("a"),
+            element.GetString("u"),
+            Enum.IsDefined(kind) ? kind : KazoIntentSenderKind.System);
+    }
 
     public static void WriteClipboardFiles(Utf8JsonWriter writer, KazoClipboardFileList? files)
     {
@@ -1469,5 +1528,125 @@ internal static class WireCodec
             element.TryGetProperty("so", out _) ? ReadTime(element, "so") : null,
             element.GetOptional("ec")?.GetInt32(),
             element.GetOptional("er") is { } reason ? (ProcessExitReason)reason.GetInt32() : null);
+    }
+
+    // ---- User events (ADR 0254) ---------------------------------------------------------------
+
+    public static void WriteUserEvent(Utf8JsonWriter writer, Kazo.Os.AppSdk.UserEvents.KazoUserEvent userEvent)
+    {
+        writer.WriteString("k", userEvent.Kind);
+        writer.WriteString("m", userEvent.Message);
+        writer.WriteNumber("s", (int)userEvent.Severity);
+        WriteEventSubject(writer, userEvent.Subject);
+        if (userEvent.Properties is not null)
+        {
+            WriteDictionary(writer, "pr", userEvent.Properties);
+        }
+    }
+
+    public static Kazo.Os.AppSdk.UserEvents.KazoUserEvent ReadUserEvent(JsonElement element) => new(
+        element.GetString("k"),
+        element.GetString("m"),
+        ReadEventSubject(element),
+        (Kazo.Os.AppSdk.UserEvents.KazoEventSeverity)element.GetInt32("s"),
+        element.TryGetProperty("pr", out _) ? ReadDictionary(element, "pr") : null);
+
+    public static void WriteUserEventFilter(Utf8JsonWriter writer, Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter filter)
+    {
+        WriteOptionalString(writer, "k", filter.Kind);
+        WriteOptionalString(writer, "st", filter.SubjectType);
+        WriteOptionalString(writer, "si", filter.SubjectId);
+        WriteOptionalString(writer, "q", filter.Search);
+        if (filter.MinimumSeverity is { } severity)
+        {
+            writer.WriteNumber("ms", (int)severity);
+        }
+
+        if (filter.Since is { } since)
+        {
+            WriteTime(writer, "sn", since);
+        }
+
+        writer.WriteNumber("l", filter.Limit);
+    }
+
+    public static Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter ReadUserEventFilter(JsonElement element) => new()
+    {
+        Kind = element.GetOptionalString("k"),
+        SubjectType = element.GetOptionalString("st"),
+        SubjectId = element.GetOptionalString("si"),
+        Search = element.GetOptionalString("q"),
+        MinimumSeverity = element.GetOptional("ms") is { } severity ? (Kazo.Os.AppSdk.UserEvents.KazoEventSeverity)severity.GetInt32() : null,
+        Since = element.TryGetProperty("sn", out _) ? ReadTime(element, "sn") : null,
+        Limit = element.GetInt32("l"),
+    };
+
+    public static void WriteUserEventEntries(Utf8JsonWriter writer, IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry> entries)
+    {
+        writer.WriteStartArray("ev");
+        foreach (Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry entry in entries)
+        {
+            writer.WriteStartObject();
+            WriteTime(writer, "t", entry.TimestampUtc);
+            writer.WriteString("a", entry.AppId);
+            if (entry.ProcessId is { } pid)
+            {
+                writer.WriteNumber("p", pid);
+            }
+
+            writer.WriteString("k", entry.Kind);
+            writer.WriteString("m", entry.Message);
+            writer.WriteNumber("s", (int)entry.Severity);
+            WriteEventSubject(writer, entry.Subject);
+            WriteDictionary(writer, "pr", entry.Properties);
+            WriteOptionalString(writer, "snd", entry.SenderAppId);
+            // ADR 0291 (345 A): how the sender asked, read back like in-process.
+            WriteOptionalString(writer, "sk", entry.SenderKind);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    public static IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry> ReadUserEventEntries(JsonElement element) =>
+        [.. element.GetProperty("ev").EnumerateArray().Select(static item => new Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry(
+            ReadTime(item, "t"),
+            item.GetString("a"),
+            item.GetOptional("p")?.GetInt64(),
+            item.GetString("k"),
+            item.GetString("m"),
+            ReadEventSubject(item),
+            (Kazo.Os.AppSdk.UserEvents.KazoEventSeverity)item.GetInt32("s"),
+            ReadDictionary(item, "pr"),
+            item.GetOptionalString("snd"))
+        {
+            SenderKind = item.GetOptionalString("sk"),
+        })];
+
+    private static void WriteEventSubject(Utf8JsonWriter writer, Kazo.Os.AppSdk.UserEvents.KazoEventSubject? subject)
+    {
+        if (subject is null)
+        {
+            return;
+        }
+
+        writer.WriteStartObject("sj");
+        writer.WriteString("t", subject.Type);
+        writer.WriteString("i", subject.Id);
+        writer.WriteString("n", subject.DisplayName);
+        writer.WriteEndObject();
+    }
+
+    private static Kazo.Os.AppSdk.UserEvents.KazoEventSubject? ReadEventSubject(JsonElement element) =>
+        element.GetOptional("sj") is { } subject
+            ? new Kazo.Os.AppSdk.UserEvents.KazoEventSubject(subject.GetString("t"), subject.GetString("i"), subject.GetString("n"))
+            : null;
+
+    private static void WriteOptionalString(Utf8JsonWriter writer, string name, string? value)
+    {
+        if (value is not null)
+        {
+            writer.WriteString(name, value);
+        }
     }
 }

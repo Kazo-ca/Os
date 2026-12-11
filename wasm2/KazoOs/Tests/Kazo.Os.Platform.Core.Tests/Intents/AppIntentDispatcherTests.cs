@@ -28,7 +28,7 @@ namespace Kazo.Os.Platform.Core.Tests.Intents;
 /// Tests for `P1-APP-007`: capability-gated dispatch of launch, open-file, execute-command, and
 /// deferred-UI intents.
 /// </summary>
-public sealed class AppIntentDispatcherTests
+public sealed partial class AppIntentDispatcherTests
 {
     [Fact]
     public async Task Launching_another_app_is_denied_without_the_apps_launch_capability()
@@ -97,6 +97,73 @@ public sealed class AppIntentDispatcherTests
             "org.kazoos.notepad", principal.UserId.ToString(), "org.kazoos.waiter", principal);
 
         Assert.Equal(ServiceControlDispatchStatus.Succeeded, result.Status);
+    }
+
+    [Fact]
+    public async Task A_feature_child_controls_a_service_of_its_feature_whose_code_is_not_loaded_yet()
+    {
+        // Os#625: a feature's code loads one child at a time (ADR 0047, Os#621), so the sibling
+        // service has no descriptor yet and the same-assembly check alone would refuse.
+        FeatureManifests feature = AppDefinitionMapper.ToFeatureManifests(new ServicesFeature(), KazoOsSdk.Version);
+        AppEntryPointManifest entryPoint = new("Kazo.Os.Platform.Core.Tests", typeof(WaiterServiceApp).FullName!);
+        FeatureManifests other = AppDefinitionMapper.ToFeatureManifests(new OtherServicesFeature(), KazoOsSdk.Version);
+        AppManifest[] children =
+        [
+            .. feature.Children.Concat(other.Children).Select(child => child with { EntryPoint = entryPoint }),
+        ];
+        Fixture fixture = new(
+            systemAppIds: [],
+            notLoadedAppIds: [ServicesFeatureHostId],
+            [feature.Feature, other.Feature, .. children, EchoManifest()]);
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        string userId = principal.UserId.ToString();
+
+        ServiceControlDispatchResult sibling = await fixture.Dispatcher.SetServiceStartModeAsync(
+            ServicesFeatureId + ".worker", userId, ServicesFeatureHostId, principal, ServiceStartMode.Automatic);
+        ServiceControlDispatchResult outsider = await fixture.Dispatcher.SetServiceStartModeAsync(
+            "org.kazoos.echo", userId, ServicesFeatureHostId, principal, ServiceStartMode.Automatic);
+        ServiceControlDispatchResult otherFeature = await fixture.Dispatcher.SetServiceStartModeAsync(
+            OtherServicesFeatureId + ".worker", userId, ServicesFeatureHostId, principal, ServiceStartMode.Automatic);
+
+        Assert.Equal(ServiceControlDispatchStatus.Succeeded, sibling.Status);
+        Assert.Equal(ServiceControlDispatchStatus.CapabilityDenied, outsider.Status);
+        Assert.Equal(ServiceControlDispatchStatus.CapabilityDenied, otherFeature.Status);
+    }
+
+    private const string OtherServicesFeatureId = "org.kazoos.other-services-feature";
+
+    /// <summary>Another feature, whose children must not control the first feature's services.</summary>
+    private sealed class OtherServicesFeature : FeatureDefinition
+    {
+        public override string Id => OtherServicesFeatureId;
+
+        public override string Name => "Other services feature";
+
+        public override string PublisherId => "org.kazoos";
+
+        public override IReadOnlyList<FeatureEntryPoint> EntryPoints =>
+        [
+            new("worker", "Worker", AppKind.Service, typeof(WaiterServiceApp)),
+        ];
+    }
+
+    private const string ServicesFeatureId = "org.kazoos.services-feature";
+    private const string ServicesFeatureHostId = ServicesFeatureId + ".host";
+
+    /// <summary>A feature with two service children (ADR 0260 §2, ADR 0262).</summary>
+    private sealed class ServicesFeature : FeatureDefinition
+    {
+        public override string Id => ServicesFeatureId;
+
+        public override string Name => "Services feature";
+
+        public override string PublisherId => "org.kazoos";
+
+        public override IReadOnlyList<FeatureEntryPoint> EntryPoints =>
+        [
+            new("host", "Host", AppKind.Service, typeof(WaiterServiceApp)),
+            new("worker", "Worker", AppKind.Service, typeof(WaiterServiceApp)),
+        ];
     }
 
     [Fact]
@@ -717,6 +784,77 @@ public sealed class AppIntentDispatcherTests
         Assert.Equal("intent.show-settings.no-settings-app", result.ErrorCode);
     }
 
+    // ---- ADR 0249 §4: ShowSettingsPageIntent ----
+
+    [Fact]
+    public async Task Show_settings_page_opens_settings_on_the_page_for_a_caller_with_apps_launch()
+    {
+        Fixture fixture = new([.. PageFeature().All, SettingsManifest()]);
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        fixture.Grant("org.kazoos.shell", principal, AppCapabilities.AppsLaunch);
+
+        AppIntentDispatchResult result = await fixture.DispatchAsync(principal, new ShowSettingsPageIntent(PageId));
+
+        Assert.Equal(AppIntentDispatchStatus.Dispatched, result.Status);
+        Assert.Equal(AppIntentDispatcher.SettingsAppId, result.Process!.AppId);
+        Assert.Equal(["--page=" + PageId], Arguments(result));
+    }
+
+    [Fact]
+    public async Task Show_settings_page_needs_apps_launch()
+    {
+        Fixture fixture = new([.. PageFeature().All, SettingsManifest()]);
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+
+        AppIntentDispatchResult result = await fixture.DispatchAsync(principal, new ShowSettingsPageIntent(PageId));
+
+        Assert.Equal(AppIntentDispatchStatus.CapabilityDenied, result.Status);
+    }
+
+    [Fact]
+    public async Task Show_settings_page_of_an_app_that_is_not_a_settings_page_is_not_found()
+    {
+        Fixture fixture = new([.. PageFeature().All, NotepadManifest(), SettingsManifest()]);
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        fixture.Grant("org.kazoos.shell", principal, AppCapabilities.AppsLaunch);
+
+        AppIntentDispatchResult result = await fixture.DispatchAsync(principal, new ShowSettingsPageIntent("org.kazoos.notepad"));
+
+        Assert.Equal(AppIntentDispatchStatus.NotFound, result.Status);
+        Assert.Equal("intent.show-settings-page.not-found", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Show_settings_page_of_a_disabled_feature_is_refused()
+    {
+        Fixture fixture = new([.. PageFeature().All, SettingsManifest()]);
+        fixture.Enablement.MarkDisabled([PageId]);
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        fixture.Grant("org.kazoos.shell", principal, AppCapabilities.AppsLaunch);
+
+        AppIntentDispatchResult result = await fixture.DispatchAsync(principal, new ShowSettingsPageIntent(PageId));
+
+        Assert.Equal(AppIntentDispatchStatus.Disabled, result.Status);
+        Assert.Equal("intent.show-settings-page.disabled", result.ErrorCode);
+    }
+
+    private const string PageId = "org.test.pages.admin";
+
+    /// <summary>A feature with one settings page (ADR 0249 §2).</summary>
+    private sealed class PagesFeature : FeatureDefinition
+    {
+        public override string Id => "org.test.pages";
+
+        public override string Name => "Pages";
+
+        public override string PublisherId => "org.kazoos";
+
+        public override IReadOnlyList<FeatureEntryPoint> EntryPoints =>
+            [new("admin", "Administration", AppKind.SettingsPage, typeof(PagesFeature))];
+    }
+
+    private static FeatureManifests PageFeature() => AppDefinitionMapper.ToFeatureManifests(new PagesFeature(), KazoOsSdk.Version);
+
     // ---- ADR 0096, section 5: app-defined intents ----
 
     private const string ShareIntent = "org.test.intent.share.v1";
@@ -1179,6 +1317,18 @@ public sealed class AppIntentDispatcherTests
 
         /// <summary>A kernel whose host declared <paramref name="systemAppIds"/> system apps (ADR 0048).</summary>
         internal Fixture(IReadOnlyCollection<string> systemAppIds, params AppManifest[] manifests)
+            : this(systemAppIds, notLoadedAppIds: [], manifests)
+        {
+        }
+
+        /// <summary>
+        /// A kernel whose host has not loaded the code of <paramref name="notLoadedAppIds"/> yet, as a
+        /// browser host before their first launch (ADR 0047): they have no descriptor.
+        /// </summary>
+        internal Fixture(
+            IReadOnlyCollection<string> systemAppIds,
+            IReadOnlyCollection<string> notLoadedAppIds,
+            params AppManifest[] manifests)
         {
             FixedTimeProvider timeProvider = new(_now);
             InMemoryFileSystemRepository repository = new(
@@ -1235,13 +1385,16 @@ public sealed class AppIntentDispatcherTests
             // here) -- discover only the non-Window manifests so an intentionally-unresolvable
             // Window entry never poisons AppDiscoveryResult.Descriptors (all-or-nothing per catalog)
             // for the manifests that ARE meant to resolve for real.
-            AppCatalogBuildResult discoveryCatalogResult = AppCatalog.Build(manifests.Where(m => m.Kind != AppKind.Window));
+            // A settings page (ADR 0249) is a Blazor component too: like a window, it is not discovered here.
+            AppCatalogBuildResult discoveryCatalogResult = AppCatalog.Build(manifests.Where(m => m.Kind is not (AppKind.Window or AppKind.SettingsPage)));
             AppDiscoveryResult discovery = AppEntryPointDiscovery.Discover(discoveryCatalogResult.Catalog!, hostAssemblies);
 
+            // A feature has no entry point (ADR 0260), hence no descriptor.
             Dictionary<string, AppDescriptor> descriptors = new(StringComparer.Ordinal);
-            foreach (AppManifest manifest in manifests)
+            foreach (AppManifest manifest in manifests.Where(manifest =>
+                manifest.Kind != AppKind.Feature && !notLoadedAppIds.Contains(manifest.Id)))
             {
-                descriptors[manifest.Id] = manifest.Kind == AppKind.Window
+                descriptors[manifest.Id] = manifest.Kind is AppKind.Window or AppKind.SettingsPage
                     ? new AppDescriptor(manifest, typeof(object), typeof(object).Assembly)
                     : discovery.Descriptors![manifest.Id];
             }

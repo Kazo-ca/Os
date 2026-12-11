@@ -89,6 +89,35 @@ public sealed class XdgMimeCommandTests
     }
 
     [Fact]
+    public async Task Query_filetype_answers_like_the_shell()
+    {
+        FakeAppCatalogGateway catalog = Catalog();
+        catalog.FileType = static (header, extension) => header == "hello" && extension == ".txt" ? "application/x-executable" : null;
+
+        Run detected = await RunAsync(catalog, "query", "filetype", "notes.txt");
+        Run unknown = await RunAsync(catalog, "query", "filetype", "archive.qqq");
+
+        Assert.Equal("application/x-executable", detected.Stdout.Trim());
+        Assert.Equal(".qqq", unknown.Stdout.Trim());
+    }
+
+    [Fact]
+    public async Task Default_sets_open_and_execute_when_the_app_declares_both()
+    {
+        FakeAppCatalogGateway catalog = Catalog()
+            .WithApp(FakeAppCatalogGateway.Window("org.example.wine", "Wine", new KazoAppFileHandler("application/x-pe", [".exe"], ["open", "execute"])))
+            .WithApp(FakeAppCatalogGateway.Window("org.example.run", "Run", new KazoAppFileHandler("application/x-elf", [], ["execute"])));
+
+        Run both = await RunAsync(catalog, "default", "org.example.wine", "application/x-pe");
+        Run executeOnly = await RunAsync(catalog, "default", "org.example.run", "application/x-elf");
+
+        Assert.Equal((0, 0), (both.ExitCode, executeOnly.ExitCode));
+        Assert.Equal(
+            ["application/x-pe|open", "application/x-pe|execute", "application/x-elf|execute"],
+            catalog.UserDefaults.Select(static row => $"{row.Target}|{row.Action}"));
+    }
+
+    [Fact]
     public async Task Query_filetype_of_a_missing_file_exits_2()
     {
         Run run = await RunAsync(Catalog(), "query", "filetype", "missing.txt");

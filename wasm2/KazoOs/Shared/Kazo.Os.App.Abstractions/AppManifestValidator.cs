@@ -63,6 +63,7 @@ public static partial class AppManifestValidator
         ValidateDirectNetworkHosts(manifest, errors);
         ValidateProvidedServices(manifest, errors);
         ValidateDriveProviders(manifest, errors);
+        ValidateFormatDetectors(manifest, errors);
         ValidateDeclaredTopicPermissions(manifest.Id, manifest.DeclaredTopicPermissions, errors);
         ValidateDependencies(manifest.Dependencies, errors);
         ValidateAssets(manifest.Assets, errors);
@@ -515,9 +516,10 @@ public static partial class AppManifestValidator
         {
             AddError(errors, "manifest.execution.invalid", "execution", "Execution must be mainThread, pool, dedicated or web.");
         }
-        else if (manifest.Kind == AppKind.Window && execution != AppExecutionHost.MainThread)
+        else if (manifest.Kind is AppKind.Window or AppKind.SettingsPage && execution != AppExecutionHost.MainThread)
         {
-            AddError(errors, "manifest.execution.window", "execution", "Window apps run on the main thread: they need the DOM.");
+            // ADR 0249 §2: a settings page is drawn in the Settings window, so it needs the DOM too.
+            AddError(errors, "manifest.execution.window", "execution", "Window apps and settings pages run on the main thread: they need the DOM.");
         }
         else if (manifest.Kind == AppKind.Web && execution is not (AppExecutionHost.Web or AppExecutionHost.MainThread))
         {
@@ -611,10 +613,8 @@ public static partial class AppManifestValidator
             AddError(errors, "manifest.terminal.forbidden", "terminal", "Only terminal apps can declare command metadata.");
         }
 
-        if (manifest.Kind != AppKind.Window && manifest.FileHandlers.Count > 0)
-        {
-            AddError(errors, "manifest.fileHandlers.forbidden", "fileHandlers", "Only window apps can declare file handlers.");
-        }
+        ValidateFileHandlerKind(manifest, errors);
+        ValidateSettingsPage(manifest, errors);
 
         if (manifest.Kind != AppKind.Window && manifest.SupportsBack)
         {
@@ -646,6 +646,34 @@ public static partial class AppManifestValidator
 
             ValidateUniqueValues(handler.Extensions, "fileHandlers.extensions", errors);
             ValidateUniqueValues(handler.Actions, "fileHandlers.actions", errors);
+            ValidateExecuteAction(handler, errors);
+            ValidateFileHandlerIcon(handler, manifest.Assets, errors);
+        }
+    }
+
+    /// <summary>
+    /// Checks a file type's icon (ADR 0293 §1): a package-relative path of an image the manifest
+    /// declares in <c>assets</c>, like the app's own icon.
+    /// </summary>
+    private static void ValidateFileHandlerIcon(
+        FileHandlerManifest handler,
+        IReadOnlyList<AssetManifest> assets,
+        List<ManifestValidationError> errors)
+    {
+        if (handler.Icon is not { } icon)
+        {
+            return;
+        }
+
+        ValidatePackageRelativePath(icon, "fileHandlers.icon", errors);
+        AssetManifest? asset = assets.FirstOrDefault(item => string.Equals(item.Path, icon, StringComparison.Ordinal));
+        if (asset is null)
+        {
+            AddError(errors, "manifest.fileHandler.icon.undeclared", "fileHandlers.icon", $"File type icon '{icon}' is not declared in assets.");
+        }
+        else if (asset.Kind != AssetKind.Image)
+        {
+            AddError(errors, "manifest.fileHandler.icon.not-image", "fileHandlers.icon", $"File type icon '{icon}' is declared as {asset.Kind}, not as an image.");
         }
     }
 
@@ -1285,12 +1313,31 @@ public static partial class AppManifestValidator
         }
     }
 
+    /// <summary>
+    /// ADR 0249 §2 and ADR 0260 §5: a settings page is an entry point of a feature
+    /// (<c>manifest.feature.only</c> for an app without a parent), and only a settings page declares
+    /// the <c>settingsPage</c> options.
+    /// </summary>
+    private static void ValidateSettingsPage(AppManifest manifest, List<ManifestValidationError> errors)
+    {
+        if (manifest.Kind == AppKind.SettingsPage && string.IsNullOrEmpty(manifest.Parent))
+        {
+            AddError(errors, "manifest.feature.only", "kind", "Only an entry point of a feature can be a settings page (ADR 0249 §2).");
+        }
+
+        if (manifest.SettingsPage is not null && manifest.Kind != AppKind.SettingsPage)
+        {
+            AddError(errors, "manifest.settingsPage.forbidden", "settingsPage", "Only a settings page declares settingsPage options.");
+        }
+    }
+
     private static void ValidateCapabilityKindCompatibility(
         AppKind kind,
         IReadOnlyList<string> capabilities,
         List<ManifestValidationError> errors)
     {
-        if (kind == AppKind.Window)
+        // ADR 0249 §2: a settings page is drawn in the Settings window and may open the OS dialogs.
+        if (kind is AppKind.Window or AppKind.SettingsPage)
         {
             return;
         }
