@@ -20,4 +20,23 @@
     <ProjectReference Include="..\..\..\Shared\Kazo.Os.AppSdk.Terminal\Kazo.Os.AppSdk.Terminal.csproj" />
   </ItemGroup>
 
+  <!--
+    ADR 0252 §1 and ADR 0290 §4: the Terminal uses Os-x86 through Ix86, as BoxedWine does. The
+    contracts are a shared library (ADR 0261) embedded in the Terminal's own package, not a NuGet
+    dependency: the Feature's copy is the one loaded when it is installed, and a host that takes
+    the Terminal package needs nothing else. The package only brings the file (from local-feed
+    until Os-x86 publishes it, answer 333 B); the direct reference is copied next to the Terminal,
+    so the hosts of this repository that reference the project get it too.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Os-x86.Interface" Version="0.1.0-alpha.e4b774d" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+    <Reference Include="OsX86.Interface" HintPath="$(PkgOs-x86_Interface)/lib/net10.0/OsX86.Interface.dll" />
+    <None Include="$(PkgOs-x86_Interface)/lib/net10.0/OsX86.Interface.dll" Pack="true" PackagePath="lib/net10.0" Visible="false" />
+    <None Include="$(PkgOs-x86_Interface)/lib/net10.0/OsX86.Interface.xml" Pack="true" PackagePath="lib/net10.0" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kazo.Os.Apps.Terminal.Tests" />
+  </ItemGroup>
+
 </Project>

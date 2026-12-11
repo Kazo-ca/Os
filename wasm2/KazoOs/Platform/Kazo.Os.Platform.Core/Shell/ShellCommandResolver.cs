@@ -8,7 +8,11 @@ public sealed record ShellCommandResolution(
     string AppId,
     AppManifest Manifest,
     string CommandName,
-    IReadOnlyList<string> Arguments);
+    IReadOnlyList<string> Arguments)
+{
+    /// <summary>Gets the program the command is launched to run (ADR 0251 §1), when its path was typed in the shell.</summary>
+    internal Kazo.Os.AppSdk.Programs.ProgramLaunch? Program { get; init; }
+}
 
 /// <summary>
 /// Resolves executable commands and static catalog aliases against registered catalog manifests

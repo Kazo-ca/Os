@@ -157,6 +157,8 @@ dist
 [Rr]elease/
 x64/
 x86/
+# The Terminal app keeps its Os-x86 program host in an X86 folder (ADR 0252): not a build output.
+!wasm2/KazoOs/Apps/System/Kazo.Os.Apps.Terminal/X86/
 bld/
 [Bb]in/
 [Oo]bj/

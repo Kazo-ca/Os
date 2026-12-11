@@ -21,8 +21,11 @@ public sealed partial class ExplorerFileView
     private string? _iconPackId;
     private int _iconPackGeneration;
 
-    /// <summary>The icons of the files: the pack's provider, or <see langword="null"/> for the built-in icons.</summary>
-    private IShellIconProvider? IconProvider => _iconProvider;
+    /// <summary>
+    /// The icons of the files: the pack, the apps' file-type icons and the built-in icons
+    /// (<see cref="AppFileTypeIconProvider"/>, ADR 0293 §4).
+    /// </summary>
+    private IShellIconProvider IconProvider => _iconProvider ??= new AppFileTypeIconProvider(_appFileTypes, _iconPack);
 
     /// <summary>
     /// The icon of an app shortcut (ADR 0232 §2): the pack's image of the app, else the app's own icon,
@@ -114,7 +117,7 @@ public sealed partial class ExplorerFileView
 
         _iconPackId = id;
         _iconPack = pack;
-        _iconProvider = pack is null ? null : new IconPackShellIconProvider(pack);
+        _iconProvider = null;
     }
 
     private async Task StopIconPackAsync()

@@ -163,6 +163,8 @@ internal sealed partial class AppManagementGateway
             await ActivateInstalledAppsAsync(CancellationToken.None).ConfigureAwait(false);
         }
 
+        WriteInstalledForUserEvents(plan);
+
         ICapabilityCatalog capabilities = PlanCapabilities(plan);
         return ToReport(root, personalCopies.TryGetValue(manifest.Id, out IReadOnlyList<string>? replaced) ? replaced.Count : 0, capabilities) with
         {
@@ -344,7 +346,20 @@ internal sealed partial class AppManagementGateway
 
         AppPackageSource removed = await Translate(() => packages.RemoveAsync(system, appId, by, cancellationToken)).ConfigureAwait(false);
         IReadOnlyList<string> disabled = await DisableDependentsAsync(appId, systemWide: true, system, user, cancellationToken).ConfigureAwait(false);
-        await ActivateInstalledAppsAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            if (feature)
+            {
+                // ADR 0288 §7: a removed feature forgets its "disabled" line, so a new install arrives
+                // enabled. ADR 0289 §2: it forgets its installation date too.
+                await ForgetFeatureAsync(appId, system, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            // The package is gone either way: the running catalog must learn it.
+            await ActivateInstalledAppsAsync(CancellationToken.None).ConfigureAwait(false);
+        }
         return ToPublic(appId, removed, systemWide: true, removed: true) with { DisabledDependents = disabled };
     }
 
@@ -583,6 +598,24 @@ internal sealed partial class AppManagementGateway
         }
     }
 
+    /// <summary>
+    /// Removes the feature's lines from <c>/etc/kazoos/features.config</c> (ADR 0288 §7, ADR 0289 §2). A
+    /// missing file means it has none; any other failure is reported, since a "disabled" line would
+    /// disable the next install.
+    /// </summary>
+    private static async ValueTask ForgetFeatureAsync(string featureId, IAppFileSystemGateway system, CancellationToken cancellationToken)
+    {
+        FileSystemError? error = await SettingsTextFile.EditAsync(
+                system, FeaturesConfigDocument.MachinePath, content => FeaturesConfigDocument.Forget(content, featureId), createIfMissing: false, cancellationToken)
+            .ConfigureAwait(false);
+        if (error is not null && error.Code != FileSystemErrorCode.NotFound)
+        {
+            throw new IOException(
+                $"{featureId} was removed, but {error.Path?.Value ?? FeaturesConfigDocument.MachinePath.Value} could not be updated ({error.Code}): "
+                + $"remove its line by hand, or a new install of {featureId} arrives disabled.");
+        }
+    }
+
     private static async ValueTask EditMachineFileAsync(
         IAppFileSystemGateway system, VirtualPath path, Func<string?, string> edit, CancellationToken cancellationToken)
     {
@@ -659,5 +692,25 @@ internal sealed partial class AppManagementGateway
         return await agent.AuthenticateAsync(
             new AdministratorAuthenticationRequest(_caller, operation, action, _principal, isRootElevated),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Writes an event to the user's journal for each package of <paramref name="plan"/> installed for
+    /// the user alone (ADR 0254, section 2; ADR 0208); a package installed for everyone is not personal.
+    /// </summary>
+    private void WriteInstalledForUserEvents(AppPackageInstallPlan plan)
+    {
+        if (UserEvents is not { } userEvents)
+        {
+            return;
+        }
+
+        foreach (AppPackagePlan package in plan.Packages.Where(static package => !package.SystemWide))
+        {
+            userEvents.TryWriteSystem(
+                Diagnostics.UserEventOwner.Of(_principal),
+                new Diagnostics.UserEventAuthor(Diagnostics.OsUserEvents.PackagesAppId, SenderAppId: _caller.Id),
+                Diagnostics.OsUserEvents.Installed(package.Package.Manifest, package.Package.Version.ToString()));
+        }
     }
 }

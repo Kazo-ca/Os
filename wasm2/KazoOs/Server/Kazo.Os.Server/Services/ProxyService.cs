@@ -100,12 +100,18 @@ public sealed class ProxyService : IProxyService
     private readonly IProxyTlsNegotiator _tls;
     private readonly ProxyRelayPolicy _policy;
     private readonly IProxyGrantAuthority _grants;
+    private readonly IProxyIdentityStore _identities;
+    private readonly TimeProvider _time;
 
     // Simple in-memory concurrency trackers per device: requests in flight, streams open.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int>
         _activeCounts = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int>
         _streamCounts = new();
+
+    // ADR 0255 §2, ADR 0292 §7: streams open per device, app and flow identity.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid Device, string AppId, string Identity), int>
+        _identityStreamCounts = new();
 
     /// <summary>Creates the relay of one request scope.</summary>
     /// <param name="httpClientFactory">Factory of the pinned "proxy" HTTP client.</param>
@@ -117,6 +123,9 @@ public sealed class ProxyService : IProxyService
     /// <param name="streamConnector">TCP/UDP stream socket boundary; real sockets when omitted.</param>
     /// <param name="policy">Effective relay policy; the defaults of ADR 0102 §5 when omitted.</param>
     /// <param name="grants">Server-side grant check; built from <paramref name="policy"/> and <paramref name="db"/> when omitted.</param>
+    /// <param name="tls">TLS handshake boundary (ADR 0235 §2); the system trust store when omitted.</param>
+    /// <param name="identities">Decisions of the flow identities of a Feature (ADR 0255 §2); built from the other arguments when omitted.</param>
+    /// <param name="time">The clock that expires an identity's decision; the system clock when omitted.</param>
     public ProxyService(
         IHttpClientFactory httpClientFactory,
         IAuditService audit,
@@ -127,7 +136,9 @@ public sealed class ProxyService : IProxyService
         IProxyStreamConnector? streamConnector = null,
         ProxyRelayPolicy? policy = null,
         IProxyGrantAuthority? grants = null,
-        IProxyTlsNegotiator? tls = null)
+        IProxyTlsNegotiator? tls = null,
+        IProxyIdentityStore? identities = null,
+        TimeProvider? time = null)
     {
         _httpClientFactory = httpClientFactory;
         _audit = audit;
@@ -139,6 +150,8 @@ public sealed class ProxyService : IProxyService
         _policy = policy ?? ProxyRelayPolicy.Default;
         _grants = grants ?? new ProxyGrantAuthority(_policy, db);
         _tls = tls ?? new SslStreamProxyTlsNegotiator();
+        _time = time ?? TimeProvider.System;
+        _identities = identities ?? new ProxyIdentityStore(_policy, db, _grants, audit, _time);
     }
 
     /// <inheritdoc />
@@ -273,13 +286,33 @@ public sealed class ProxyService : IProxyService
         ValidateSimulatedDomain(request.Host);
         string? tlsHost = ValidateTls(protocol, request);
         ProxyAppGrant grant = await ValidateGrantAsync(accountId, request.AppId, ct);
-
-        // ADR 0235 §3: a port opens if the policy allows it or the app declared it and that was
-        // approved, and never if the protocol's block-list names it.
+        string? identity = request.Identity;
         string protocolName = protocol == ProxyProtocol.Tcp ? Kazo.Os.App.Abstractions.RealNetworkPorts.Tcp : Kazo.Os.App.Abstractions.RealNetworkPorts.Udp;
-        IReadOnlyList<int> allowedPorts = protocol == ProxyProtocol.Tcp ? _policy.TcpPorts : _policy.UdpPorts;
-        var pinnedAddress = await ResolveAndValidateAddressAsync(
-            request.Host, request.Port, allowedPorts, _policy.BlockedPortsOf(protocolName), grant.Approves(protocolName, request.Port), ct);
+
+        // ADR 0255 §2: a stream with a flow identity also needs the identity's decision, and is
+        // refused with 4003/4004 (written PROXY_IDENTITY_DENIED) when it does not allow the target.
+        ProxyIdentityLimits? identityLimits = null;
+        IPAddress pinnedAddress;
+        try
+        {
+            if (identity is not null)
+            {
+                identityLimits = await CheckIdentityAsync(accountId, protocol, request, identity, ct);
+            }
+
+            // ADR 0235 §3: a port opens if the policy allows it or the app declared it and that was
+            // approved, and never if the protocol's block-list names it.
+            IReadOnlyList<int> allowedPorts = protocol == ProxyProtocol.Tcp ? _policy.TcpPorts : _policy.UdpPorts;
+            pinnedAddress = await ResolveAndValidateAddressAsync(
+                request.Host, request.Port, allowedPorts, _policy.BlockedPortsOf(protocolName), grant.Approves(protocolName, request.Port), ct,
+                ipv4Only: identity is not null);
+        }
+        catch (ProxyRequestException refused) when (identity is not null
+            && refused.ErrorCode is ProxyErrorCode.IdentityDenied or ProxyErrorCode.IdentityUndecided)
+        {
+            await RecordIdentityDeniedAsync(accountId, deviceId, protocolName, request, identity, refused, ct);
+            throw;
+        }
 
         // ── Stream quota: a slot is held from the connect to the close ────────
         var open = _streamCounts.AddOrUpdate(deviceId, 1, (_, v) => v + 1);
@@ -290,6 +323,16 @@ public sealed class ProxyService : IProxyService
                 $"Open stream limit of {_policy.MaxStreamsPerDevice} exceeded.");
         }
 
+        // ADR 0255 §2: an identity's own limit applies on top of the device's.
+        (Guid, string, string)? identityKey = identity is null ? null : (deviceId, request.AppId, identity);
+        if (identityKey is { } key && identityLimits?.MaxStreams is int maxStreams
+            && _identityStreamCounts.AddOrUpdate(key, 1, (_, v) => v + 1) > maxStreams)
+        {
+            ReleaseStreamSlot(deviceId, key);
+            throw new ProxyRequestException(ProxyErrorCode.QuotaExceeded,
+                $"Open stream limit of {maxStreams} exceeded for flow identity '{identity}'.");
+        }
+
         System.Net.Sockets.Socket socket;
         try
         {
@@ -297,7 +340,7 @@ public sealed class ProxyService : IProxyService
         }
         catch
         {
-            ReleaseStreamSlot(deviceId);
+            ReleaseStreamSlot(deviceId, identityKey);
             throw;
         }
 
@@ -313,22 +356,27 @@ public sealed class ProxyService : IProxyService
             catch (ProxyRequestException refused)
             {
                 socket.Dispose();
-                ReleaseStreamSlot(deviceId);
+                ReleaseStreamSlot(deviceId, identityKey);
                 await _audit.RecordAsync(accountId, deviceId, "PROXY_TLS_FAILED",
-                    $"{{\"host\":\"{request.Host}\",\"targetHost\":\"{tlsHost}\",\"port\":{request.Port},\"appId\":\"{request.AppId}\",\"code\":\"{refused.ErrorCode}\"}}", ct);
+                    $"{{\"host\":\"{request.Host}\",\"targetHost\":\"{tlsHost}\",\"port\":{request.Port},\"appId\":\"{request.AppId}\"{IdentityField(identity)},\"code\":\"{refused.ErrorCode}\"}}", ct);
                 throw;
             }
             catch
             {
                 socket.Dispose();
-                ReleaseStreamSlot(deviceId);
+                ReleaseStreamSlot(deviceId, identityKey);
                 throw;
             }
         }
 
         string kind = protocol == ProxyProtocol.Tcp ? "TCP" : "UDP";
         await _audit.RecordAsync(accountId, deviceId, $"PROXY_{kind}_OPEN",
-            $"{{\"host\":\"{request.Host}\",\"address\":\"{pinnedAddress}\",\"port\":{request.Port},\"appId\":\"{request.AppId}\",\"tls\":{(session is null ? "null" : $"\"{session.Protocol}\"")}}}", ct);
+            $"{{\"host\":\"{request.Host}\",\"address\":\"{pinnedAddress}\",\"port\":{request.Port},\"appId\":\"{request.AppId}\"{IdentityField(identity)},\"tls\":{(session is null ? "null" : $"\"{session.Protocol}\"")}}}", ct);
+
+        // An identity's idle timeout is its own, never longer than the device's (ADR 0255 §2).
+        TimeSpan idleTimeout = identityLimits?.IdleTimeoutSeconds is int idleSeconds
+            ? Min(_policy.EffectiveStreamIdleTimeout, TimeSpan.FromSeconds(idleSeconds))
+            : _policy.EffectiveStreamIdleTimeout;
 
         return new SocketProxyStreamChannel(
             socket,
@@ -338,16 +386,78 @@ public sealed class ProxyService : IProxyService
                 TlsProtocol = session?.Protocol,
                 CertificateSubject = session?.CertificateSubject
             },
-            _policy.EffectiveStreamIdleTimeout,
+            idleTimeout,
             (closure, sent, received) =>
             {
-                ReleaseStreamSlot(deviceId);
+                ReleaseStreamSlot(deviceId, identityKey);
                 // Fire-and-forget: the close may run on a socket callback after the request scope
                 // ended, so a failed audit write must never surface as an unobserved exception.
-                _ = RecordCloseAsync(accountId, deviceId, kind, request.Host, request.Port, closure, sent, received);
+                _ = RecordCloseAsync(accountId, deviceId, kind, request, closure, sent, received);
             },
             session?.Stream);
     }
+
+    /// <summary>
+    /// Checks a stream's flow identity against its decision and the rules of identities
+    /// (ADR 0255 §2, ADR 0292 §4 to §8) and returns the identity's limits.
+    /// </summary>
+    /// <exception cref="ProxyRequestException">
+    /// <see cref="ProxyErrorCode.MalformedRequest"/> for an identity of the wrong shape;
+    /// <see cref="ProxyErrorCode.IdentityUndecided"/> without a decision;
+    /// <see cref="ProxyErrorCode.IdentityDenied"/> otherwise.
+    /// </exception>
+    private async Task<ProxyIdentityLimits> CheckIdentityAsync(
+        Guid accountId, ProxyProtocol protocol, ProxyStreamRequest request, string identity, CancellationToken ct)
+    {
+        if (!ProxyIdentities.IsValid(identity))
+            throw new ProxyRequestException(ProxyErrorCode.MalformedRequest,
+                $"A flow identity has 1 to {ProxyIdentities.MaxLength} characters among A-Z, a-z, 0-9, '.', '_', ':' and '-'.");
+
+        // ADR 0292 §5 and §6: no DNS out of a bottle (the Feature gives it /etc/hosts), no IPv6.
+        if (protocol == ProxyProtocol.Udp && request.Port == 53)
+            throw IdentityDenied("UDP port 53 is closed to flow identities.");
+        if (IPAddress.TryParse(request.Host, out IPAddress? literal)
+            && literal.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && !literal.IsIPv4MappedToIPv6)
+            throw IdentityDenied("IPv6 targets are closed to flow identities.");
+
+        ProxyIdentityRecord record = await _identities.GetAsync(accountId, request.AppId, identity, ct)
+            ?? throw new ProxyRequestException(ProxyErrorCode.IdentityUndecided,
+                $"No decision exists for flow identity '{identity}'.");
+        if (record.IsExpired(_time.GetUtcNow()))
+            throw IdentityDenied("expired: the decision for this flow identity has ended.");
+        if (record.Decision != ProxyIdentityDecision.Allow)
+            throw IdentityDenied("denied: the decision for this flow identity is Deny.");
+        if (!record.Covers(request.Host, request.Port))
+            throw IdentityDenied($"{request.Host}:{request.Port} is outside the decision's scope.");
+        if (record.Limits.AllowedPorts is { } ports && !ports.Contains(request.Port))
+            throw IdentityDenied($"Port {request.Port} is not allowed for this flow identity.");
+
+        return record.Limits;
+    }
+
+    private static ProxyRequestException IdentityDenied(string message) =>
+        new(ProxyErrorCode.IdentityDenied, message);
+
+    /// <summary>Writes <c>PROXY_IDENTITY_DENIED</c> (ADR 0255 §3): identity, host, port and reason.</summary>
+    private async Task RecordIdentityDeniedAsync(
+        Guid accountId, Guid deviceId, string protocol, ProxyStreamRequest request, string identity, ProxyRequestException refused, CancellationToken ct)
+    {
+        if (!ProxyIdentities.IsValid(identity))
+            return;
+
+        await _audit.RecordAsync(accountId, deviceId, "PROXY_IDENTITY_DENIED",
+            System.Text.Json.JsonSerializer.Serialize(
+                new IdentityDeniedAuditDetails(request.AppId, identity, request.Host, request.Port, protocol, refused.ErrorCode, refused.Message),
+                ProxyIdentityJsonContext.Default.IdentityDeniedAuditDetails),
+            ct);
+    }
+
+    /// <summary>The <c>,"identity":"…"</c> field of an audit entry, or nothing for an ordinary app (the identity's shape is checked first).</summary>
+    private static string IdentityField(string? identity) =>
+        identity is null ? string.Empty : $",\"identity\":\"{identity}\"";
+
+    private static TimeSpan Min(TimeSpan first, TimeSpan second) =>
+        first == Timeout.InfiniteTimeSpan ? second : (first < second ? first : second);
 
     /// <summary>
     /// Checks the TLS part of a stream request and returns the name to authenticate, or
@@ -372,12 +482,13 @@ public sealed class ProxyService : IProxyService
     }
 
     private async Task RecordCloseAsync(
-        Guid accountId, Guid deviceId, string kind, string host, int port, ProxyStreamClosure closure, long sent, long received)
+        Guid accountId, Guid deviceId, string kind, ProxyStreamRequest request, ProxyStreamClosure closure, long sent, long received)
     {
         try
         {
+            // ADR 0255 §3: the close carries the app and the flow identity, as the open does.
             await _audit.RecordAsync(accountId, deviceId, $"PROXY_{kind}_CLOSE",
-                $"{{\"host\":\"{host}\",\"port\":{port},\"code\":{closure.CloseCode},\"sent\":{sent},\"received\":{received}}}",
+                $"{{\"host\":\"{request.Host}\",\"port\":{request.Port},\"appId\":\"{request.AppId}\"{IdentityField(request.Identity)},\"code\":{closure.CloseCode},\"sent\":{sent},\"received\":{received}}}",
                 CancellationToken.None);
         }
         catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException or DbUpdateException)
@@ -388,6 +499,16 @@ public sealed class ProxyService : IProxyService
 
     private static void ReleaseStreamSlot(Guid deviceId) =>
         _streamCounts.AddOrUpdate(deviceId, 0, (_, v) => Math.Max(0, v - 1));
+
+    /// <summary>Frees the device's slot and, for a stream with a flow identity, the identity's.</summary>
+    private static void ReleaseStreamSlot(Guid deviceId, (Guid, string, string)? identityKey)
+    {
+        ReleaseStreamSlot(deviceId);
+        if (identityKey is { } key)
+        {
+            _identityStreamCounts.AddOrUpdate(key, 0, (_, v) => Math.Max(0, v - 1));
+        }
+    }
 
     // ── Core HTTP execution ───────────────────────────────────────────────────
 
@@ -545,7 +666,8 @@ public sealed class ProxyService : IProxyService
     /// <param name="blockedPorts">The protocol's block-list (ADR 0235 §3); it always wins.</param>
     /// <param name="approvedForApp">Whether the app declared this port and the declaration was approved.</param>
     private async Task<IPAddress> ResolveAndValidateAddressAsync(
-        string host, int port, IReadOnlyList<int>? allowedPorts, IReadOnlyList<int> blockedPorts, bool approvedForApp, CancellationToken ct)
+        string host, int port, IReadOnlyList<int>? allowedPorts, IReadOnlyList<int> blockedPorts, bool approvedForApp, CancellationToken ct,
+        bool ipv4Only = false)
     {
         if (allowedPorts is not null && blockedPorts.Contains(port))
             throw new ProxyRequestException(ProxyErrorCode.BlockedPort,
@@ -569,6 +691,16 @@ public sealed class ProxyService : IProxyService
         if (addresses.Length == 0)
             throw new ProxyRequestException(ProxyErrorCode.MalformedRequest,
                 $"DNS resolution returned no addresses for '{host}'.");
+
+        if (ipv4Only)
+        {
+            // ADR 0292 §5: a flow identity reaches IPv4 only; a name with no A answer is refused.
+            addresses = [.. addresses.Where(static address =>
+                address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork || address.IsIPv4MappedToIPv6)];
+            if (addresses.Length == 0)
+                throw new ProxyRequestException(ProxyErrorCode.IdentityDenied,
+                    $"'{host}' has no IPv4 address; IPv6 targets are closed to flow identities.");
+        }
 
         foreach (var address in addresses)
         {

@@ -6,6 +6,58 @@ The changes of Kazo OS, by version. This file is generated from `wasm2/KazoOs/ch
 `wasm2/KazoOs/build/tools/collect-changes.sh` (ADR 0186): do not edit it by hand. Changes already
 deployed but not released yet are in the Settings ▸ What's new page of the OS.
 
+## 3.7.0 (2026-12-08)
+
+### New
+
+- **A Feature's connections through the relay have their own identity and rules.** A Feature holding network.real.access can file each connection relayed by the Kazo server under a flow identity (KazoTcpConnectOptions.FlowIdentity) and record a decision for it with KazoRelayIdentities.DecideAsync: allowed or denied, targets (host:port), duration (session, end of program with a deadline of at most 24 hours, or always) and limits (streams, idle time, ports). The relay refuses a stream that its decision does not allow (RelayIdentityDenied, close 4003) or that has no decision yet (RelayIdentityUndecided, close 4004), always refuses UDP 53 and IPv6 for an identity, logs opens, closes and refusals with the identity, and KazoRelayAudit.ReadAsync reads that log back. Other apps cannot use identities. ([0255-relay-identities-and-decisions-of-a-feature.md](doc/en/wasm/dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [0292-relay-feature-identities-adjustments.md](doc/en/wasm/dev/adr/0292-relay-feature-identities-adjustments.md))
+- **Apps know who launched them.** The OS now marks the sender of every launch and file opening: IAppExecutionContext.Sender and AppIntentDelivery.Sender give the app, the user and the kind (App, Shell, Desktop, Notification or System). It is set by the OS, never by the caller, and is for logs only: no permission reads it. /var/log/syslog records each launch (apps: launched <app> by <kind>:<appId>), except the commands typed in a shell, and the user's event log adds sender-kind next to sender. ([0253-marked-sender-on-launch-and-open.md](doc/en/wasm/dev/adr/0253-marked-sender-on-launch-and-open.md), [0291-marked-sender-adjustments.md](doc/en/wasm/dev/adr/0291-marked-sender-adjustments.md))
+- **Each user has a journal of their own events, shown in the Error Log Viewer.** What happens to your own things is now written to your journal, /var/log/users/<id>/events.log, which only you can read: a dangerous permission granted or refused to an app, a role of a feature granted or taken back, an app installed for you alone, a synchronization conflict resolved, a sensitive operation of a feature you authenticated. Apps can write their own events there, about a machine, a program or a file. The new My events tab of the Error Log Viewer shows the journal, filtered by app, severity, subject and text. An administrator can read another account's journal after signing in once, and the read is written to /var/log/auth.log. The journal is deleted with the account. For developers: KazoEvents.Write and ReadAsync, KazoUserEvent, KazoEventSubject, KazoEventSeverity, KazoUserEventFilter and the normal capability events.write; an app reads back only its own events, at most 200 events per 30 seconds; KazoUserAccounts.ReadEventsAsync and KazoFeatureAuthentication.AuthenticateAsync with a subject. ([0254-per-user-events.md](doc/en/wasm/dev/adr/0254-per-user-events.md))
+- **Files show the icon of the app that opens them.** In the File Explorer, on the desktop and in the file dialogs, a file takes the icon of the app a double-click opens (the default chosen in Settings, else the only app for its type, else the highest priority), unless the icon pack draws its extension. An app can give each file type its own document icon with the new optional icon key of a fileHandler (FileHandler.Icon, CraftDocumentFormat.Icon), an image declared in its assets; KazoAppFileHandler gains IconUrl and Priority. An app declaring icon needs this SDK version. ([0293-app-file-type-icons.md](doc/en/wasm/dev/adr/0293-app-file-type-icons.md))
+- **Run a program by its path in the Terminal.** Typing ./setup.exe or ./a.out in a shell now starts the app or command that can run it, without chmod +x. A feature can recognize a program by its content. If several apps can run it, the “Open with” window asks which one; the choice can be kept, and changed in Settings ▸ File associations or with xdg-mime default. Shell scripts (#!, .sh, .bash, .hsh) still always run in the shell. For developers: execute action of file handlers (windowed apps and commands), FeatureEntryPoint.FileHandlers, FeatureDefinition.FormatDetectors and IFormatDetector, KazoProgram.Current and RefuseAsync, KazoShellOptions.ProgramHost, KazoApps.GetFileTypeAsync (ADR 0251, ADR 0289). ([programs.md](doc/en/wasm/framework/programs.md))
+- **Settings has a Features section, with the pages the features add.** Settings now has a Features group after Applications. Installed features lists each feature with its entry points, the permissions and roles it declares and the apps that depend on it; an administrator enables or disables it for every user, opens it in the Store, or sees how to remove it. Each page a feature adds follows, named <feature> ▸ <page>, and shows only to the users who hold the role it requires and to administrators. A page is drawn in the Settings window but runs in its own process, under Settings in ps, with its own permissions; if it fails, only its area shows the problem. For developers: AppKind.SettingsPage, SettingsPageOptions (order, mobile), KazoSettingsPageBase, KazoApps.ShowSettingsPageAsync and Settings --page=<entry point>. ([0249-settings-features-section.md](doc/en/wasm/dev/adr/0249-settings-features-section.md), [0285-settings-features-section-adjustments.md](doc/en/wasm/dev/adr/0285-settings-features-section-adjustments.md), [feature-settings-pages.md](doc/en/wasm/framework/feature-settings-pages.md))
+- **The Terminal shows guest programs.** With the Os-x86 feature installed, a Windows console program typed in the Terminal (./hello.exe) runs in the tab, and the + button opens a shell in one of your x86 virtual machines. Full-screen programs now get F1 to F12 and Insert, the Escape chord (Esc then a letter for Alt, Esc then 1 to 0, - or = for F1 to F12, for the keys Kazo keeps), and Ctrl+C even when text is selected; Ctrl+Insert copies and Ctrl+Pause stops the program, as does closing the tab. For developers: the stream mode of IFullScreenTerminalSession (Options, WriteAsync, ReadInputAsync, ViewportChanged), frames made of cells (TerminalScreenFrame.FromCells, TerminalCell, TerminalColor), TerminalKey.F1 to F12, Insert, Tab and Break, KazoConsole.Terminal for a window started from the Terminal, the KazoVtConsole component and console tabs (ITerminalTabProvider). ([0252-terminal-shows-a-guest-program.md](doc/en/wasm/dev/adr/0252-terminal-shows-a-guest-program.md), [0290-terminal-guest-program-adjustments.md](doc/en/wasm/dev/adr/0290-terminal-guest-program-adjustments.md))
+
+### Improved
+
+- **Disabling a feature keeps it installed.** In Settings ▸ Features, an administrator now disables a feature for every user without uninstalling it: the feature, its entry points (services, windows, commands, Settings pages) and the apps that depend on it stop and no longer show, but its files, data, roles and granted permissions stay. The confirmation names the apps and processes it stops. Enable puts it all back and starts its automatic services at once. The state is kept in /etc/kazoos/features.config. In the terminal: sudo kazopkg disable <id> and sudo kazopkg enable <id>; kazopkg list and info mark a disabled feature. An update keeps a feature disabled; removing its package forgets the state. For developers: KazoAppManagement.DisableFeatureAsync and EnableFeatureAsync, KazoDisableReport, KazoAppInstallState.Disabled. ([0288-disable-a-feature-without-uninstalling-it.md](doc/en/wasm/dev/adr/0288-disable-a-feature-without-uninstalling-it.md))
+
+## 3.6.1 (2026-11-30)
+
+### Fixed
+
+- **An app that depends on a feature builds and launches.** Until Kazo OS 3.6.0, an app with a required dependency did not launch (“Required dependency … is missing”), whether it came with the OS or from a package; the same went for an entry point of a feature that has a required dependency of its own. The manifest generator also refused the permission of a feature (KOSAPP0009) even when the app declared the dependency. Both now work. An app whose required dependency is really absent is still refused. ([github.com/Kazo-ca/Os/issues/642](https://github.com/Kazo-ca/Os/issues/642))
+
+## 3.6.0 (2026-11-24)
+
+### For developers
+
+- **Test an app on a phone on the published trimmed OS.** The shared app test harness (build/app-e2e) also installs and opens an app in the mobile shell, through its app drawer and Terminal. Its SHELLS export tells an app's tests that this version supports phones (ADR 0281). ([app-repository.md](doc/en/wasm/framework/app-repository.md))
+
+## 3.5.2 (2026-11-18)
+
+### Improved
+
+- **The kazowebd web server is a manual service.** kazowebd no longer starts on its own at the login. An administrator starts it with systemctl start kazowebd or from Web Server Manager, or makes it start at every login with systemctl enable kazowebd (ADR 0286). ([static-sites.md](doc/en/wasm/dev/static-sites.md))
+
+### Fixed
+
+- **The automatic services of a feature start at the login.** In Kazo OS 3.5.1, an automatic service started at the login only if its code was already loaded, so the service of a feature stayed inactive (dead) until another entry point of the feature was launched. The OS now starts every enabled automatic service at the login and loads only the code of the services that start. An entry point of a feature may also start, stop and set the start mode of a service of its own feature (ADR 0286). ([github.com/Kazo-ca/Os/issues/625](https://github.com/Kazo-ca/Os/issues/625))
+
+### For developers
+
+- **Test an app on the published trimmed OS.** build/app-e2e/ holds a shared harness and a short test (smoke.mjs) that serve the published trimmed OS, install the app with kazopkg as the Store does, launch it and fail on a missing member, a kazopkg refusal or the app's failure panel. App repositories reach it through their Kazo OS submodule (ADR 0281). ([app-repository.md](doc/en/wasm/framework/app-repository.md))
+
+## 3.5.1 (2026-11-17)
+
+### New
+
+- **The connect dialog names the server a provider will reach.** When a drive type marks a field as the server address (ADR 0284), Connect a network drive writes "This provider will reach <host>." before saving, and refuses an address the OS cannot allow (http, a user name or password in the URL, an IP address, localhost) with the reason. KazoNetworkDriveField.IsServerAddress tells apps which field it is. ([cloud-drives-ui.md](doc/en/wasm/dev/cloud-drives-ui.md))
+
+### Fixed
+
+- **The commands and windows of a feature start again.** In Kazo OS 3.5.0, no entry point of a feature could start: help listed its command, but running it answered command not found, and its windows did not open. The OS now finds an entry point together with its feature, without loading the other entry points of the feature. ([github.com/Kazo-ca/Os/issues/621](https://github.com/Kazo-ca/Os/issues/621))
+
 ## 3.5.0 (2026-11-17)
 
 ### New

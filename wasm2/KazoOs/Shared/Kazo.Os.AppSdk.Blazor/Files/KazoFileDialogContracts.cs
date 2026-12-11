@@ -34,6 +34,19 @@ public sealed record OpenWithDialogRequest(string Path)
     /// installed window app (the "Choose another app…" of the menu).
     /// </summary>
     public IReadOnlyList<string>? CandidateAppIds { get; init; }
+
+    /// <summary>
+    /// Gets what the app is picked for: <c>open</c>, or <c>execute</c> for a program run by its path in
+    /// a shell (ADR 0289 §3), whose <see cref="CandidateAppIds"/> may be commands. "Always use this app"
+    /// applies to this action.
+    /// </summary>
+    public string Action { get; init; } = "open";
+
+    /// <summary>
+    /// Gets the MIME type "Always use this app" applies to, or <see langword="null"/> for the file's
+    /// extension. Only read for <c>execute</c>.
+    /// </summary>
+    public string? MediaType { get; init; }
 }
 
 /// <summary>Whether the user picked an app in the "Open with" dialog.</summary>

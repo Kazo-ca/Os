@@ -221,6 +221,10 @@ This section lists what is released in the `main` branch and online.
   takes 128 MiB instead of 236 MiB. ([ADR 0274](dev/adr/0274-single-copy-of-app-files.md))
 - **Space reclaimed after a rewrite or a deletion**: old content is erased after 1 day, or
   after 5 minutes when space is short. ([ADR 0273](dev/adr/0273-short-orphan-content-retention.md))
+- **File-type icons provided by apps**: a file takes the icon of the app that
+  opens it, or the document icon it declares (`icon` in a `fileHandler`), in the
+  explorer, on the desktop and in the file dialogs.
+  ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
 - **Backup and restore** of the whole machine in a downloaded archive.
   ([`system-backup.md`](dev/system-backup.md))
 
@@ -493,8 +497,27 @@ This section lists what is released in the `main` branch and online.
   ([`ci-workflows.md`](dev/ci-workflows.md#browser-tests-every-night))
 - **Installable features ("Feature" app type)**: an optional feature of the OS installed for the whole machine by an administrator, with its child entry points. ([ADR 0260](dev/adr/0260-feature-app-type.md), [`app-installation.md`](dev/app-installation.md#features-adr-0260))
 - **App libraries and shared versions**: a package carries the app's libraries, and a shared library (`KazoOsSharedLibrary`) is loaded once, in its newest compatible version. ([ADR 0261](dev/adr/0261-app-libraries-and-shared-versions.md), [ADR 0256](dev/adr/0256-app-libraries-implementation-adjustments.md))
-- **Feature services**: an app asks for an interface a Feature provides with `KazoFeatures.GetServiceAsync<T>()`, with no dependency in its binary. ([ADR 0262](dev/adr/0262-feature-service-registry-and-async-resolution.md), [`feature-services.md`](framework/feature-services.md))
+- **Feature services**: an app asks for an interface a Feature provides with `KazoFeatures.GetServiceAsync<T>()`, with no dependency in its binary. An automatic service of a Feature starts at the login, before any other child is launched, and a child controls the start of its Feature's services (version 3.5.2). ([ADR 0262](dev/adr/0262-feature-service-registry-and-async-resolution.md), [ADR 0286](dev/adr/0286-lazy-services-start-and-manual-kazowebd.md), [`feature-services.md`](framework/feature-services.md))
 - **Network drive providers and direct web access** (version 3.5.0): a feature declares a drive type and derives `KazoDriveProvider`; the `dotnet new kazoos-drive-provider` template, the public conformance suite `KazoDriveProviderTests` (package `Kazo.Os.AppSdk.Testing`) and the WebDAV form sample show how. `KazoDirectHttpClient` sends requests to the web straight from the browser, without the Kazo server, to the declared hosts (`network.direct.access`, `directNetworkHosts`). ([ADR 0282](dev/adr/0282-third-party-drive-providers.md), [ADR 0284](dev/adr/0284-drive-provider-hosts-and-typed-server-address.md), [`drive-providers.md`](framework/drive-providers.md))
+
+### Installable features (Features)
+
+The extension points the OS offers to Features (lot 1 of the `feature/base`
+series, ADR 0246 to 0256 and 0260 to 0262); Os-x86 and BoxedWine use them.
+One row per ADR, with the Kazo OS version that shipped it.
+
+| Feature | Description | ADR | Version |
+| --- | --- | --- | --- |
+| Permissions declared by a Feature | A Feature declares its own permissions, dangerous ones included; they follow the rules of the OS catalog and are never granted silently. Code delivered by work item `feature/17` (`ProvidedCapabilities`, reserved prefix, the `ICapabilityCatalog` catalog of capabilities, a seeder that grants only what is known and dangerous topic permissions, issue #432, `Covers`, `Caller.Require`, the secure window even from the terminal; [`capabilities.md`](framework/capabilities.md#permissions-declared-by-a-feature-adr-0246)). | [0246](dev/adr/0246-provider-declared-permissions.md) | 3.5.0 |
+| Roles declared by a Feature | A Feature declares roles an administrator assigns; every sensitive operation goes through the OS authentication. Code delivered by work item `feature/20` (`FeatureDefinition.Roles`, `RequiresRole`, `/etc/kazoos/roles.config`, implicit roles of the administrators, entry point absent and exit 126 without the role, roles column in Settings ▸ Users, `kazorole`, `KazoFeatureAuthentication` and tickets bound to the operation, `feature.*` and `role.*` entries of `auth.log`; `KazoUser.Current.IsInRole("x86:vm-manager")` and the OS role `admin`, adjusted by [ADR 0283](dev/adr/0283-feature-roles-isinrole-adjustments.md); [`system-administration.md`](framework/system-administration.md#roles-of-the-features-adr-0247-adjusted-by-adr-0283)). | [0247](dev/adr/0247-feature-declared-roles.md), [0283](dev/adr/0283-feature-roles-isinrole-adjustments.md) | 3.5.0 |
+| Dependency resolution | The Store and `kazopkg` install the dependencies declared in the manifest, with one consent; removing a package warns and disables the dependent apps. Code delivered by work item `feature/18` (`BuildPlanAsync` plan, transaction over the plan, `dependency-unresolved` and `dependency-conflict`, `kazopkg --yes`, the plan in the approval window with the Features' permissions, dependencies on the Store page, `KazoApps.RequestInstallAsync`, `dependencies` of `catalog.json`; [`app-installation.md`](dev/app-installation.md#dependencies-between-packages-adr-0248)). | [0248](dev/adr/0248-store-and-kazopkg-dependency-resolution.md) | 3.5.0 |
+| “Features” section of Settings | Settings lists the installed Features and shows the pages they provide, by the user's role. Code delivered by work item `feature/21` (“Features” group and “Installed features” page, `SettingsPage` entry point, `KazoSettingsPageBase`, a page in its own process under Settings, `KazoApps.ShowSettingsPageAsync`; [`feature-settings-pages.md`](framework/feature-settings-pages.md)). Disabling a feature no longer uninstalls it: an administrator stops and hides it for the whole machine, with its children and the apps that depend on it, through Settings or `sudo kazopkg disable`, then enables it again (work item `feature/23`). | [0249](dev/adr/0249-settings-features-section.md), [0285](dev/adr/0285-settings-features-section-adjustments.md), [0288](dev/adr/0288-disable-a-feature-without-uninstalling-it.md) | 3.7.0 |
+| Storage persistence and eviction | The OS asks the browser not to erase its storage, shows the quota and warns when the browser erased data anyway. Code delivered by work item `feature/19` (`KazoStorage`, `persist()` once per origin, eviction detected before the databases open, features' markers, Settings ▸ System ▸ Storage, `df`; [`system-administration.md`](framework/system-administration.md#browser-storage-kazostorage-adr-0250)). | [0250](dev/adr/0250-storage-persistence-and-eviction.md) | 3.5.0 |
+| Shell route to execute-capable apps | `./program.exe` in the terminal is typed by a Feature's format detector, then handed to the app that declares `execute` for that MIME type, without an execute bit nor a script reading. Code delivered by work item `feature/25` (`FormatDetectors`, `KazoProgram`, `KazoShellOptions.ProgramHost`, default app for `execute`, protected shell scripts; [`programs.md`](framework/programs.md)). | [0251](dev/adr/0251-shell-route-to-execute-capable-apps.md), [0289](dev/adr/0289-shell-route-adjustments.md) | 3.7.0 |
+| The Terminal shows a guest program | A Feature's console program (Linux shell, text-mode DOS program) shows in the Kazo Terminal: per-cell colors, function keys, Ctrl+C to the program. Code delivered by work item `feature/26`: stream mode of the full-screen session, `KazoVtConsole`, F1 to F12, Insert and the Escape chord, Ctrl+Pause, a console `./program.exe` run in the tab by Os-x86, Os-x86 session tabs ([`terminal-api.md`](framework/terminal-api.md)). | [0252](dev/adr/0252-terminal-shows-a-guest-program.md), [0290](dev/adr/0290-terminal-guest-program-adjustments.md) | 3.7.0 |
+| Marked sender | An app launched or a file opened by another app knows the sender, marked by the OS, for its journal. Code delivered by work item `feature/27`: `IAppExecutionContext.Sender` at every launch, `AppIntentDelivery.Sender`, kinds `App`, `Shell`, `Desktop`, `Notification` and `System`, the `apps: launched` line of `/var/log/syslog`, `sender-kind` in the user's journal ([`app-intents.md`](framework/app-intents.md)). | [0253](dev/adr/0253-marked-sender-on-launch-and-open.md), [0291](dev/adr/0291-marked-sender-adjustments.md) | 3.7.0 |
+| Per-user events | A per-user events journal (permission granted, update, conflict resolved), visible by the user and the administrators. Code delivered by work item `feature/22` (`/var/log/users/<id>/events.log` as `0600` in a `0711` directory, `KazoEvents.Write` and `ReadAsync` with the normal capability `events.write`, a subject per event, events written by the OS for a permission granted or refused, a role, an app installed for oneself and a synchronization conflict and an authenticated operation of a feature (`AuthenticateAsync(operation, scope, subject)`), rate limited like journald, journal deleted with the account, `KazoUserAccounts.ReadEventsAsync` for an administrator (one authentication per process, `events.read-other` in `auth.log`), "My events" tab of the Error Log Viewer with a user picker for an administrator; [`app-log-files.md`](framework/app-log-files.md#user-events-adr-0254)). | [0254](dev/adr/0254-per-user-events.md) | 3.7.0 |
+| Relay: identities and decisions of a Feature | The server relay accepts from a Feature an identity per flow, a decision and limits, and logs per identity. Code delivered by work item `feature/28`: `KazoTcpConnectOptions.FlowIdentity`, `KazoRelayIdentities.DecideAsync` and `RevokeAsync`, `4003`/`4004` refusals (`RelayIdentityDenied`, `RelayIdentityUndecided`), UDP 53 and IPv6 refused, per-identity limits, `KazoRelayAudit.ReadAsync` and `GET /api/proxy/audit` ([`server-network-relay.md`](dev/server-network-relay.md#flow-identities-of-a-feature-adr-0255-adr-0292)). | [0255](dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [0292](dev/adr/0292-relay-feature-identities-adjustments.md) | 3.7.0 |
 
 ## In development
 
@@ -509,6 +532,7 @@ points to its PR.
 | Switch user | Open another session without closing the first one. Stays greyed out in the Power menu by Benoit's choice: one session at a time, Sign out to change account. | [0195](dev/adr/0195-start-menu-power-button.md), [0201](dev/adr/0201-switch-user-stays-greyed.md) | [#290](https://github.com/Kazo-ca/Os/issues/290) |
 | File address served on demand | An app gets an address to read a large file (audio, video) without copying it in memory, with partial reads to seek in a track. `storage/base` series; the partial read is done (work item 3), the address is still to do. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Drag files onto an app | Public SDK contract to receive files dragged from the File Explorer or the desktop. | To write | [#380](https://github.com/Kazo-ca/Os/issues/380) |
+| Apps' document icons | Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig declare a document icon for their file types, after the OS release that publishes the `icon` key. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
 
 ### Network
 
@@ -522,6 +546,7 @@ points to its PR.
 | --- | --- | --- | --- |
 | Application catalog | Catalog format, checking and publishing of the offered applications. | [0188](dev/adr/0188-hack-store-and-app-catalog.md) | [AppMarketPlace #1](https://github.com/Kazo-ca/Os-AppMarketPlace/issues/1) |
 | API check before publishing | An app's build (`KazoOsPack`) and the Store's CI refuse an app that calls an API the published OS removed, listing the missing members, instead of refusing it only at install time. `todo-wins/base` series. | [0277](dev/adr/0277-trimmed-api-check-before-publishing.md) | [#346](https://github.com/Kazo-ca/Os/issues/346) |
+| App tests on the trimmed OS | Every app's CI installs its package with `kazopkg` in the published trimmed OS of its version (the build of os.kazo.ca), runs a short test, then the app's end-to-end tests on that OS instead of `dotnet run`. The shared harness (`build/app-e2e/`) and the short test ship with this series; the harness also installs and opens an app on a phone (Kazo OS 3.6.0). The app repositories (IRC, Webamp, Word, Chess) switch their tests to it as soon as their submodule carries the harness; until then, their tests keep `dotnet run`. `trimmed-e2e/base` series. | [0281](dev/adr/0281-app-end-to-end-tests-on-the-trimmed-os.md) | — |
 | Beta channel and automatic app updates | A beta version of Kazo OS online (`os-beta.kazo.ca`), the SDK as a prerelease on nuget.org, and each app rebuilding and offering its update when the SDK ships. The OS side is done: the `beta` branch, the beta site with its "Beta" badge, the beta catalog and the reusable app workflows. Prereleases 3.4.0-preview.1 to 4 shipped on 2026-11-15, each app repository is aligned (work item 7) and the apps offered their beta version by themselves; the stable 3.4.0 follows. What is left is the trial of the app updates for the stable 3.4.0 (work item 8). | [0271](dev/adr/0271-beta-channel-and-automatic-app-updates.md), [plan](dev/plans/release-channels-plan.md) | [#456](https://github.com/Kazo-ca/Os/issues/456) |
 
 ### Personalization
@@ -529,6 +554,14 @@ points to its PR.
 | Feature | Description | ADR | Issue |
 | --- | --- | --- | --- |
 | Catalog checks of theme packs | The catalog CI checks the `kind: "theme-pack"` entries as the OS does at install. | [0213](dev/adr/0213-theme-packs-build.md) | [AppMarketPlace #4](https://github.com/Kazo-ca/Os-AppMarketPlace/issues/4) |
+
+### Services and startup
+
+| Feature | Description | ADR | Issue |
+| --- | --- | --- | --- |
+| Services tab in System Monitor | List the services with their state and start type, start and stop them and change their start type, like the Windows Services console. | To write | [#626](https://github.com/Kazo-ca/Os/issues/626) |
+| Service of an ordinary app | An app that is not a Feature provides its own service and controls it, even before its code is loaded. | To write | [#627](https://github.com/Kazo-ca/Os/issues/627) |
+| Startup apps | Apps launched when the session opens, chosen by the user, like the Windows startup apps. | To write | [#628](https://github.com/Kazo-ca/Os/issues/628) |
 
 ### Project name
 
@@ -541,22 +574,10 @@ points to its PR.
 Os-x86 ([Os-x86](https://github.com/Kazo-ca/Os-x86)) is an optional OS
 feature, installed system-wide by an administrator, that runs x86 virtual
 machines in the browser (Linux, FreeDOS, Windows programs through Wine); the
-BoxedWine app is its interface. It asks the OS for the "Feature" app type and
-the extension points below (lot 1, `feature/base` series, ADR 0246 to 0256 and 0260 to 0262;
-one row per ADR).
-
-| Feature | Description | ADR | Issue |
-| --- | --- | --- | --- |
-| Permissions declared by a Feature | A Feature declares its own permissions, dangerous ones included; they follow the rules of the OS catalog and are never granted silently. Code delivered by work item `feature/17` (`ProvidedCapabilities`, reserved prefix, the `ICapabilityCatalog` catalog of capabilities, a seeder that grants only what is known and dangerous topic permissions, issue #432, `Covers`, `Caller.Require`, the secure window even from the terminal; [`capabilities.md`](framework/capabilities.md#permissions-declared-by-a-feature-adr-0246)). | [0246](dev/adr/0246-provider-declared-permissions.md) | — |
-| Roles declared by a Feature | A Feature declares roles an administrator assigns; every sensitive operation goes through the OS authentication. Code delivered by work item `feature/20` (`FeatureDefinition.Roles`, `RequiresRole`, `/etc/kazoos/roles.config`, implicit roles of the administrators, entry point absent and exit 126 without the role, roles column in Settings ▸ Users, `kazorole`, `KazoFeatureAuthentication` and tickets bound to the operation, `feature.*` and `role.*` entries of `auth.log`; `KazoUser.Current.IsInRole("x86:vm-manager")` and the OS role `admin`, adjusted by [ADR 0283](dev/adr/0283-feature-roles-isinrole-adjustments.md); [`system-administration.md`](framework/system-administration.md#roles-of-the-features-adr-0247-adjusted-by-adr-0283)). | [0247](dev/adr/0247-feature-declared-roles.md), [0283](dev/adr/0283-feature-roles-isinrole-adjustments.md) | — |
-| Dependency resolution | The Store and `kazopkg` install the dependencies declared in the manifest, with one consent; removing a package warns and disables the dependent apps. Code delivered by work item `feature/18` (`BuildPlanAsync` plan, transaction over the plan, `dependency-unresolved` and `dependency-conflict`, `kazopkg --yes`, the plan in the approval window with the Features' permissions, dependencies on the Store page, `KazoApps.RequestInstallAsync`, `dependencies` of `catalog.json`; [`app-installation.md`](dev/app-installation.md#dependencies-between-packages-adr-0248)). | [0248](dev/adr/0248-store-and-kazopkg-dependency-resolution.md) | — |
-| “Features” section of Settings | Settings lists the installed Features and shows the pages they provide, by the user's role. | [0249](dev/adr/0249-settings-features-section.md) | — |
-| Storage persistence and eviction | The OS asks the browser not to erase its storage, shows the quota and warns when the browser erased data anyway. Code delivered by work item `feature/19` (`KazoStorage`, `persist()` once per origin, eviction detected before the databases open, features' markers, Settings ▸ System ▸ Storage, `df`; [`system-administration.md`](framework/system-administration.md#browser-storage-kazostorage-adr-0250)). | [0250](dev/adr/0250-storage-persistence-and-eviction.md) | — |
-| Shell route to execute-capable apps | `./program.exe` in the terminal is typed by a Feature's format detector, then handed to the app that declares `execute` for that MIME type, without an execute bit nor a script reading. | [0251](dev/adr/0251-shell-route-to-execute-capable-apps.md) | — |
-| The Terminal shows a guest program | A Feature's console program (Linux shell, text-mode DOS program) shows in the Kazo Terminal: per-cell colors, function keys, Ctrl+C to the program. | [0252](dev/adr/0252-terminal-shows-a-guest-program.md) | — |
-| Marked sender | An app launched or a file opened by another app knows the sender, marked by the OS, for its journal. | [0253](dev/adr/0253-marked-sender-on-launch-and-open.md) | — |
-| Per-user events | A per-user events journal (permission granted, update, conflict resolved), visible by the user and the administrators. | [0254](dev/adr/0254-per-user-events.md) | — |
-| Relay: identities and decisions of a Feature | The server relay accepts from a Feature an identity per flow, a decision and limits, and logs per identity. | [0255](dev/adr/0255-relay-identities-and-decisions-of-a-feature.md) | — |
+BoxedWine app is its interface. The extension points it asks the OS for (lot 1,
+`feature/base` series, ADR 0246 to 0256 and 0260 to 0262) have shipped: see
+[Installable features (Features)](#installable-features-features) in the
+available features.
 
 ### Optional ported applications
 

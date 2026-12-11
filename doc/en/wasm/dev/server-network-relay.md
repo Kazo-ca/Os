@@ -50,10 +50,13 @@ Paramètres     ──► KazoServerConnection.GetRelayPolicyAsync ────�
 | `ProxyStreamRequest`, `ProxyStreamOpened`, `ProxyStreamClosure` | opening of a stream (with `UseTls` and `TargetHost`, ADR 0235 §2), pinned address (with `TlsProtocol` and `CertificateSubject`), reason for closing. |
 | `IProxyStreamChannel` | an open stream: `SendAsync`, `ReceiveAsync` (`null` at the end), `Closure`. |
 | `ProxyStreamException` | refusal to open with its `ProxyErrorCode`. |
+| `ProxyIdentities`, `ProxyIdentityDecision`, `ProxyIdentityDuration`, `ProxyIdentityLimits` | shape of a flow identity and a Feature's decision (ADR 0255, ADR 0292). |
+| `ProxyAuditEntry`, `ProxyAuditResponse` | the relay's audit entries for an app's identities (`GET /api/proxy/audit`). |
 
 New error codes: `GRANT_MISSING` (403), `RELAY_DISABLED` (503),
 `BODY_MISMATCH` (400), `CONNECTION_REFUSED` and `HOST_UNREACHABLE` (502),
-`TLS_FAILED` (stream refused, close `4001`, ADR 0235 §2).
+`TLS_FAILED` (stream refused, close `4001`, ADR 0235 §2), `IDENTITY_DENIED`
+(403, close `4003`) and `IDENTITY_UNDECIDED` (403, close `4004`, ADR 0255).
 
 ### Server
 
@@ -66,6 +69,8 @@ New error codes: `GRANT_MISSING` (403), `RELAY_DISABLED` (503),
 | `IProxyTlsNegotiator`, `SslStreamProxyTlsNegotiator` | TLS handshake with the target (`SslStream`, 10 s), certificate checked by the system store and the `TargetHost` name; `TLS_FAILED` otherwise. |
 | `ProxyStreamWebSocketPump` | accepts the WebSocket and pumps frames in both directions. |
 | `ProxyPolicyStartupReporter` | startup warnings (events 1020 to 1022). |
+| `ProxyIdentityStore` | decisions of flow identities (`proxy-identities` domain), scope, durations, capped limits (ADR 0292). |
+| `ProxyAuditReader` | `GET /api/proxy/audit`: the `PROXY_*` entries of an app and an identity, 7 days, at most 1000. |
 
 ### OS
 
@@ -73,7 +78,7 @@ New error codes: `GRANT_MISSING` (403), `RELAY_DISABLED` (503),
 |---|---|
 | `HttpProxyClient` | HTTP and streams (WebSocket `ws`/`wss`, token in `access_token`). |
 | `WebSocketProxyStreamChannel` | waits for the opening text frame or the `4001` close; splits a TCP send into 64 KiB blocks. |
-| `AppNetworkGateway` | `ConnectTcpAsync`, `ConnectUdpAsync`, HTTP relay with body. |
+| `AppNetworkGateway` | `ConnectTcpAsync`, `ConnectUdpAsync`, HTTP relay with body; for a Feature, flow identity, decisions and audit (ADR 0255). |
 | `RelayedSocket` | `IKazoSocket` over a stream: counts traffic (`/proc/net/dev`) and kernel memory. |
 | `AppServerConnectionGateway.GetRelayPolicyAsync` | server policy for Settings, without ever exposing the token. |
 | `RelayPolicyCache` | the server's policy kept 30 s for every app of the device, read again when the server connection changes or a grant is synchronized (ADR 0278). |
@@ -96,6 +101,8 @@ New error codes: `GRANT_MISSING` (403), `RELAY_DISABLED` (503),
    UDP message is a datagram (65,507 bytes at most, empty allowed).
 4. Refusal: the WebSocket is accepted then closed with `4001` and the reason
    `"<ProxyErrorCode> <message>"`; the client throws `ProxyStreamException`.
+   A stream with an identity refused by its decision closes with `4003`
+   (`IDENTITY_DENIED`) or `4004` (`IDENTITY_UNDECIDED`), same reason (ADR 0255).
 5. End: `4000` when the target closes, `4002` after inactivity, `1000` when
    the client closes.
 
@@ -124,6 +131,48 @@ target, and the browser → server trip is protected by the server's own `https`
 - Ports are still filtered by `Tcp:AllowedPorts` (6697 is not shipped; ports
   declared by the app come with ADR 0235 §3).
 
+## Flow identities of a Feature (ADR 0255, ADR 0292)
+
+A Feature (an app of kind `Feature`, ADR 0249) holding `network.real.access` can
+file its connections under **flow identities**: a string of 1 to 128 characters
+among `A-Z a-z 0-9 . _ : -` (for example `bottle:office:explorer.exe`). The relay
+then checks, besides the app's grant, the **decision** the Feature recorded for that
+identity.
+
+- **Who**: the OS refuses `FlowIdentity` and decisions from an app that is not a
+  Feature or does not hold `network.real.access` (`UnauthorizedAccessException`).
+  The server requires the app's grant before it accepts an identity, for a stream as
+  for a decision (ADR 0292 §1).
+- **Decision**: `POST /api/proxy/grants` with `ProxyGrantIssueRequest.Identity`,
+  `Decision` (`Allow` or `Deny`), `Scope` (at most 64 `host:port`, empty for any
+  target, host compared case-insensitively, no wildcards), `Until` (`Session`,
+  `ProgramEnd` or `Always`), `ExpiresUtc` (required for `Session` and `ProgramEnd`,
+  capped at 24 h) and `Limits` (`MaxStreams`, `IdleTimeoutSeconds`, `AllowedPorts`,
+  capped by the device's). `Revoked: true` withdraws the decision. Refusals: `400
+  MALFORMED_REQUEST` or `403 GRANT_MISSING`.
+- **Storage**: `SyncRecords` table, `proxy-identities` domain, reserved for the
+  server (the OS neither pulls nor pushes it; `ProxyGrantAuthority` does not read
+  it). One record per account, app and identity; an identical request writes
+  nothing. The OS keeps no decision: the Feature sends its rule again on `4004`.
+- **Streams**: `identity=…` parameter of the route. Refusals, in this order: bad
+  shape → `4001 MALFORMED_REQUEST`; UDP 53 or a literal IPv6 address → `4003`; no
+  decision (or a revoked one) → `4004 IDENTITY_UNDECIDED`; an expired decision
+  (reason "expired"), `Deny`, a target outside the scope or a port outside
+  `AllowedPorts` → `4003 IDENTITY_DENIED`. For a name, only the IPv4 answers are
+  kept; none → `4003`.
+- **Limits**: at most `MaxStreams` open streams per device, app and identity (2 by
+  default, `Quotas:MaxStreamsPerIdentityDefault`) on top of the device's limit
+  (`QUOTA_EXCEEDED`); the identity's idle timeout, never longer than the device's.
+- **Audit**: `PROXY_TCP_OPEN`, `PROXY_UDP_OPEN`, their `_CLOSE` and
+  `PROXY_TLS_FAILED` carry `appId` and `identity`; a refusal writes
+  `PROXY_IDENTITY_DENIED` (identity, host, port, code, reason); a decision writes
+  `PROXY_IDENTITY_GRANT` or `PROXY_IDENTITY_REVOKE`.
+- **Reading the audit**: `GET /api/proxy/audit?appId=…&identity=…` (the app's grant
+  required; without `identity`, all of the app's identities): the `PROXY_*` entries
+  of 7 days, at most 1000, newest first.
+
+On the SDK side, see [`sdk-network.md`](../framework/sdk-network.md#flow-identities-of-a-feature-adr-0255).
+
 ## Configuration (`appsettings.json`)
 
 ```json
@@ -148,6 +197,7 @@ target, and the browser → server trip is protected by the server's own `https`
       "MaxRequestBytes": 10485760,
       "MaxConcurrentPerDevice": 8,
       "MaxStreamsPerDevice": 4,
+      "MaxStreamsPerIdentityDefault": 2,
       "MaxRedirectHops": 5,
       "StreamIdleTimeoutSeconds": 300
     },
@@ -354,5 +404,7 @@ granted apps, ports declared by the approved apps (`AppPorts`) and warnings.
 - [x] Ports declared by the app (ADR 0235 §3): manifest `RealNetworkPorts`, validation, approval window and terminal, relay (`BlockedPorts`, approved ports of the grant), policy and Settings, empty-list warning, tests.
 - [x] Server-side issuing of the grant with its ports (ADR 0233): `POST /api/proxy/grants`, `AcceptOsGrants`, `[real-network-ports]` section, asking again when the app adds a port, reconciliation at each sync, tests.
 - [x] TLS opened by the relay (ADR 0235 §2, work item `real-network/2-relay-tls`): `tls=1`, `targetHost`, `SslStream` before accepting the WebSocket, `TLS_FAILED`, `ProxyStreamOpened` with the session, `KazoTcpConnectOptions`, tests with a test TLS server (trusted, untrusted and wrong-name certificate, clear-text target, clear-text stream unchanged).
+
+- [x] Flow identities of a Feature (ADR 0255, ADR 0292, work item `feature/28-relay-feature-identities`): `identity` parameter, decisions in the `proxy-identities` domain, `4003`/`4004` refusals, UDP 53 and IPv6, per-identity limits, audit and `GET /api/proxy/audit`, `KazoRelayIdentities`, `KazoRelayAudit`, tests.
 
 See also [ADR 0191](adr/0191-installable-local-server.md): server installable on the computer or the local network.

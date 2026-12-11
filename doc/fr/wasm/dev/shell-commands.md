@@ -142,7 +142,13 @@ commande n'a pas besoin du shell (`shell.control`), elle envoie un
 (codes 0, 1, 3, 4 de freedesktop). Un `ExecuteCommandIntent` qui lance
 `xdg-open` se comporte de même. `launch <app-id> [args]` reste le moyen
 d'ouvrir une app précise. `xdg-mime default <app-id> <type>` choisit l'app
-qui ouvre un type pour l'utilisateur (ADR 0121).
+qui ouvre un type pour l'utilisateur (ADR 0121), et celle qui exécute un
+programme de ce type (ADR 0289).
+
+Un programme lancé par son chemin (`./setup.exe`, `./a.out`) va à l'app qui
+l'exécute, sans bit d'exécution (ADR 0251). Les scripts du shell (`#!`, `.sh`,
+`.bash`, `.hsh`) ne suivent jamais cette route. Voir
+[`programs.md`](../framework/programs.md).
 
 Un nom de variable valide suit `[A-Za-z_][A-Za-z0-9_]*` (ADR 0050, section 3) :
 `IShellSession.SetVariable` et `UnsetVariable` lèvent `ArgumentException`

@@ -58,7 +58,7 @@ public enum FileAssociationLayer
 
 /// <summary>One configured default and the file it comes from (ADR 0121, section 3).</summary>
 /// <param name="Target">Extension with its dot (<c>.md</c>) or media type (<c>x-scheme-handler/https</c>), lowercase.</param>
-/// <param name="Action">Action (<c>open</c> or <c>edit</c>).</param>
+/// <param name="Action">Action (<c>open</c>, <c>edit</c> or <c>execute</c>).</param>
 /// <param name="AppId">Default app.</param>
 /// <param name="Layer">File that names it.</param>
 public sealed record ConfiguredFileAssociation(string Target, string Action, string AppId, FileAssociationLayer Layer);
@@ -72,10 +72,10 @@ public enum UserDefaultHandlerChangeStatus
     /// <summary>The target is neither <c>.ext</c> nor <c>type/subtype</c>.</summary>
     InvalidTarget,
 
-    /// <summary>The action is neither <c>open</c> nor <c>edit</c>.</summary>
+    /// <summary>The action is none of <c>open</c>, <c>edit</c> and <c>execute</c>.</summary>
     InvalidAction,
 
-    /// <summary>No installed, enabled window app has this ID.</summary>
+    /// <summary>No installed, enabled window app (or command, for <c>execute</c>) has this ID.</summary>
     AppNotFound,
 
     /// <summary>The app's manifest does not declare this target and action.</summary>
@@ -255,6 +255,37 @@ public sealed class FileAssociationResolver
     }
 
     /// <summary>
+    /// Lists the enabled window apps and commands that run a program (ADR 0251 §2, steps 4 and 5):
+    /// those that declare <c>execute</c> for its MIME type or, only when the type is unknown, for its
+    /// extension (ADR 0289 §3). The user's or the machine's default comes first.
+    /// </summary>
+    /// <param name="mediaType">MIME type of the program, when known.</param>
+    /// <param name="extension">Its extension with the dot, or <see langword="null"/>.</param>
+    /// <param name="user">User who runs it; <see langword="null"/> reads the system layer only.</param>
+    /// <param name="cancellationToken">Cancels the read of the association documents.</param>
+    /// <returns>The apps and, when one of them is the configured default, its id.</returns>
+    public async ValueTask<FileHandlerCandidates> GetProgramHandlersAsync(
+        string? mediaType, string? extension, AuthenticatedPrincipal? user, CancellationToken cancellationToken = default)
+    {
+        string? byExtension = mediaType is null ? extension : null;
+        List<string> handlers = [.. _catalog.Manifests.Values
+            .Where(manifest => manifest.Kind is AppKind.Window or AppKind.Terminal
+                && _enablement.IsEnabled(manifest.Id)
+                && HandlesFile(manifest, byExtension, mediaType, FileHandlerActions.Execute))
+            .Select(static manifest => manifest.Id)
+            .Order(StringComparer.Ordinal)];
+
+        string? defaultAppId = await FindDefaultAsync(byExtension, mediaType, FileHandlerActions.Execute, user, cancellationToken).ConfigureAwait(false);
+        if (defaultAppId is null || !handlers.Remove(defaultAppId))
+        {
+            return new FileHandlerCandidates(handlers, null);
+        }
+
+        handlers.Insert(0, defaultAppId);
+        return new FileHandlerCandidates(handlers, defaultAppId);
+    }
+
+    /// <summary>
     /// Lists every configured default of both layers (ADR 0121, section 3): the user's entries first,
     /// then the system's, one row per target and action, in document order. A user entry hides the
     /// system entry of the same target and action, so the first row of a pair is the effective one.
@@ -276,12 +307,13 @@ public sealed class FileAssociationResolver
 
     /// <summary>
     /// Sets or removes <paramref name="user"/>'s own default for one target and action (ADR 0121,
-    /// section 3). The app must be an installed window app whose manifest declares the target and
-    /// action; removing a choice (<paramref name="appId"/> <see langword="null"/>) is always allowed.
+    /// section 3). The app must be an installed window app, or also a command for <c>execute</c>
+    /// (ADR 0289 §5), whose manifest declares the target and action; removing a choice
+    /// (<paramref name="appId"/> <see langword="null"/>) is always allowed.
     /// </summary>
     /// <param name="user">User whose <c>~/.config/kazoos/file-associations.json</c> is written, as them.</param>
     /// <param name="target">Extension with its dot (<c>.md</c>) or media type (<c>x-scheme-handler/https</c>).</param>
-    /// <param name="action"><c>open</c> or <c>edit</c>.</param>
+    /// <param name="action"><c>open</c>, <c>edit</c> or <c>execute</c>.</param>
     /// <param name="appId">New default, or <see langword="null"/> to fall back to the system's.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
     public async ValueTask<UserDefaultHandlerChangeStatus> SetUserDefaultAsync(
@@ -294,7 +326,7 @@ public sealed class FileAssociationResolver
         }
 
         string normalizedAction = action?.Trim().ToLowerInvariant() ?? string.Empty;
-        if (normalizedAction is not ("open" or "edit"))
+        if (normalizedAction is not (FileHandlerActions.Open or FileHandlerActions.Edit or FileHandlerActions.Execute))
         {
             return UserDefaultHandlerChangeStatus.InvalidAction;
         }
@@ -303,7 +335,8 @@ public sealed class FileAssociationResolver
         {
             if (!_enablement.IsEnabled(appId)
                 || !_catalog.Manifests.TryGetValue(appId, out AppManifest? manifest)
-                || manifest.Kind != AppKind.Window)
+                || (manifest.Kind != AppKind.Window
+                    && !(normalizedAction == FileHandlerActions.Execute && manifest.Kind == AppKind.Terminal)))
             {
                 return UserDefaultHandlerChangeStatus.AppNotFound;
             }

@@ -156,7 +156,11 @@ public sealed partial class ExplorerFileView
         if (status != KazoDefaultHandlerStatus.Changed)
         {
             await ReportErrorAsync(L["Error.RememberFailed", extension]);
+            return;
         }
+
+        // ADR 0293 §2: the files of this type now take the icon of the app just chosen.
+        await ReloadAppFileTypeIconsAsync();
     }
 
     /// <summary>The lowercase extension of a path (<c>.md</c>), or <see langword="null"/> when it has none.</summary>

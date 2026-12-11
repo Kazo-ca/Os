@@ -115,7 +115,7 @@ its own; what runs are its **children**.
 | Type | Role |
 | --- | --- |
 | `FeatureDefinition` | Base class of a feature, derived from `AppDefinition`. `Kind` is always `Feature`; `EntryPoint`, `Terminal`, `FileHandlers`, `Components`, `Window`, `Urls`, `BlazorRoot`, `AutoStart`, `ServiceStartup`, `SingleInstancePerUser` and `SupportsBack` are sealed to their default (a feature registers no association, D64). `Capabilities` is the feature's **set** of permissions. Added required member: `EntryPoints`. |
-| `FeatureEntryPoint` | One child: `Suffix` (last segment of the id, `cli` for `ca.kazo.x86.cli`), `Name`, `Kind` (`Terminal`, `Window` or `Service`), `EntryPoint` (a type in the feature's assembly), and its own options: `Capabilities` (the child's **subset**, empty allowed), `Terminal`, `Window`, `MobileEntryPoint`, `Category`, `LaunchVisibility` (hidden by default), `Icons`, `AutoStart`, `ServiceStartup`, `SingleInstancePerUser`, `SupportsBack`, `Execution` (`MainThread` by default: a feature is installed from a package, and an installed app runs on the page), `Resources`, `Settings`, `Intents`. |
+| `FeatureEntryPoint` | One child: `Suffix` (last segment of the id, `cli` for `ca.kazo.x86.cli`), `Name`, `Kind` (`Terminal`, `Window`, `Service` or `SettingsPage`, a page of Settings ▸ Features, see [`feature-settings-pages.md`](feature-settings-pages.md)), `EntryPoint` (a type in the feature's assembly), and its own options: `Capabilities` (the child's **subset**, empty allowed), `Terminal`, `Window`, `SettingsPage` (order and mobile switch of a page, ADR 0249), `MobileEntryPoint`, `Category`, `LaunchVisibility` (hidden by default), `Icons`, `AutoStart`, `ServiceStartup`, `SingleInstancePerUser`, `SupportsBack`, `Execution` (`MainThread` by default: a feature is installed from a package, and an installed app runs on the page), `Resources`, `Settings`, `Intents`. |
 | `FeatureManifests` | What `AppDefinitionMapper.ToFeatureManifests(definition)` produces: the feature's manifest (`Feature`) and one manifest per child (`Children`). `ToManifest` on a `FeatureDefinition` gives the feature's manifest alone. |
 
 Conversion rules specific to a feature:
@@ -212,6 +212,16 @@ the hosts reached. The manifest writes them in `driveProviders`. An ordinary
 app that declares either is refused (`manifest.feature.only`, `KOSAPP0033`);
 a class the OS cannot create gives `KOSAPP0036`. See
 [`drive-providers.md`](drive-providers.md).
+
+#### Program formats: `FormatDetectors` and `execute` (ADR 0251, ADR 0289)
+
+A feature can recognize programs by their first bytes: each `FormatDetector`
+gives a class (`IFormatDetector`) and the MIME types it can answer. The
+manifest writes them in `formatDetectors`. An ordinary app that declares any is
+refused (`manifest.feature.only`); a class the OS cannot create gives
+`KOSAPP0037`. The `execute` action of `FileHandlers` says which windowed app or
+command runs a program launched by its path; an entry point declares it in
+`FeatureEntryPoint.FileHandlers`. See [`programs.md`](programs.md).
 
 ### Intents and URI schemes (ADR 0096)
 
@@ -376,8 +386,9 @@ with the full name of the class at fault: `App.csproj : error KOSAPP0005: [Ns.My
 | `KOSAPP0030` | SDK boundary: `ProjectReference` forbidden in an app project (ADR 0055 §2, number fixed by ADR 0059). Emitted by the target `ValidateKazoOsSdkBoundary`. See [`app-sdk.md`](app-sdk.md). |
 | `KOSAPP0031` | SDK boundary: injected service that is neither an SDK type, nor MudBlazor, nor `IJSRuntime` (ADR 0055 §3, ADR 0059). See [`app-sdk.md`](app-sdk.md). |
 | `KOSAPP0032` | Feature (ADR 0260 §1): a `FeatureDefinition` overrides `EntryPoint`; a feature has no entry point of its own, only its `EntryPoints` run. |
-| `KOSAPP0033` | Feature (ADR 0260 §5): an ordinary app declares what only a feature can (the `Feature` kind outside a `FeatureDefinition`, or the `drives.provide` capability, ADR 0282), or a feature is declared next to other apps in one project. |
+| `KOSAPP0033` | Feature (ADR 0260 §5): an ordinary app declares what only a feature can (the `Feature` kind outside a `FeatureDefinition`, the `SettingsPage` kind outside an entry point of a feature, ADR 0249, or the `drives.provide` capability, ADR 0282), or a feature is declared next to other apps in one project. |
 | `KOSAPP0036` | Drive provider (ADR 0282 §1): the class of a `DriveProviders` entry does not derive from `KazoDriveProvider`, is abstract, is not in the feature's assembly or has no public `()` or `(IFeatureServiceContext)` constructor; a reserved or malformed type also fails the build ([`drive-providers.md`](drive-providers.md)). |
+| `KOSAPP0037` | Format detector (ADR 0251 §1): the class of a `FormatDetectors` entry does not implement `IFormatDetector`, is abstract, is not in the feature's assembly or has no public parameterless constructor ([`programs.md`](programs.md)). |
 | `KOSAPP0040` | Manifest translations (ADR 0104 §4): unreadable `Resources/AppManifest.<culture>.resx`, invalid culture name, key other than `Name`, `Description`, `Terminal.Usage` (prefixed with the id in a multi-app project), `Terminal.Usage` for an app that is not a command, or a referenced `localization/` file that is unreadable at aggregation. See [`localization.md`](localization.md). |
 | `KOSAPP0090` | Invalid tool arguments. |
 | `KOSAPP0091` | App assembly cannot be loaded. |

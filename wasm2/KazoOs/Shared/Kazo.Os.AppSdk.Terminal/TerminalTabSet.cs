@@ -20,9 +20,23 @@ public sealed class TerminalTabSet
     /// <summary>Opens a tab right after the active one and activates it.</summary>
     /// <param name="initialCwd">Starting directory of the tab's shell; <see langword="null"/> for the host's.</param>
     /// <returns>The new tab.</returns>
-    public TerminalTabState Open(string? initialCwd)
+    public TerminalTabState Open(string? initialCwd) => Open(initialCwd, choice: null);
+
+    /// <summary>
+    /// Opens a tab right after the active one and activates it: a shell, or the console of
+    /// <paramref name="choice"/> (ADR 0290, answer 335 A).
+    /// </summary>
+    /// <param name="initialCwd">Starting directory of the tab's shell; <see langword="null"/> for the host's.</param>
+    /// <param name="choice">The console the tab shows instead of a shell, or <see langword="null"/>.</param>
+    /// <returns>The new tab.</returns>
+    public TerminalTabState Open(string? initialCwd, TerminalTabChoice? choice)
     {
-        TerminalTabState tab = new($"tab-{++_nextId}", initialCwd);
+        TerminalTabState tab = new($"tab-{++_nextId}", initialCwd) { Choice = choice };
+        if (choice is not null)
+        {
+            tab.Title = choice.Title;
+        }
+
         int insertAt = Active is null ? _tabs.Count : _tabs.IndexOf(Active) + 1;
         _tabs.Insert(insertAt, tab);
         Active = tab;
@@ -96,4 +110,10 @@ public sealed class TerminalTabState(string id, string? initialCwd)
 
     /// <summary>Gets or sets the rendered panel, once Blazor has created it.</summary>
     public TerminalPanel? Panel { get; set; }
+
+    /// <summary>Gets the console the tab shows instead of a shell (ADR 0290, answer 335 A), or <see langword="null"/>.</summary>
+    public TerminalTabChoice? Choice { get; init; }
+
+    /// <summary>Gets or sets the rendered console of a <see cref="Choice"/> tab, once Blazor has created it.</summary>
+    public TerminalConsoleTab? Console { get; set; }
 }
