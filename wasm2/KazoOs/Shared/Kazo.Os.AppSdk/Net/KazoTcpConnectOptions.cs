@@ -24,4 +24,14 @@ public sealed class KazoTcpConnectOptions
     /// <c>ConnectAsync</c> when <see langword="null"/>. Ignored without <see cref="UseTls"/>.
     /// </summary>
     public string? TargetHost { get; init; }
+
+    /// <summary>
+    /// Gets the flow identity the relay files this connection under (ADR 0255 §1), for example
+    /// <c>prefix:5b0c…</c>: 1 to 128 characters of <c>[A-Za-z0-9._:-]</c>. Only a Feature holding
+    /// <c>network.real.access</c> may set it (otherwise <see cref="UnauthorizedAccessException"/>);
+    /// the relay then opens the connection only if the identity's decision
+    /// (<see cref="KazoRelayIdentities.DecideAsync"/>) allows the target, and fails with
+    /// <see cref="KazoNetworkError.RelayIdentityUndecided"/> or <see cref="KazoNetworkError.RelayIdentityDenied"/>.
+    /// </summary>
+    public string? FlowIdentity { get; init; }
 }

@@ -57,6 +57,9 @@ public sealed partial class ExplorerFileDialogs
     [Parameter]
     public string? Dialog { get; set; }
 
+    private bool _isExecute;
+    private string? _rememberTarget;
+
     /// <summary>Gets or sets the dialog's request record (<see cref="OpenWithDialogRequest"/>, …).</summary>
     [Parameter]
     public object? Request { get; set; }
@@ -78,9 +81,12 @@ public sealed partial class ExplorerFileDialogs
 
     /// <summary>
     /// Only an app that declares the extension for "open" can become its default (ADR 0121 §4): the OS
-    /// refuses the others, so the box is offered for them alone.
+    /// refuses the others, so the box is offered for them alone. Every app offered to run a program
+    /// declares its type or its extension (ADR 0289 §3).
     /// </summary>
-    private bool CanRemember => _extension is not null
+    private bool CanRemember => _isExecute
+        ? _rememberTarget is not null && _selectedAppId is not null
+        : _extension is not null
         && _apps?.FirstOrDefault(app => app.Id == _selectedAppId) is { } selected
         && selected.FileHandlers.Any(handler =>
             handler.Extensions.Any(extension => string.Equals(extension, _extension, StringComparison.OrdinalIgnoreCase))
@@ -107,6 +113,8 @@ public sealed partial class ExplorerFileDialogs
     private async Task LoadAppsAsync(OpenWithDialogRequest request)
     {
         _extension = ExplorerFileView.ExtensionOf(request.Path);
+        _isExecute = string.Equals(request.Action, "execute", StringComparison.Ordinal);
+        _rememberTarget = _isExecute && request.MediaType is { } mediaType ? mediaType : _extension;
         IReadOnlyList<KazoAppInfo> installed;
         try
         {
@@ -119,7 +127,8 @@ public sealed partial class ExplorerFileDialogs
 
         _installed = installed;
         _openWithPath = request.Path;
-        _storeApps = await LoadStoreAppsAsync(request.Path);
+        // The Store proposes apps that open a file; those that run it come with its catalog's formats.
+        _storeApps = _isExecute ? [] : await LoadStoreAppsAsync(request.Path);
         _apps = request.CandidateAppIds is { } candidates
             ? [.. candidates.Select(id => installed.FirstOrDefault(app => app.Id == id)).OfType<KazoAppInfo>()]
             : [.. installed.Where(app => app.Kind == AppKind.Window && !app.IsHidden).OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)];

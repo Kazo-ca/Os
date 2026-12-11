@@ -1,5 +1,1 @@
 #nullable enable
-Kazo.Os.AppSdk.Apps.KazoAppFileHandler.IconUrl.get -> string?
-Kazo.Os.AppSdk.Apps.KazoAppFileHandler.IconUrl.init -> void
-Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Priority.get -> int
-Kazo.Os.AppSdk.Apps.KazoAppFileHandler.Priority.init -> void

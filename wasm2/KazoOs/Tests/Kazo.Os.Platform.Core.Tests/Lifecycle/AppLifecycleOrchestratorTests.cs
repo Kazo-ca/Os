@@ -235,6 +235,51 @@ public sealed partial class AppLifecycleOrchestratorTests
     }
 
     [Fact]
+    public async Task A_program_gets_its_own_instance_which_an_ordinary_launch_never_finds()
+    {
+        // ADR 0289 §3 (241 A).
+        Fixture fixture = new(SingletonWindowManifest());
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        AppLaunchRequest ordinary = new("org.kazoos.notes", principal, []);
+        AppLaunchRequest program = ordinary with
+        {
+            Program = new("/home/alice/prog.exe", null, Kazo.Os.AppSdk.Programs.ProgramDetail.Mz, ["a"])
+        };
+
+        AppLaunchResult separate = await fixture.Orchestrator.LaunchAsync(program);
+        AppLaunchResult single = await fixture.Orchestrator.LaunchAsync(ordinary);
+        AppLaunchResult again = await fixture.Orchestrator.LaunchAsync(ordinary);
+        AppLaunchResult another = await fixture.Orchestrator.LaunchAsync(program);
+
+        Assert.Equal(
+            [AppLaunchStatus.Launched, AppLaunchStatus.Launched, AppLaunchStatus.FocusedExisting, AppLaunchStatus.Launched],
+            new[] { separate, single, again, another }.Select(static launch => launch.Status));
+        Assert.Equal(single.Process!.Pid, again.Process!.Pid);
+        Assert.Equal(3, new[] { separate, single, another }.Select(static launch => launch.Process!.Pid).Distinct().Count());
+        Assert.Same(program.Program, separate.Context!.Program.Launch);
+        Assert.Null(single.Context!.Program.Launch);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await single.Context.Program.RefuseAsync("no program"));
+    }
+
+    [Fact]
+    public async Task A_window_that_refuses_its_program_is_closed()
+    {
+        Fixture fixture = new(SingletonWindowManifest());
+        AuthenticatedPrincipal principal = await fixture.LoginAsync();
+        AppLaunchResult launch = await fixture.Orchestrator.LaunchAsync(new AppLaunchRequest("org.kazoos.notes", principal, [])
+        {
+            Program = new("/home/alice/prog.exe", null, Kazo.Os.AppSdk.Programs.ProgramDetail.None, [])
+        });
+
+        Assert.Null(AppLifecycleOrchestrator.GetProgramRefusal(launch));
+        await launch.Context!.Program.RefuseAsync("not for me");
+        await fixture.Orchestrator.WaitForExitAsync(launch.Process!.Pid, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("not for me", AppLifecycleOrchestrator.GetProgramRefusal(launch));
+        Assert.False(fixture.Manager.TryGetActive(launch.Process.Pid, out _));
+    }
+
+    [Fact]
     public async Task Stopping_one_window_instance_cancels_its_context_and_records_close_reason()
     {
         Fixture fixture = new(SingletonWindowManifest());

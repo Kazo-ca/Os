@@ -65,6 +65,13 @@ public abstract class FeatureDefinition : AppDefinition
     public virtual IReadOnlyList<KazoDriveProviderDeclaration> DriveProviders => [];
 
     /// <summary>
+    /// Gets the format detectors of the feature (ADR 0251 §1): the classes that recognize a program
+    /// from its first bytes and its extension when its path is typed in a shell. Detectors are asked
+    /// in the installation order of their features, and the first answer decides. Empty by default.
+    /// </summary>
+    public virtual IReadOnlyList<FormatDetector> FormatDetectors => [];
+
+    /// <summary>
     /// Gets the prefix of the permissions the feature declares (ADR 0246 §2): one lowercase segment,
     /// <c>x86</c>, that no built-in capability uses and no other installed feature took. Required
     /// when <see cref="ProvidedCapabilities"/> is not empty.
@@ -126,8 +133,8 @@ public abstract class FeatureDefinition : AppDefinition
 /// </summary>
 /// <param name="Suffix">The last segment of the child's id (<c>cli</c> for <c>ca.kazo.x86.cli</c>): lowercase letters, digits and dashes.</param>
 /// <param name="Name">The child's display name, as the task manager and <c>ps</c> show it.</param>
-/// <param name="Kind">The child's kind: <see cref="AppKind.Window"/>, <see cref="AppKind.Terminal"/> or <see cref="AppKind.Service"/>.</param>
-/// <param name="EntryPoint">The child's entry-point type, in the feature's assembly: a window component, a command or a service.</param>
+/// <param name="Kind">The child's kind: <see cref="AppKind.Window"/>, <see cref="AppKind.Terminal"/>, <see cref="AppKind.Service"/> or <see cref="AppKind.SettingsPage"/> (ADR 0249).</param>
+/// <param name="EntryPoint">The child's entry-point type, in the feature's assembly: a window component, a command, a service or a settings page component.</param>
 public sealed record FeatureEntryPoint(string Suffix, string Name, AppKind Kind, Type EntryPoint)
 {
     /// <summary>Gets the child's description; defaults to <see cref="Name"/>.</summary>
@@ -151,6 +158,13 @@ public sealed record FeatureEntryPoint(string Suffix, string Name, AppKind Kind,
 
     /// <summary>Gets the window sizes of a <see cref="AppKind.Window"/> child, or <see langword="null"/> for the defaults.</summary>
     public WindowOptions? Window { get; init; }
+
+    /// <summary>
+    /// Gets the options of a <see cref="AppKind.SettingsPage"/> child (ADR 0249 §2): its order in the
+    /// Features group and whether it shows on a phone; <see langword="null"/> for the defaults (first,
+    /// shown on a phone). Its title is <c>Name</c> and its icon the first of <see cref="Icons"/>.
+    /// </summary>
+    public SettingsPageOptions? SettingsPage { get; init; }
 
     /// <summary>Gets the mobile entry-point type of a window child, or <see langword="null"/> for a desktop-only one.</summary>
     public Type? MobileEntryPoint { get; init; }
@@ -186,6 +200,12 @@ public sealed record FeatureEntryPoint(string Suffix, string Name, AppKind Kind,
     /// package, and an installed app runs on the page (ADR 0182 §6).
     /// </summary>
     public AppExecutionHost? Execution { get; init; }
+
+    /// <summary>
+    /// Gets the files the child handles (ADR 0289 §1): any action for a window, only
+    /// <see cref="FileHandlerActions.Execute"/> for a command. Empty by default.
+    /// </summary>
+    public IReadOnlyList<FileHandler> FileHandlers { get; init; } = [];
 
     /// <summary>Gets the child's resource weights, or <see langword="null"/> for the feature's.</summary>
     public AppResourceProfileManifest? Resources { get; init; }

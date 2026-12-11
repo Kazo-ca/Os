@@ -106,6 +106,13 @@ public sealed record AppManifest
     public IReadOnlyList<AppDriveProviderManifest>? DriveProviders { get; init; }
 
     /// <summary>
+    /// Gets the format detectors a <see cref="AppKind.Feature"/> provides (ADR 0251 §1), or
+    /// <see langword="null"/> (omitted from <c>manifest.json</c>) when it provides none, so existing
+    /// manifests keep their exact bytes. Only a feature provides them.
+    /// </summary>
+    public IReadOnlyList<AppFormatDetectorManifest>? FormatDetectors { get; init; }
+
+    /// <summary>
     /// Gets the prefix of the permissions a <see cref="AppKind.Feature"/> declares (ADR 0246 §2),
     /// <c>x86</c>, or <see langword="null"/> (omitted) when it declares none.
     /// </summary>
@@ -219,6 +226,14 @@ public sealed record AppManifest
     /// for every other kind.
     /// </summary>
     public WindowOptions? Window { get; init; }
+
+    /// <summary>
+    /// Gets the options of a <see cref="AppKind.SettingsPage"/> entry point (ADR 0249 §2): its place
+    /// in the Features group and whether it shows on a phone, or <see langword="null"/> (omitted) for
+    /// the defaults (<see cref="SettingsPageOptions.Of"/>). <see cref="AppManifestValidator"/> rejects
+    /// it for every other kind.
+    /// </summary>
+    public SettingsPageOptions? SettingsPage { get; init; }
 
     /// <summary>
     /// Gets where the OS runs this app (ADR 0070, section 1): <c>mainThread</c>, <c>pool</c> or

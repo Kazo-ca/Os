@@ -54,6 +54,7 @@ name is never relayed to the real network. See
 | DNS, ping, `GET`, `HEAD`, port probing, OS detection | `network.simulated.read` (normal) | `UnauthorizedAccessException` (internal: `AppGatewayAccessDeniedException`) |
 | `POST` and any other HTTP method, TCP or UDP socket (`ConnectAsync`) | `network.simulated.write` (normal) | same |
 | Fallback to the real network | `network.real.access` (dangerous), also checked by the server (ADR 0102 §4) | no fallback: "host not found" |
+| Flow identity, decisions and audit of the relay (`FlowIdentity`, `KazoRelayIdentities`, `KazoRelayAudit`) | being a Feature and holding `network.real.access` (ADR 0255, ADR 0292 §1) | `UnauthorizedAccessException` |
 | WebSocket to a real server (`KazoClientWebSocket`) | `network.real.access` (dangerous), the same as for the relay (ADR 0235 §1) | `UnauthorizedAccessException` |
 | Direct request to a web service (`KazoDirectHttpClient`) | `network.direct.access` (dangerous) and a host declared in `directNetworkHosts` (ADR 0282 §4) | `UnauthorizedAccessException` |
 | Listen on a port (`KazoHttpListener`) outside its `web.urls` | `network.listen` (normal), plus `network.listen.privileged` (dangerous) below 1024 | `UnauthorizedAccessException` |
@@ -202,6 +203,52 @@ reads and writes clear text, the certificate is checked by the server against
 (`TLS 1.3`) and `RemoteCertificateSubject` say what was negotiated. Without a
 server, the host is not found (`KazoRelayException`, `Reason` =
 `RelayNoServer`). Details: [network relay](../dev/server-network-relay.md#tls-opened-by-the-relay-adr-0235-2).
+
+### Flow identities of a Feature (ADR 0255)
+
+A **Feature** holding `network.real.access` can file each relayed connection
+under a flow identity (1 to 128 characters among `A-Z a-z 0-9 . _ : -`), and
+decide for each identity what the relay lets through. An ordinary app that sets
+an identity gets `UnauthorizedAccessException` (ADR 0292 §1).
+
+```csharp
+// An "always" decision for one identity, limited to one target.
+await KazoRelayIdentities.DecideAsync(new KazoRelayIdentityDecision("bottle:office:explorer.exe", Allow: true)
+{
+    Scope = ["example.com:443"],          // empty: any target; at most 64 host:port
+    Duration = KazoRelayDecisionDuration.Always, // Session and ProgramEnd need ExpiresUtc (at most 24 h)
+    MaxStreams = 2,                       // capped by the device; 2 by default
+});
+
+try
+{
+    await using KazoNetworkStream stream = await KazoTcpClient.ConnectAsync("example.com", 443,
+        new KazoTcpConnectOptions { FlowIdentity = "bottle:office:explorer.exe" }, ct);
+}
+catch (KazoRelayException refused) when (refused.Reason == KazoNetworkError.RelayIdentityUndecided)
+{
+    // 4004: no decision on this server (a new server, a revoked decision):
+    // send the "always" rule the Feature keeps again, or ask the user.
+}
+
+await KazoRelayIdentities.RevokeAsync("bottle:office:explorer.exe");
+IReadOnlyList<KazoRelayAuditEntry> journal = await KazoRelayAudit.ReadAsync("bottle:office:explorer.exe");
+```
+
+- A refused stream: `KazoRelayException` with `SocketError.AccessDenied` and
+  `Reason` = `RelayIdentityDenied` (`4003`, `ERR_KAZO_RELAY_IDENTITY_DENIED`:
+  `Deny`, a target or port outside the decision, an expired decision, UDP 53,
+  IPv6) or `RelayIdentityUndecided` (`4004`, `ERR_KAZO_RELAY_IDENTITY_UNDECIDED`).
+- The OS keeps no decision (ADR 0292 §2): the Feature keeps its rules and sends
+  them again on `4004`. Without a server, `DecideAsync`, `RevokeAsync` and
+  `KazoRelayAudit.ReadAsync` throw `KazoRelayException` (`RelayNoServer`);
+  without the app's grant on the server, `RelayGrantPending`.
+- `KazoRelayAudit.ReadAsync` returns the server's audit (7 days, at most 1000
+  entries, newest first): opens, closes, refusals and decisions. Kazo writes
+  nothing to the user's journal; the Feature writes what it wants there.
+- In a Web Worker, these calls throw `NotSupportedException`, like sockets.
+  Details: [network relay](../dev/server-network-relay.md#flow-identities-of-a-feature-adr-0255-adr-0292).
+
 ### WebSocket to a real server (ADR 0235 §1)
 
 `KazoClientWebSocket` follows `System.Net.WebSockets.ClientWebSocket` and
@@ -373,6 +420,14 @@ exemption list.
   §I.2), the xUnit tests talk to a real WebSocket server (Kestrel), and the
   same class will serve in a Web Worker. `AppNetworkGateway.WebSocketConnector`
   lets tests point at their server.
+
+## Task list for work item `feature/28-relay-feature-identities`
+
+- [x] `KazoTcpConnectOptions.FlowIdentity`, reserved for Features holding `network.real.access` (ADR 0292 §1).
+- [x] `KazoRelayIdentities.DecideAsync` and `RevokeAsync`, `KazoRelayIdentityDecision`, `KazoRelayDecisionDuration`; `KazoRelayAudit.ReadAsync`, `KazoRelayAuditEntry`.
+- [x] `KazoNetworkError.RelayIdentityDenied` and `RelayIdentityUndecided` (`AccessDenied`), default methods of `IAppNetworkGateway` (`NotSupportedException` in a worker).
+- [x] `AppNetworkGateway`: `IsFeature`, `UserId`, identity passed to the relay, decisions and audit through `IProxyClient`.
+- [x] Tests (`Wave4NetworkTests.RelayIdentities.cs`) and documentation.
 
 ## Task list for work item `drive-providers/1-direct-http`
 

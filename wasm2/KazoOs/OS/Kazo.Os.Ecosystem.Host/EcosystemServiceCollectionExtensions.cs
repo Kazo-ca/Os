@@ -128,6 +128,11 @@ public static class EcosystemServiceCollectionExtensions
         services.AddSingleton<IAuditLog>(provider => new FileAuditLog(
             provider.GetRequiredService<LogFileWriter>(),
             provider.GetRequiredService<IDiagnosticRedactor>()));
+        // /var/log/users/<id>/events.log (ADR 0254): each user's event journal, on the same writer.
+        services.AddSingleton<IUserEventLog>(provider => new FileUserEventLog(
+            provider.GetRequiredService<LogFileWriter>(),
+            provider.GetRequiredService<ISimulationClock>(),
+            provider.GetRequiredService<IDiagnosticRedactor>()));
         // /var/log/audit.log (ADR 0100 section 3): FileSystemService hands it every protected write.
         services.AddSingleton<IFileSystemAuditSink>(provider => new FileSystemAuditLog(
             provider.GetRequiredService<LogFileWriter>(),
@@ -379,7 +384,11 @@ public static class EcosystemServiceCollectionExtensions
             provider.GetRequiredService<IContentTransferClient>(),
             provider.GetRequiredService<ISyncCursorRepository>(),
             provider.GetRequiredService<ISyncRecordStateRepository>(),
-            logger: provider.GetService<Microsoft.Extensions.Logging.ILogger<FileSystemSyncService>>()));
+            logger: provider.GetService<Microsoft.Extensions.Logging.ILogger<FileSystemSyncService>>())
+        {
+            // ADR 0254: a resolved conflict is also written to the user's journal.
+            UserEvents = provider.GetRequiredService<IUserEventLog>(),
+        });
 
         // Grants domain sync (ADR 0031) — pull-only, applies server-issued grants into the durable
         // grant store. Not wired into live capability enforcement in this pass (see ADR 0031).
@@ -475,6 +484,8 @@ public static class EcosystemServiceCollectionExtensions
         {
             RealNetworkGrants = provider.GetRequiredService<IRealNetworkGrantReconciler>(),
             Capabilities = provider.GetService<ICapabilityCatalog>() ?? BuiltInCapabilityCatalog.Instance,
+            // ADR 0254: a permission granted or refused is also written to the user's journal.
+            UserEvents = provider.GetRequiredService<IUserEventLog>(),
         });
         // OS authentication agent (ADR 0055 section 5, polkit-like): gateways that need an
         // administrator ask it; its secure-desktop overlay is rendered by the shell.
@@ -503,7 +514,11 @@ public static class EcosystemServiceCollectionExtensions
         services.AddScoped<Kazo.Os.Platform.Core.Roles.FeatureRoleService>(provider => new Kazo.Os.Platform.Core.Roles.FeatureRoleService(
             () => provider.GetRequiredService<AppCatalog>(),
             provider.GetRequiredService<IOsSettingsService>(),
-            provider.GetRequiredService<IAuditLog>()));
+            provider.GetRequiredService<IAuditLog>())
+        {
+            // ADR 0254: a role granted or revoked is also written to the journal of its holder.
+            UserEvents = provider.GetRequiredService<IUserEventLog>(),
+        });
         services.AddScoped<AppPermissionAdministration>(provider => new AppPermissionAdministration(
             provider.GetRequiredService<AppCatalog>(),
             provider.GetRequiredService<IAppPermissionStore>(),
@@ -653,7 +668,11 @@ public static class EcosystemServiceCollectionExtensions
                 fileSystem: provider.GetRequiredService<IFileSystemService>(),
                 session: provider.GetRequiredService<ISessionService>(),
                 asyncHasher: (password, salt, iterations, length, ct) =>
-                    hasher.DeriveKeyAsync(password, salt, iterations, length, ct));
+                    hasher.DeriveKeyAsync(password, salt, iterations, length, ct))
+            {
+                // ADR 0254 §1: the guest's journal is deleted with the guest account.
+                UserEvents = provider.GetRequiredService<IUserEventLog>(),
+            };
         });
         services.AddScoped<LocalAccountService>(provider =>
         {
@@ -664,7 +683,11 @@ public static class EcosystemServiceCollectionExtensions
                 provider.GetRequiredService<IAuditLog>(),
                 provider.GetRequiredService<IFileSystemService>(),
                 asyncHasher: (password, salt, iterations, length, ct) =>
-                    hasher.DeriveKeyAsync(password, salt, iterations, length, ct));
+                    hasher.DeriveKeyAsync(password, salt, iterations, length, ct))
+            {
+                // ADR 0254 §1: a deleted account's journal is deleted with it.
+                UserEvents = provider.GetRequiredService<IUserEventLog>(),
+            };
         });
 
         services.AddScoped<ISessionService>(provider =>
@@ -903,6 +926,24 @@ public static class EcosystemServiceCollectionExtensions
             (featureId, message) => provider.GetService<LogFileWriter>()?.Write(
                 LogFileTarget.ForApp(featureId), Kazo.Os.Simulation.Abstractions.Diagnostics.DiagnosticSeverity.Error, "drives", message),
             provider.GetService<ILogger<FeatureDriveProviderLoader>>()));
+        // ADR 0251 §2: programs run by their path. The format detectors of the features are asked in
+        // the installation order of their features, those that came with the host first (ADR 0289 §2).
+        services.TryAddScoped(provider => new Kazo.Os.Platform.Core.Programs.ProgramFormatService(
+            provider.GetRequiredService<AppCatalog>(),
+            provider.GetRequiredService<IAppEnablementRegistry>(),
+            (assemblyFileName, cancellationToken) => LoadFeatureAssemblyAsync(provider, assemblyFileName, cancellationToken),
+            cancellationToken => FeaturesConfigDocument.ReadContentAsync(
+                provider.GetRequiredService<IFileSystemService>(), provider.GetRequiredService<ISimulationClock>(), cancellationToken),
+            featureId => provider.GetService<InstalledPackageCatalog>()?.Contains(featureId) != true,
+            provider.GetService<ILogger<Kazo.Os.Platform.Core.Programs.ProgramFormatService>>()));
+        services.TryAddScoped<Kazo.Os.Platform.Core.Programs.IProgramChooser>(provider =>
+            new OpenWithProgramChooser(provider.GetRequiredService<DialogCoordinator>()));
+        services.TryAddScoped(provider => new Kazo.Os.Platform.Core.Programs.ShellProgramServices(
+            provider.GetRequiredService<Kazo.Os.Platform.Core.Programs.ProgramFormatService>(),
+            provider.GetRequiredService<FileAssociationResolver>(),
+            provider.GetService<Kazo.Os.Platform.Core.Programs.IProgramChooser>(),
+            provider.GetService<ILoggerFactory>()?.CreateLogger<ShellInterpreter>()
+                ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
         // ADR 0284 §2: the servers users typed, allowed to their provider while the drive is open.
         services.TryAddScoped<Kazo.Os.Platform.Core.Network.DriveServerHosts>();
         services.TryAddScoped(provider => new FeatureDriveSources(
@@ -963,6 +1004,7 @@ public static class EcosystemServiceCollectionExtensions
                 () => provider.GetRequiredService<IAdministratorAuthenticationAgent>(),
                 () => provider.GetRequiredService<AppAssetStore>())
             {
+                ProgramFormats = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ProgramFormatService>(),
                 Packages = () => provider.GetService<AppPackageInstaller>(),
                 // ADR 0189 §4: step 2 of a system install, drawn by the shell like the authentication prompt.
                 InstallApproval = () => provider.GetService<IAppInstallApprovalPrompt>(),
@@ -1058,12 +1100,16 @@ public static class EcosystemServiceCollectionExtensions
                 WhatsNew = provider.GetService<Kazo.Os.Platform.Core.WhatsNew.IWhatsNewSource>() is null ? null : () => provider.GetRequiredService<Kazo.Os.Platform.Core.WhatsNew.WhatsNewService>(),
                 // ADR 0250: the browser storage of the page behind KazoStorage.
                 OriginStorage = () => provider.GetRequiredService<OriginStorageService>(),
+                // ADR 0254 §3: events.read-other in /var/log/auth.log.
+                Audit = () => provider.GetRequiredService<IAuditLog>(),
             })
         {
             // KazoBackground (ADR 0128): each task a child process, in a worker when the host has some.
             BackgroundJobs = () => provider.GetRequiredService<BackgroundJobService>(),
             // ADR 0193: IAppExecutionContext.TimeZone follows Settings > Date and time.
             TimeZones = provider.GetRequiredService<Kazo.Os.Platform.Core.Globalization.SessionTimeZoneService>(),
+            // KazoEvents (ADR 0254): the journal of the user each app runs for.
+            UserEvents = provider.GetRequiredService<IUserEventLog>(),
             // ADR 0284 §2: the servers users typed for the open drives of a provider.
             DriveServerHosts = provider.GetRequiredService<Kazo.Os.Platform.Core.Network.DriveServerHosts>(),
         }));
@@ -1184,7 +1230,10 @@ public static class EcosystemServiceCollectionExtensions
             provider.GetRequiredService<AppLifecycleOrchestrator>(),
             provider.GetRequiredService<AppCatalog>(),
             provider.GetRequiredService<IAppEnablementRegistry>(),
-            provider.GetRequiredService<IKernelMemoryLedger>()));
+            provider.GetRequiredService<IKernelMemoryLedger>())
+        {
+            Programs = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ShellProgramServices>(),
+        });
         // Shells hosted by terminal emulators through KazoShell (ADR 0056 section 7, shell.host).
         services.AddScoped<ShellHostService>(provider => new ShellHostService(
             provider.GetRequiredService<ShellInterpreter>(),
@@ -1200,6 +1249,7 @@ public static class EcosystemServiceCollectionExtensions
         {
             // ADR 0257 §2: a file no installed app opens gets the Store apps that declare its type.
             CatalogSuggestions = () => provider.GetService<CatalogAppSuggestions>(),
+            ShellPrograms = () => provider.GetService<Kazo.Os.Platform.Core.Programs.ShellProgramServices>(),
         });
 
         services.AddSingleton<IFileSystemSelectedResourceHandleRegistry>(provider =>
@@ -1391,6 +1441,21 @@ public static class EcosystemServiceCollectionExtensions
                 provider.GetRequiredService<AppCatalog>(),
                 provider.GetRequiredService<IAppEnablementRegistry>(),
                 provider.GetRequiredService<ISessionService>(),
+                orchestrator.EnsureDescriptorAsync,
+                orchestrator.StartAuxiliaryAsync,
+                orchestrator.StopAsync);
+        });
+        // ADR 0249: the pages features add to Settings ▸ Features, each run as a child of Settings.
+        services.AddScoped<Kazo.Os.AppSdk.Blazor.Settings.IFeatureSettingsPages>(provider =>
+        {
+            AppLifecycleOrchestrator orchestrator = provider.GetRequiredService<AppLifecycleOrchestrator>();
+            return new Kazo.Os.Platform.Blazor.Settings.FeatureSettingsPages(
+                provider.GetRequiredService<AppCatalog>(),
+                provider.GetRequiredService<IAppEnablementRegistry>(),
+                provider.GetRequiredService<ISessionService>(),
+                () => provider.GetService<Kazo.Os.Platform.Core.Roles.FeatureRoleService>(),
+                () => provider.GetRequiredService<Kazo.Os.Platform.Core.Globalization.SessionLocaleService>().Culture,
+                () => provider.GetService<UiPlatformPreferenceService>()?.Current.ActivePlatform == WellKnownAppPlatforms.Mobile,
                 orchestrator.EnsureDescriptorAsync,
                 orchestrator.StartAuxiliaryAsync,
                 orchestrator.StopAsync);

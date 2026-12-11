@@ -414,7 +414,7 @@
         using (LaunchCoordinator.OpenOnDisplay(manifest.Id, display))
         {
             result = await Orchestrator.LaunchAsync(
-                new AppLaunchRequest(manifest.Id, principal, arguments));
+                new AppLaunchRequest(manifest.Id, principal, arguments) { Sender = ShellLaunchSender.Desktop(principal) });
             if (result.IsSuccess)
             {
                 await LaunchCoordinator.PresentAsync(manifest, result);

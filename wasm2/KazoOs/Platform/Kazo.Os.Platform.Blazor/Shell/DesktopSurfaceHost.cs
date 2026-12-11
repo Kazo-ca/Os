@@ -83,7 +83,8 @@ public sealed class DesktopSurfaceHost : ComponentBase, IDisposable
         }
 
         _launches++;
-        AppLaunchResult result = await Orchestrator.LaunchAsync(new AppLaunchRequest(DesktopAppId, principal, []));
+        AppLaunchResult result = await Orchestrator.LaunchAsync(
+            new AppLaunchRequest(DesktopAppId, principal, []) { Sender = ShellLaunchSender.Desktop(principal) });
         if (_disposed || !result.IsSuccess || result.Process is not ProcessRecord process
             || !Orchestrator.TryGetRunningInstance(process.Pid, out AppDescriptor? descriptor, out IAppExecutionContext? context))
         {
@@ -120,7 +121,10 @@ public sealed class DesktopSurfaceHost : ComponentBase, IDisposable
             DesktopAppId,
             principal,
             [],
-            Intent: new AppIntentDelivery(KazoDesktopItems.CreateShortcutIntent, payload, ShellSenderId)));
+            Intent: new AppIntentDelivery(KazoDesktopItems.CreateShortcutIntent, payload, ShellSenderId))
+        {
+            Sender = ShellLaunchSender.Desktop(principal),
+        });
         return result.IsSuccess;
     }
 

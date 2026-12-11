@@ -25,6 +25,16 @@ public sealed class FakeAppCatalogGateway : IAppCatalogGateway
     /// <summary>The next result of <see cref="SetUserDefaultHandlerAsync"/>, when a test forces one.</summary>
     public KazoDefaultHandlerStatus? NextSetResult { get; set; }
 
+    /// <summary>What <see cref="GetFileTypeAsync"/> answers; <see langword="null"/> for a gateway older than ADR 0289.</summary>
+    public Func<string, string?, string?>? FileType { get; set; }
+
+    /// <inheritdoc />
+    public ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default) =>
+        FileType is { } find
+            ? ValueTask.FromResult(find(System.Text.Encoding.UTF8.GetString(header.Span), extension))
+            : throw new NotSupportedException();
+
     /// <summary>Adds an installed app.</summary>
     public FakeAppCatalogGateway WithApp(KazoAppInfo app)
     {

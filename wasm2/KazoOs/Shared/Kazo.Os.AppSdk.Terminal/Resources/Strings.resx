@@ -48,4 +48,22 @@
   <data name="Tabs.NewHint" xml:space="preserve">
     <value>New tab (Ctrl+Shift+T)</value>
   </data>
+  <data name="Panel.EscapeChord" xml:space="preserve">
+    <value>Esc</value>
+  </data>
+  <data name="Panel.ViewportTooSmall" xml:space="preserve">
+    <value>Enlarge the window: {0}×{1} needed</value>
+  </data>
+  <data name="Console.InputLabel" xml:space="preserve">
+    <value>Program console</value>
+  </data>
+  <data name="Tabs.MenuShell" xml:space="preserve">
+    <value>Shell</value>
+  </data>
+  <data name="Tabs.MenuLabel" xml:space="preserve">
+    <value>New tab</value>
+  </data>
+  <data name="Tabs.ConsoleFailed" xml:space="preserve">
+    <value>Could not open the console: {0}</value>
+  </data>
 </root>
