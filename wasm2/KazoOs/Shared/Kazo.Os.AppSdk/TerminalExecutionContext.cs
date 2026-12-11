@@ -1,3 +1,5 @@
+using Kazo.Os.App.Abstractions;
+
 namespace Kazo.Os.AppSdk;
 
 /// <summary>
@@ -83,6 +85,12 @@ public sealed class TerminalExecutionContext
     /// <c>ExecuteCommandIntent</c> gets <see langword="null"/>.
     /// </summary>
     public IShellSession? Shell { get; }
+
+    /// <summary>
+    /// Gets who launched this command (ADR 0253 §1): <see cref="KazoIntentSenderKind.Shell"/> with the app
+    /// hosting the shell for a typed line, as marked by the OS on <see cref="App"/>. For the logs only.
+    /// </summary>
+    public KazoIntentSender? Sender => App.Sender;
 
     /// <summary>
     /// Reads one line without echoing it, as <c>getpass(3)</c> does for <c>passwd</c> (ADR 0120): writes

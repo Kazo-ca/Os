@@ -70,11 +70,14 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
         Catalog = new RemoteCatalogGateway(channel);
         Drives = new RemoteDriveGateway(channel);
         CloudAccounts = new RemoteCloudAccountsGateway(channel);
+        UserEvents = new RemoteUserEventsGateway(channel, Capabilities);
+        Program = new RemoteProgramGateway(channel, snapshot.Program);
         CrossOriginIsolation = new RemoteCrossOriginIsolationGateway(channel);
         Clipboard = new RemoteClipboardGateway(channel);
         WebDatabase = new RemoteWebDatabaseGateway(channel, snapshot.Manifest.Id);
         Console = console;
         Intent = snapshot.Intent;
+        Sender = snapshot.Sender;
         // ADR 0124: events and directory watches go through the OS's bus, by message.
         EventTable = new RemoteEventTable(channel);
         EventTable.Bind(
@@ -97,6 +100,9 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
 
     /// <inheritdoc />
     public AppIntentDelivery? Intent { get; }
+
+    /// <inheritdoc />
+    public KazoIntentSender? Sender { get; }
 
     /// <inheritdoc />
     public event EventHandler<AppIntentDelivery>? IntentReceived;
@@ -204,6 +210,11 @@ internal sealed class RemoteAppExecutionContext : IAppExecutionContext
     /// <inheritdoc />
     public Kazo.Os.AppSdk.CloudAccounts.IAppCloudAccountsGateway CloudAccounts { get; }
 
+    /// <inheritdoc />
+    public Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway UserEvents { get; }
+
+    public Kazo.Os.AppSdk.Programs.IAppProgramGateway Program { get; }
+
     public IAppCrossOriginIsolationGateway CrossOriginIsolation { get; }
 
     public IAppClipboardGateway Clipboard { get; }
@@ -273,4 +284,10 @@ internal sealed record RemoteProcessSnapshot(
 {
     /// <summary>Gets the session's time zone when the process started (ADR 0193), or <see langword="null"/>.</summary>
     public string? TimeZoneId { get; init; }
+
+    /// <summary>Gets the program the process was launched to run (ADR 0289 §4), or <see langword="null"/>.</summary>
+    public Kazo.Os.AppSdk.Programs.ProgramLaunch? Program { get; init; }
+
+    /// <summary>Gets the sender the OS marked on the launch (ADR 0253 §1), or <see langword="null"/>.</summary>
+    public KazoIntentSender? Sender { get; init; }
 }

@@ -167,6 +167,14 @@ public sealed class PlainFeatureKindApp : ValidCommandApp
     public override TerminalCommand? Terminal => null;
 }
 
+/// <summary>An ordinary definition that claims the settings page kind, reserved to features (ADR 0249 §2).</summary>
+public sealed class PlainSettingsPageApp : ValidCommandApp
+{
+    public override string Id => "org.kazoos.tests.plain-settings-page";
+    public override AppKind Kind => AppKind.SettingsPage;
+    public override TerminalCommand? Terminal => null;
+}
+
 /// <summary>An app that asks for the permission of a feature it depends on (ADR 0246, Os#642).</summary>
 public class FeatureClientApp : ValidCommandApp
 {

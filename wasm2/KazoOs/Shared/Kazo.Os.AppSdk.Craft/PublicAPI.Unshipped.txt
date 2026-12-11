@@ -1,3 +1,1 @@
 #nullable enable
-Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Icon.get -> string?
-Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Icon.init -> void

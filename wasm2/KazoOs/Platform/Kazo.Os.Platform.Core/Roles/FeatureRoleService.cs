@@ -122,6 +122,18 @@ public sealed class FeatureRoleService
         _settings.DocumentChanged += OnDocumentChanged;
     }
 
+    /// <summary>
+    /// Raised after <c>roles.config</c> was read again (a grant, a revocation, an edit by root), off
+    /// any lock, so the surfaces filtered by role (Settings ▸ Features, ADR 0249 §3) refresh.
+    /// </summary>
+    public event EventHandler? Changed;
+
+    /// <summary>
+    /// Gets the user event journals (ADR 0254, section 2): a role granted or revoked is also written to
+    /// the journal of the user who holds it; <see langword="null"/> writes only <c>auth.log</c>.
+    /// </summary>
+    public Diagnostics.IUserEventLog? UserEvents { get; init; }
+
     /// <summary>Gets the tickets of the operations of the features (ADR 0247 §3), shared by every process of the session.</summary>
     public FeatureOperationTickets Tickets { get; } = new();
 
@@ -145,6 +157,8 @@ public sealed class FeatureRoleService
         {
             _gate.Release();
         }
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Gets the error of the last background read of <c>roles.config</c>, or <see langword="null"/>.</summary>
@@ -305,6 +319,10 @@ public sealed class FeatureRoleService
                         ["user"] = userId,
                         ["role"] = role,
                     }));
+                UserEvents?.TryWriteSystem(
+                    Diagnostics.UserEventOwner.Of(user),
+                    new Diagnostics.UserEventAuthor(Diagnostics.OsUserEvents.AccountsAppId),
+                    Diagnostics.OsUserEvents.RoleChanged(role, grant, administrator));
             }
 
             _grants = FeatureRolesDocument.Parse(await _settings.ReadFileAsync(FeatureRolesDocument.MachineFile, cancellationToken).ConfigureAwait(false));
