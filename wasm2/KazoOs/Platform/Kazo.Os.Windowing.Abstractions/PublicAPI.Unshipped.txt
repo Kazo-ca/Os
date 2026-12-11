@@ -1,1 +1,16 @@
 #nullable enable
+const Kazo.Os.Windowing.Abstractions.DisplayId.FirstHostNumber = 100 -> int
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.AddDisplayCommand(Kazo.Os.Windowing.Abstractions.DisplayId displayId, Kazo.Os.Windowing.Abstractions.WindowBounds workArea, Kazo.Os.Windowing.Abstractions.DisplayKind kind) -> void
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Kind.get -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Kind.init -> void
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.DisplayAddedEvent(Kazo.Os.Windowing.Abstractions.DisplayId displayId, Kazo.Os.Windowing.Abstractions.WindowBounds workArea, Kazo.Os.Windowing.Abstractions.DisplayKind kind) -> void
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Kind.get -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Kind.init -> void
+Kazo.Os.Windowing.Abstractions.DisplayId.IsHost.get -> bool
+Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.HostWindow = 1 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.PictureInPicture = 2 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.Screen = 0 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.WindowFrame.MovesBetweenScreens.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.init -> void

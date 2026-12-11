@@ -809,6 +809,21 @@
   <data name="WindowMenu.ScreenChangeRefused.Title" xml:space="preserve">
     <value>« {0} » reste sur son écran</value>
   </data>
+  <data name="WindowMenu.ScreenChangeNeedsRestart" xml:space="preserve">
+    <value>Pour envoyer « {0} » sur un autre écran, passez par « Autre écran » dans le menu de sa fenêtre : l'app y redémarre.</value>
+  </data>
+  <data name="WindowRestart.Confirm" xml:space="preserve">
+    <value>« {0} » doit redémarrer pour changer de place. Tout ce qui n'est pas enregistré sera perdu.</value>
+  </data>
+  <data name="WindowMenu.ShowOnHostDesktop" xml:space="preserve">
+    <value>Afficher sur le bureau de l'ordinateur</value>
+  </data>
+  <data name="WindowMenu.AlwaysOnTop" xml:space="preserve">
+    <value>Toujours au-dessus</value>
+  </data>
+  <data name="WindowMenu.ReturnToDesktop" xml:space="preserve">
+    <value>Ramener dans Kazo OS</value>
+  </data>
   <data name="WindowMenu.OtherScreen" xml:space="preserve">
     <value>Autre écran</value>
   </data>

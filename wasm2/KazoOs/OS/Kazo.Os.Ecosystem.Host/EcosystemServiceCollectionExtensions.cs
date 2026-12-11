@@ -1287,6 +1287,13 @@ public static class EcosystemServiceCollectionExtensions
             provider.GetRequiredService<IOsSettingsService>(),
             provider.GetService<ILogger<ScreenService>>(),
             provider.GetRequiredService<Kazo.Os.Platform.Core.Globalization.SessionLocaleService>()));
+        // ADR 0294 §3: app windows shown on the computer's desktop, each a surface registered as a host screen.
+        services.AddScoped(provider => new HostDesktopWindowService(
+            provider.GetRequiredService<DisplaySurfaceService>(),
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetRequiredService<IOsSettingsService>(),
+            provider.GetService<ILogger<HostDesktopWindowService>>(),
+            provider.GetRequiredService<WindowRestartCoordinator>()));
         // ADR 0184: KazoScreens over the screen service and the window manager.
         // ADR 0186: what changed since the user's last visit, over the host's IWhatsNewSource.
         services.AddScoped(provider => new Kazo.Os.Platform.Core.WhatsNew.WhatsNewService(
@@ -1481,6 +1488,15 @@ public static class EcosystemServiceCollectionExtensions
         services.AddScoped(provider => new WindowAppEventDispatcher(
             provider.GetRequiredService<WindowRuntime>(),
             provider.GetService<IWindowClientAreaProbe>()));
+        // ADR 0295: what each app instance keeps to restart at another place (state, last file),
+        // and the restarts themselves. Scoped like WindowRuntime.
+        services.AddScoped(provider => new WindowRestartRegistry(
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetService<FileDialogCoordinator>()));
+        services.AddScoped(provider => new WindowRestartCoordinator(
+            provider.GetRequiredService<WindowRuntime>(),
+            provider.GetRequiredService<WindowRestartRegistry>(),
+            provider.GetService<ILogger<WindowRestartCoordinator>>()));
         // ADR 0117: each rendered window app gets a gateway bound to its own window (title).
         services.AddScoped<AppWindowGatewayFactory>();
         services.AddScoped(provider => new WindowKeyboardCommands(

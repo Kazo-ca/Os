@@ -167,6 +167,8 @@ an empty value removes the key.
 | `snap-left` / `snap-right` | `Super+Left` / `Super+Right` | `Alt+Shift+Left` / `Alt+Shift+Right` |
 | `toggle-fullscreen` | | `Alt+F11` |
 | `move-to-previous-screen` / `move-to-next-screen` | `Super+Shift+Left` / `Super+Shift+Right` | `Ctrl+Alt+Shift+Left` / `Ctrl+Alt+Shift+Right` |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
 The Linux keys are only active if the keyboard is locked (`navigator.keyboard.lock()`,
 called in full screen): otherwise, the host system intercepts them. The replacement keys
@@ -199,6 +201,11 @@ that has focus. A letter is recognized by its physical key when Alt changes the 
 - **Change screen** (ADR 0178 §6): `move-to-previous-screen` / `move-to-next-screen` send the
   active window to the screen before or after it, by number, going round. Details in
   [`../dev/other-screen-menus.md`](../dev/other-screen-menus.md).
+- **Computer's desktop** (ADR 0294 §6): "Show on the computer's desktop" (window menu, Maximize
+  menu, taskbar button menu) and `toggle-host-desktop` take the main window out into its own browser
+  window; "Always on top" and `toggle-always-on-top` keep it on top of every program (browsers with
+  Document Picture-in-Picture); "Bring back into Kazo OS" brings it back. Details in
+  [`../dev/host-desktop-windows.md`](../dev/host-desktop-windows.md) §7.
 - **Close** follows the path of the Close button (`IWindowCloseGuard` included).
 - **Keyboard focus**: the window that becomes the active window (switcher, closing the one
   on top, taskbar) also receives keyboard focus: the last control that had it in
@@ -324,6 +331,7 @@ public override WindowOptions? Window => new()
     ShowInTaskbar = true,         // taskbar button
     Modal = false,                // child windows (work item 5)
     CanChangeScreen = true,       // after SDK 3.3.2, ADR 0263: the user may send it to another screen
+    ScreenChange = WindowScreenChange.Move, // ADR 0295: Restart for an iframe app
 };
 ```
 
@@ -346,6 +354,11 @@ public override WindowOptions? Window => new()
   another screen shows that text in a notification. Changing screen moves the window into another
   browser document, which reloads any iframe it holds: every Craft app declares it in its
   manifest.
+- `ScreenChange = WindowScreenChange.Restart` ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.md),
+  manifest `screenChange: "restart"`) lets an iframe app change screen by restarting: a
+  warning, then the OS closes it and launches it again at its new place with its arguments, its
+  last file and the state it deposited (`SetRestartStateAsync`, `RestartContext`). See
+  [`restarting-apps.md`](../dev/restarting-apps.md). `CanChangeScreen = false` still wins.
 - Without an icon (`ShowIcon = false` or `Tool`), right click on the title opens the window menu.
 - A `None` window moves through any element marked `data-kazo-window-drag` (fields, links and
   editable elements inside it stay clickable).
@@ -441,6 +454,68 @@ Architecture: `IAppChildWindowGateway.OpenWindowAsync`, implemented by the gatew
 `Content` (as the OS dialogs) that cascades the app's context, its menus, its own gateway and its
 `IKazoWindow`. It has no remembered size (ADR 0116).
 
+## 8. Window on the computer's desktop (ADR 0294 §7)
+
+An app moves its own window out of Kazo OS into a window of the browser, on the computer's desktop,
+then brings it back. The app keeps running: nothing is recreated, except for an app that restarts
+to change place ([ADR 0295](../dev/adr/0295-apps-that-restart-to-change-screen.md)).
+
+```razor
+@inherits WindowAppBase
+@if (HostDesktopSupport.HasFlag(HostDesktopSupport.Window))
+{
+    @if (HostDesktopPlacement == HostDesktopPlacement.Desktop)
+    {
+        <button @onclick="GoOutAsync">On the computer's desktop</button>
+    }
+    else
+    {
+        <button @onclick="() => ReturnToDesktopAsync()">Back into Kazo OS</button>
+    }
+}
+@code {
+    // Called from a click: the browser opens a window only during a gesture.
+    private async Task GoOutAsync()
+    {
+        HostDesktopShowResult result = await ShowOnHostDesktopAsync(HostDesktopMode.Window);
+        if (result == HostDesktopShowResult.Blocked) { /* pop-up blocker: say so */ }
+    }
+
+    protected override void OnHostDesktopPlacementChanged(HostDesktopPlacement placement)
+    {
+        // Also when the user closes the browser window: the window came back.
+    }
+}
+```
+
+| `WindowAppBase` member | Role |
+| --- | --- |
+| `HostDesktopSupport` | What the host lets this window do: `None`, `Window`, `AlwaysOnTop` (flags). `None` on the phone, without a window manager, and for a window that declares `canChangeScreen: false`. |
+| `HostDesktopPlacement` | Where the window is: `Desktop` (in Kazo OS), `HostWindow`, `AlwaysOnTop`. |
+| `ShowOnHostDesktopAsync(mode)` | Moves the window out. Returns `Opened` (also when it already is out), `Blocked` (no user gesture, pop-up blocker), `Unavailable` (host, browser or window without this mode) or `Cancelled` (an app that restarts: the user declined the warning). |
+| `ReturnToDesktopAsync()` | Brings the window back to the screen it left; its browser window closes. Returns `true` when the window is in Kazo OS afterwards. |
+| `OnHostDesktopPlacementChanged[Async](placement)` | Hook called at each placement change, on the app's thread; the app is rendered again afterwards. |
+
+- **No capability** (Q9 = A): the app only moves its own window, which shows what it already
+  shows.
+- **« Always on top »** (`HostDesktopMode.AlwaysOnTop`, Document Picture-in-Picture):
+  `HostDesktopSupport` holds `AlwaysOnTop` only where the browser has the API (Chrome and Edge on a
+  computer, Firefox 151 and later); elsewhere the request returns `Unavailable`. The placement is
+  then `AlwaysOnTop`. A tab has one such window: when another window goes there, this one comes
+  back and its placement becomes `Desktop`. A window already outside switches to the other mode
+  when asked; asking for the mode it is in returns `Opened` and opens nothing.
+- **An app that restarts**: the OS shows its warning, then starts the app again in the browser
+  window; the old instance closes (see §6 and `restarting-apps.md`). The new instance reads
+  `HostDesktopPlacement == HostWindow`.
+- Without a window manager (tests, an older OS), the support is `None`, the placement `Desktop`,
+  and a request returns `Unavailable`.
+
+Architecture: `IAppWindowGateway` gains `HostDesktopSupport`, `HostDesktopPlacement`,
+`HostDesktopPlacementChanged`, `ShowOnHostDesktopAsync` and `ReturnToDesktopAsync`, default members
+for an older platform. The gateway of `AppWindowGatewayFactory` binds them to
+`HostDesktopWindowService` (Platform.Blazor, [`host-desktop-windows.md`](../dev/host-desktop-windows.md));
+it follows the service only while a listener subscribes, and stops when its window closes.
+
 ## Implementation decisions
 
 - **Full screen added** (`toggle-fullscreen`, `Alt+F11`, menu entry): keyboard
@@ -497,6 +572,13 @@ Architecture: `IAppChildWindowGateway.OpenWindowAsync`, implemented by the gatew
   centered, modal, result, Close button, closing with the owner, component parameters and
   cascade, `Modal` forced by `ShowDialogAsync`, cancelled token.
 
+- `HostDesktopWindowServiceTests` (Platform.Blazor, file `HostDesktopGatewayTests.cs`),
+  `WindowAppBaseHostDesktopTests.cs` (Blazor SDK): window moved out and back through the gateway,
+  placement event (browser window closed by the user), a closed window's gateway that stops
+  following the service, « always on top » (opened, mode switch, unavailable without the browser's
+  API) and `canChangeScreen: false` unavailable, blocker,
+  declined warning, gateway from before the API, hook on the app's thread.
+
 ## Task list
 
 - [x] Fix the double move on release and the transition before/after projection.
@@ -546,3 +628,10 @@ Architecture: `IAppChildWindowGateway.OpenWindowAsync`, implemented by the gatew
 - [x] `None` surface without background or shadow, clicks through, `data-kazo-window-hit`.
 - [x] Interactive desktop: the `None` window lets the mouse through.
 - [x] E2E test and documentation.
+
+### Work item `host-desktop/5-sdk` (ADR 0294 §7)
+
+- [x] `HostDesktopSupport`, `HostDesktopMode`, `HostDesktopPlacement`, `HostDesktopShowResult`.
+- [x] `IAppWindowGateway` members (defaults for an older platform) and `WindowAppBase` members.
+- [x] `AppWindowGatewayFactory` gateway bound to `HostDesktopWindowService`; `Cancelled` status.
+- [x] `PublicAPI.Unshipped.txt`, tests and documentation.

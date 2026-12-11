@@ -9,8 +9,8 @@
          tabindex="-1"
          aria-modal="@(Window.Modality == WindowModality.OwnerModal ? "true" : "false")"
          aria-hidden="@(IsInteractionBlocked ? "true" : "false")"
-         aria-labelledby="@(ShowChrome ? TitleId : null)"
-         aria-label="@(ShowChrome ? null : Window.Title)"
+         aria-labelledby="@(HasChrome ? TitleId : null)"
+         aria-label="@(HasChrome ? null : Window.Title)"
          inert="@(IsInteractionBlocked ? true : null)"
          aria-busy="@(Window.IsResponding ? null : "true")"
          data-window-id="@Window.Id"
@@ -20,12 +20,12 @@
          data-window-height="@Window.Bounds.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)"
          data-window-state="@Window.VisualState"
          data-window-snapped="@(Window.IsSnapped ? "true" : null)"
-         data-window-single-screen="@(Window.Frame.CanChangeScreen ? null : "true")"
+         data-window-single-screen="@(Window.Frame.MovesBetweenScreens ? null : "true")"
          data-window-z="@Window.ZOrder"
          hidden="@(IsHidden ? true : null)"
          @onpointerdown="FocusAsync"
          @onfocusin="FocusOnKeyboardEntryAsync">
-    @if (ShowChrome)
+    @if (HasChrome)
     {
         <WindowChrome Window="Window"
                       TitleId="@TitleId"
@@ -44,7 +44,7 @@
     {
         @* Window-attached layer above the content and below the chrome's z-order neighbours, e.g. the
            "not responding" dialog of ADR 0127 §3: it belongs to this window only. *@
-        <div class="@(ShowChrome ? "window-overlay" : "window-overlay is-chromeless")">
+        <div class="@(HasChrome ? "window-overlay" : "window-overlay is-chromeless")">
             @Overlay
         </div>
     }
@@ -75,6 +75,18 @@
     /// </summary>
     [Parameter]
     public bool ShowChrome { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether the window is the main window of a host screen (ADR 0294 §2-§3): shown
+    /// alone in a window of the browser on the computer's desktop, whose title bar replaces the OS
+    /// chrome. The title bar, borders and handles are hidden and the window fills its layer.
+    /// <see langword="false"/> by default.
+    /// </summary>
+    [Parameter]
+    public bool IsHosted { get; set; }
+
+    /// <summary>Whether the OS chrome is drawn: asked for, and not a window of the computer's desktop.</summary>
+    private bool HasChrome => ShowChrome && !IsHosted;
 
     /// <summary>Gets or sets the focus request callback.</summary>
     [Parameter]
@@ -159,6 +171,7 @@
             _ => string.Empty,
         },
         _opening ? "is-opening" : string.Empty,
+        IsHosted ? "is-hosted" : string.Empty,
         PeekState switch
         {
             WindowPeekState.Shown => "is-peek-shown",

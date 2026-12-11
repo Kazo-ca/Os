@@ -12,8 +12,12 @@ et sur le service d'écrans ([`screen-service.md`](screen-service.md)).
 
 | Ouverture | Menu (`data-context-menu`) | Entrées |
 | --- | --- | --- |
-| Clic droit sur l'icône de l'app, `Alt+Space`, `Alt+F3` | `window-menu` | Agrandir/Restaurer, Réduire, Déplacer, Redimensionner, Ancrer à gauche, Ancrer à droite, Plein écran, Fermer ; séparateur ; **Autre écran ▸** |
-| Clic droit sur le bouton Agrandir/Restaurer | `window-maximize-menu` | Ancrer à gauche, Ancrer à droite, Plein écran ; séparateur ; **Autre écran ▸** |
+| Clic droit sur l'icône de l'app, `Alt+Space`, `Alt+F3` | `window-menu` | Agrandir/Restaurer, Réduire, Déplacer, Redimensionner, Ancrer à gauche, Ancrer à droite, Plein écran, Fermer ; séparateur ; **Afficher sur le bureau de l'ordinateur** ; **Autre écran ▸** |
+| Clic droit sur le bouton Agrandir/Restaurer | `window-maximize-menu` | Ancrer à gauche, Ancrer à droite, Plein écran ; séparateur ; **Afficher sur le bureau de l'ordinateur** ; **Autre écran ▸** |
+
+« Afficher sur le bureau de l'ordinateur » (ou « Ramener dans Kazo OS » dans le menu du bouton de
+la barre des tâches d'une fenêtre sortie) vient de l'ADR 0294 §6 : voir
+[`host-desktop-windows.md`](host-desktop-windows.md) §7.
 
 **Autre écran ▸** : Écran 1, Écran 2, … (tous les écrans de `WindowRuntime.Displays`, l'écran de la
 fenêtre désactivé) ; séparateur ; **Nouvel écran**. Le sous-menu existe aussi avec un seul écran.
@@ -56,6 +60,7 @@ ContextMenuOverlay ─ dessine, sous-menu, clavier, placement sur l'écran où l
 | `OpenScreen` | Routine donnée par `DesktopShell` : `ScreenService.OpenScreenAsync()`, l'écran ouvert ou `null`. |
 | `CanOpenScreen` | `OpenScreen` présent et un numéro libre (`ScreensSettingsDocuments.MaxScreenNumber`). |
 | `MoveToNewScreenAsync(id)` | Ouvre l'écran pendant le clic (geste exigé par le navigateur), puis y déplace la fenêtre. Refus du navigateur : la fenêtre reste, la notification « fenêtre bloquée » des surfaces explique. |
+| `MoveToScreenAsync(id, écran)`, `RestartOnScreen` | Entrées « Écran N » et raccourcis : déplacement, ou, pour une fenêtre qui redémarre pour changer d'écran (ADR 0295), avertissement puis relance de l'app sur l'écran ; ces entrées et « Nouvel écran » portent alors l'icône d'avertissement. Voir [`restarting-apps.md`](restarting-apps.md). |
 
 **Raccourcis** (`keybindings.config`, ADR 0095) :
 
@@ -63,9 +68,11 @@ ContextMenuOverlay ─ dessine, sous-menu, clavier, placement sur l'écran où l
 | --- | --- | --- |
 | `move-to-previous-screen` | `Super+Shift+Left` | `Ctrl+Alt+Shift+Left` |
 | `move-to-next-screen` | `Super+Shift+Right` | `Ctrl+Alt+Shift+Right` |
+| `toggle-host-desktop` | `Super+Shift+Up` | `Ctrl+Alt+Shift+Up` |
+| `toggle-always-on-top` | `Super+Shift+Down` | `Ctrl+Alt+Shift+Down` |
 
-Ils déplacent la fenêtre active vers l'écran d'avant ou d'après **par numéro**, en faisant le tour
-(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe.
+Les deux premiers déplacent la fenêtre active vers l'écran d'avant ou d'après **par numéro**, en faisant le tour
+(de l'écran 3 on revient à l'écran 1). Avec un seul écran, rien ne se passe. `toggle-host-desktop` sort la fenêtre active sur le bureau de l'ordinateur ou l'y ramène (ADR 0294 §6) ; `toggle-always-on-top` la garde toujours au-dessus, ou la ramène quand elle l'est déjà.
 
 ## 4. Voile d'identification
 

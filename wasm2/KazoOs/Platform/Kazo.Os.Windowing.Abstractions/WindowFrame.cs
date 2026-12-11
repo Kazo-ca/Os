@@ -57,6 +57,21 @@ public sealed record WindowFrame(
     /// </summary>
     public bool CanChangeScreen { get; init; } = true;
 
+    /// <summary>
+    /// Gets whether the window's app must restart to change screen or browser window (ADR 0295):
+    /// it runs in an iframe, which the browser reloads in another document. Defaults to
+    /// <see langword="false"/>. On, <c>WindowRuntime</c> never moves the window to another screen
+    /// itself (no portal move, no drop on another screen); the shell closes the app and starts it
+    /// again there once the user accepted. <see cref="CanChangeScreen"/> off wins over it.
+    /// </summary>
+    public bool RestartsToChangeScreen { get; init; }
+
+    /// <summary>
+    /// Gets whether the window manager may move the window itself into another screen's document:
+    /// it may change screen and does not need a restart for it (ADR 0263, ADR 0295).
+    /// </summary>
+    public bool MovesBetweenScreens => CanChangeScreen && !RestartsToChangeScreen;
+
     /// <summary>Gets whether a title bar is drawn (every style but <see cref="WindowFrameStyle.None"/>).</summary>
     public bool HasTitleBar => Style != WindowFrameStyle.None;
 

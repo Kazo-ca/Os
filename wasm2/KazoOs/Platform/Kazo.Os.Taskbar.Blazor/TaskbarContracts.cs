@@ -9,7 +9,14 @@ public sealed record TaskbarWindowItem(
     string Title,
     string? IconAssetPath,
     bool IsFocused,
-    bool IsMinimized);
+    bool IsMinimized)
+{
+    /// <summary>
+    /// Gets whether the window is shown on the computer's desktop, in its own window of the browser
+    /// (ADR 0294 §3): its button carries a mark, and a click brings that browser window to the front.
+    /// </summary>
+    public bool IsOnHostDesktop { get; init; }
+}
 
 /// <summary>
 /// Provides the ordered set of windows the taskbar should list. The taskbar renders nothing in

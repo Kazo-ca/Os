@@ -1,0 +1,19 @@
+{
+  "id": "ab3e1657-46b8-441b-a123-ae240ac8d4b3",
+  "category": "new",
+  "audience": [
+    "user"
+  ],
+  "title": {
+    "en": "Show an app on the computer's desktop from its menus",
+    "fr": "Afficher une app sur le bureau de l'ordinateur depuis ses menus"
+  },
+  "description": {
+    "en": "The window menu, the Maximize button's right-click menu and the taskbar button's menu gain \"Show on the computer's desktop\", which moves the app into its own browser window, and \"Bring back into Kazo OS\". The shortcut Ctrl+Alt+Shift+Up (Super+Shift+Up in full screen), set in keybindings.config, does the same. The taskbar button of a window that is out is marked, and a click brings its browser window to the front. An app that must restart shows a warning icon; an app that must stay on its screen has the entry greyed out.",
+    "fr": "Le menu de la fenêtre, le menu du clic droit sur Agrandir et le menu du bouton de la barre des tâches gagnent « Afficher sur le bureau de l'ordinateur », qui met l'app dans sa propre fenêtre du navigateur, et « Ramener dans Kazo OS ». Le raccourci Ctrl+Alt+Maj+Haut (Super+Maj+Haut en plein écran), réglable dans keybindings.config, fait de même. Le bouton de la barre des tâches d'une fenêtre sortie porte une marque, et un clic met sa fenêtre du navigateur au premier plan. Une app qui doit redémarrer montre une icône d'avertissement ; une app qui doit rester sur son écran a l'entrée grisée."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0294-app-windows-on-the-host-desktop.md",
+    "doc/en/wasm/dev/host-desktop-windows.md"
+  ]
+}

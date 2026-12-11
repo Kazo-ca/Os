@@ -136,6 +136,16 @@ This section lists what is released in the `main` branch and online.
   [`drag-between-screens.md`](dev/drag-between-screens.md))
 - **Detached windows**: an application can show its content in a real,
   separate browser window. ([`detached-display-windows.md`](dev/detached-display-windows.md))
+- **App on the computer's desktop**: an app window leaves the Kazo OS tab for a
+  browser window of its own, with the app's title and icon, or stays always on
+  top of the other windows (picture-in-picture), from the window menu, the
+  taskbar button or `Ctrl+Alt+Shift+Up`/`Down`; closing the browser window
+  brings it back. An iframe app goes there by restarting, after a warning, and
+  can also change screen through the menu. Apps reach it through the SDK.
+  ([`host-desktop-windows.md`](dev/host-desktop-windows.md),
+  [`restarting-apps.md`](dev/restarting-apps.md),
+  [ADR 0294](dev/adr/0294-app-windows-on-the-host-desktop.md),
+  [ADR 0295](dev/adr/0295-apps-that-restart-to-change-screen.md))
 
 ### Mobile interface
 

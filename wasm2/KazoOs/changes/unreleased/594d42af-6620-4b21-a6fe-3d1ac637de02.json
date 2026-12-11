@@ -1,0 +1,19 @@
+{
+  "id": "594d42af-6620-4b21-a6fe-3d1ac637de02",
+  "category": "developer",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "Host screens in the window manager",
+    "fr": "Écrans hôtes dans le gestionnaire de fenêtres"
+  },
+  "description": {
+    "en": "WindowRuntime gains host screens (DisplayKind.HostWindow and PictureInPicture, numbers from DisplayId.FirstHostNumber), the base for showing an app window on the computer's desktop. A host screen shows one main window that fills it, with its modal family; the window gets back its place, size and state when it returns. Maximize, minimize, snap, move and resize do nothing on it. UserDisplays lists the screens of the user apart from Displays; the Other screen menu, the screen shortcuts, KazoScreens and the taskbars leave host screens out.",
+    "fr": "WindowRuntime gagne les écrans hôtes (DisplayKind.HostWindow et PictureInPicture, numéros à partir de DisplayId.FirstHostNumber), la base pour afficher une fenêtre d’app sur le bureau de l’ordinateur. Un écran hôte montre une seule fenêtre principale qui le remplit, avec sa famille modale ; la fenêtre retrouve sa place, sa taille et son état à son retour. Agrandir, réduire, ancrer, déplacer et redimensionner n’y font rien. UserDisplays liste les écrans de l’utilisateur à part de Displays ; le menu Autre écran, les raccourcis d’écran, KazoScreens et les barres des tâches laissent les écrans hôtes de côté."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0294-app-windows-on-the-host-desktop.md",
+    "doc/en/wasm/dev/window-runtime-displays.md"
+  ]
+}

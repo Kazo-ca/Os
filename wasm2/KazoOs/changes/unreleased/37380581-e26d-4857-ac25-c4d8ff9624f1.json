@@ -1,0 +1,19 @@
+{
+  "id": "37380581-e26d-4857-ac25-c4d8ff9624f1",
+  "category": "developer",
+  "audience": [
+    "developer"
+  ],
+  "title": {
+    "en": "SDK: show an app window on the computer's desktop",
+    "fr": "SDK : afficher une fenêtre d'app sur le bureau de l'ordinateur"
+  },
+  "description": {
+    "en": "WindowAppBase and IAppWindowGateway gain HostDesktopSupport, HostDesktopPlacement, ShowOnHostDesktopAsync(mode), ReturnToDesktopAsync and the OnHostDesktopPlacementChanged hook: from a click, an app moves its own window into a window of the browser and brings it back, with no capability. The result tells Opened, Blocked (no gesture, pop-up blocker), Unavailable or Cancelled (an app that restarts and whose warning the user declined). Always on top is not offered yet.",
+    "fr": "WindowAppBase et IAppWindowGateway gagnent HostDesktopSupport, HostDesktopPlacement, ShowOnHostDesktopAsync(mode), ReturnToDesktopAsync et le crochet OnHostDesktopPlacementChanged : depuis un clic, une app sort sa propre fenêtre dans une fenêtre du navigateur et la ramène, sans capacité. Le résultat dit Opened, Blocked (pas de geste, bloqueur de fenêtres), Unavailable ou Cancelled (app qui redémarre dont l’utilisateur a refusé l’avertissement). Toujours au-dessus n’est pas encore offert."
+  },
+  "links": [
+    "doc/en/wasm/dev/adr/0294-app-windows-on-the-host-desktop.md",
+    "doc/en/wasm/framework/window-model.md"
+  ]
+}

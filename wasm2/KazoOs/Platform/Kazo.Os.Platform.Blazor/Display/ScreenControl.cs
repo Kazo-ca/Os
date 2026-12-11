@@ -76,6 +76,13 @@ public sealed class ScreenControl : IScreenControl, IDisposable
     /// <inheritdoc />
     public Task<bool> ToggleFullScreenAsync(Guid appInstanceId)
     {
+        // A window on the computer's desktop (ADR 0294 §2): the browser sizes its window, there is no
+        // Kazo OS screen to put in full screen.
+        if (CallerWindowDisplay(appInstanceId).IsHost)
+        {
+            return Task.FromResult(false);
+        }
+
         DisplayId display = CallerDisplay(appInstanceId);
         return display.IsPrimary ? _screens.TogglePrimaryFullScreenAsync() : _screens.ToggleFullScreenAsync(display);
     }
@@ -87,8 +94,18 @@ public sealed class ScreenControl : IScreenControl, IDisposable
     /// <inheritdoc />
     public void Dispose() => _screens.Changed -= OnChanged;
 
-    /// <summary>The screen of the caller's focused window, else of its first window, else screen 1.</summary>
+    /// <summary>
+    /// The screen of the caller's focused window, else of its first window, else screen 1. A window on
+    /// the computer's desktop counts as screen 1: host screens are not screens of the user (ADR 0294 §2).
+    /// </summary>
     private DisplayId CallerDisplay(Guid appInstanceId)
+    {
+        DisplayId display = CallerWindowDisplay(appInstanceId);
+        return display.IsHost ? DisplayId.Primary : display;
+    }
+
+    /// <summary>The screen of the caller's focused window, else of its first window, else screen 1.</summary>
+    private DisplayId CallerWindowDisplay(Guid appInstanceId)
     {
         if (appInstanceId == Guid.Empty)
         {
