@@ -1,0 +1,44 @@
+/* ADR 0290 (331 A): a VT screen without a shell, drawn by xterm.js like TerminalPanel's. */
+.vt-console {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    padding: 0.5rem 0.25rem 0.25rem 0.6rem;
+    background: var(--kos-bg-base, #0d1114);
+    color: var(--kos-text-primary, #f4f7f8);
+    font-family: var(--kos-font-mono, "Cascadia Mono", "Fira Code", Consolas, monospace);
+    font-size: 0.875rem;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.vt-console-surface {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    font: inherit;
+}
+
+.vt-console-surface ::deep .xterm {
+    height: 100%;
+}
+
+.vt-console-surface ::deep .xterm-viewport {
+    background-color: var(--kos-bg-base, #0d1114);
+}
+
+/* ADR 0252 §3: the Escape chord waits for its second key. */
+.vt-console-chord {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.6rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--kos-accent, #42d392);
+    border-radius: 0.25rem;
+    background: var(--kos-bg-elevated, #1b2126);
+    color: var(--kos-accent, #42d392);
+    font-size: 0.75rem;
+    pointer-events: none;
+}

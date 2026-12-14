@@ -603,9 +603,12 @@ public sealed partial class ShellInterpreterTests
 
     // ---- Fixture -------------------------------------------------------------------------
 
-    private sealed class Fixture
+    private sealed partial class Fixture
     {
         public const string HostAppId = "org.kazoos.terminal";
+
+        /// <summary>The settings page of the role fixture's feature (ADR 0249 §2).</summary>
+        public const string SettingsPageId = FeatureRoleFixtures.FeatureId + ".page";
 
         private static readonly string[] FileCapabilities =
         [
@@ -666,15 +669,32 @@ public sealed partial class ShellInterpreterTests
                 Command<EchoCommand>("vmadmin") with
                 {
                     Id = FeatureRoleFixtures.Admin().Id,
+                    // ADR 0289 §3: a gated command that also runs programs.
+                    FileHandlers = [.. new[] { "application/x-fixture-gated", "application/x-fixture-private" }
+                        .Select(static type => new FileHandlerManifest(type, [], [FileHandlerActions.Execute], 0))],
                     Parent = FeatureRoleFixtures.FeatureId,
                     RequiresRole = FeatureRoleFixtures.Manager,
                     PublisherId = FeatureRoleFixtures.Manifests().Feature.PublisherId,
                     Capabilities = [],
                 },
+                .. ProgramManifests(),
                 .. CatalogCommands
             ];
             AppManifest host = HostManifest();
-            AppCatalogBuildResult built = AppCatalog.Build([host, .. commands]);
+            // ADR 0249 §2: a settings page of the same feature, which requires its role.
+            AppManifest page = Command<EchoCommand>("vmpage") with
+            {
+                Id = SettingsPageId,
+                Name = "VM page",
+                Kind = AppKind.SettingsPage,
+                Terminal = null,
+                Execution = AppExecutionHost.MainThread,
+                Parent = FeatureRoleFixtures.FeatureId,
+                RequiresRole = FeatureRoleFixtures.Manager,
+                PublisherId = FeatureRoleFixtures.Manifests().Feature.PublisherId,
+                Capabilities = [],
+            };
+            AppCatalogBuildResult built = AppCatalog.Build([host, .. commands, page]);
             Assert.True(built.IsSuccess, string.Join("; ", built.Errors));
             AppCatalog catalog = built.Catalog!;
             AppDiscoveryResult discovery = AppEntryPointDiscovery.Discover(
@@ -687,7 +707,8 @@ public sealed partial class ShellInterpreterTests
             Assert.True(discovery.IsSuccess, string.Join("; ", discovery.Errors.Select(e => e.ToString())));
             Dictionary<string, AppDescriptor> descriptors = new(discovery.Descriptors!, StringComparer.Ordinal)
             {
-                [HostAppId] = new AppDescriptor(host, typeof(object), typeof(object).Assembly)
+                [HostAppId] = new AppDescriptor(host, typeof(object), typeof(object).Assembly),
+                [SettingsPageId] = new AppDescriptor(page, typeof(object), typeof(object).Assembly)
             };
 
             AppEnablementRegistry enablement = new(catalog);
@@ -695,11 +716,25 @@ public sealed partial class ShellInterpreterTests
             OsSettingsService settings = new(fileSystem, _sessions, clock);
             Roles = new FeatureRoleService(() => catalog, settings, Audit);
             _orchestrator = new AppLifecycleOrchestrator(
-                catalog, descriptors, enablement, Manager, _grants, contextFactory, elevationTickets: Tickets)
+                catalog, descriptors, enablement, Manager, _grants, contextFactory, elevationTickets: Tickets, logger: Logs)
             {
                 Roles = () => Roles,
             };
-            Interpreter = new ShellInterpreter(_orchestrator, catalog, enablement);
+            FileAssociationResolver associations = new(catalog, enablement, settings, fileSystem);
+            Interpreter = new ShellInterpreter(_orchestrator, catalog, enablement)
+            {
+                Programs = () => new Kazo.Os.Platform.Core.Programs.ShellProgramServices(
+                    new Kazo.Os.Platform.Core.Programs.ProgramFormatService(
+                        catalog,
+                        enablement,
+                        static (_, _) => ValueTask.FromResult<System.Reflection.Assembly?>(typeof(Fixture).Assembly),
+                        static _ => ValueTask.FromResult<string?>(null),
+                        static _ => false),
+                    associations,
+                    Chooser,
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance),
+            };
+            Associations = associations;
             ShellHost = new ShellHostService(Interpreter, Manager, new FakeElevationService(Tickets));
             Dispatcher = new AppIntentDispatcher(
                 _orchestrator, catalog, enablement,

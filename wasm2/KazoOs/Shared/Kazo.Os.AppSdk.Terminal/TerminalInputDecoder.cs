@@ -12,8 +12,10 @@ namespace Kazo.Os.AppSdk.Terminal;
 /// chunk of text: every character becomes a key, and each newline an Enter.
 /// </para>
 /// <para>
-/// Tab is reported as <see cref="TerminalKey.Character"/> with text <c>"\t"</c> (the contract
-/// has no Tab member); Ctrl+letter as <see cref="TerminalKey.Character"/> with the lowercase
+/// Tab is reported as <see cref="TerminalKey.Character"/> with text <c>"\t"</c>, its older form;
+/// the full-screen session turns it into <see cref="TerminalKey.Tab"/> for a command that set its
+/// options (ADR 0290, answer 336 A). F1 to F12 and Insert come from their SS3 and CSI sequences,
+/// with their modifiers (ADR 0252 §3). Ctrl+letter as <see cref="TerminalKey.Character"/> with the lowercase
 /// letter and <see cref="TerminalKeyEvent.Control"/> set; Alt+key (<c>ESC</c> prefix) with
 /// <see cref="TerminalKeyEvent.Alt"/> set.
 /// </para>
@@ -102,7 +104,7 @@ internal static class TerminalInputDecoder
 
         if (introducer == 'O' && next + 1 < data.Length)
         {
-            // SS3: the cursor keys in application mode, and Home/End on some keyboards.
+            // SS3: the cursor keys in application mode, Home/End on some keyboards, F1 to F4.
             if (FinalToKey(data[next + 1]) is { } ss3Key)
             {
                 keys.Add(new TerminalKeyEvent(ss3Key));
@@ -182,16 +184,35 @@ internal static class TerminalInputDecoder
         'D' => TerminalKey.ArrowLeft,
         'H' => TerminalKey.Home,
         'F' => TerminalKey.End,
+        // F1 to F4: SS3 P to S, or CSI 1;<modifiers> P to S when a modifier is held.
+        'P' => TerminalKey.F1,
+        'Q' => TerminalKey.F2,
+        'R' => TerminalKey.F3,
+        'S' => TerminalKey.F4,
         _ => null
     };
 
     private static TerminalKey? TildeToKey(string code) => code switch
     {
         "1" or "7" => TerminalKey.Home,
+        "2" => TerminalKey.Insert,
         "4" or "8" => TerminalKey.End,
         "3" => TerminalKey.Delete,
         "5" => TerminalKey.PageUp,
         "6" => TerminalKey.PageDown,
+        // The function keys, as xterm sends them (11 to 15 also from the Linux console).
+        "11" => TerminalKey.F1,
+        "12" => TerminalKey.F2,
+        "13" => TerminalKey.F3,
+        "14" => TerminalKey.F4,
+        "15" => TerminalKey.F5,
+        "17" => TerminalKey.F6,
+        "18" => TerminalKey.F7,
+        "19" => TerminalKey.F8,
+        "20" => TerminalKey.F9,
+        "21" => TerminalKey.F10,
+        "23" => TerminalKey.F11,
+        "24" => TerminalKey.F12,
         _ => null
     };
 }

@@ -157,6 +157,15 @@ public interface IAppExecutionContext
     AppIntentDelivery? Intent => null;
 
     /// <summary>
+    /// Gets who launched this instance (ADR 0253 §1, ADR 0291 340 A): an app, a shell, the user on a
+    /// surface of the OS, a notification or the OS itself. Set by the OS at every launch, even one with
+    /// no <see cref="Intent"/>; an intent handed later to the running instance carries its own
+    /// <see cref="AppIntentDelivery.Sender"/>. It is for the logs only and never enters a permission
+    /// decision (ADR 0253 §2). Defaults to <see langword="null"/> so existing implementations keep compiling.
+    /// </summary>
+    KazoIntentSender? Sender => null;
+
+    /// <summary>
     /// Raised when the OS hands an intent to this already running instance instead of starting a new
     /// one: a <see cref="AppManifest.SingleInstancePerUser"/> window app or a service, like a second
     /// <c>GApplication</c> activation (ADR 0096, section 5). Defaults to an event that is never
@@ -425,6 +434,21 @@ public interface IAppExecutionContext
     /// so existing implementations keep compiling; the trusted platform factory overrides it.
     /// </summary>
     CloudAccounts.IAppCloudAccountsGateway CloudAccounts => Kazo.Os.AppSdk.CloudAccounts.UnsupportedAppCloudAccountsGateway.Instance;
+
+    /// <summary>
+    /// Gets the journal of the user this instance runs for, behind <see cref="UserEvents.KazoEvents"/>
+    /// (ADR 0254; capability <c>events.write</c>). Not the bus of <see cref="Events"/>. Defaults to a
+    /// host without a user journal so existing implementations keep compiling; the trusted platform
+    /// factory overrides it.
+    /// </summary>
+    UserEvents.IAppUserEventsGateway UserEvents => Kazo.Os.AppSdk.UserEvents.UnsupportedAppUserEventsGateway.Instance;
+
+    /// <summary>
+    /// Gets the program this instance was launched to run, behind <see cref="Programs.KazoProgram"/>
+    /// (ADR 0251, ADR 0289 §4; no capability). Defaults to no program, so existing implementations
+    /// keep compiling; the trusted platform factory overrides it.
+    /// </summary>
+    Programs.IAppProgramGateway Program => Programs.NoAppProgramGateway.Instance;
 
     /// <summary>
     /// Gets the session's effective accessibility preferences, behind

@@ -101,3 +101,51 @@
 .terminal-tab-panel.is-active {
     display: block;
 }
+
+/* ADR 0290 (335 A): the "+" menu, a shell first, then the host app's consoles (an x86 VM). */
+.terminal-tabs {
+    position: relative;
+}
+
+.terminal-tab-menu {
+    position: absolute;
+    top: 2.1rem;
+    right: 0.4rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 14rem;
+    max-width: 22rem;
+    padding: 0.25rem 0;
+    border: 1px solid var(--kos-border-subtle, #30363d);
+    border-radius: 0.35rem;
+    background: var(--kos-bg-elevated, #1b2126);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45);
+    font-family: var(--kos-font-mono, "Cascadia Mono", Consolas, monospace);
+}
+
+.terminal-tab-menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    padding: 0.4rem 0.8rem;
+    border: none;
+    background: transparent;
+    color: var(--kos-text-primary, #f4f7f8);
+    font: inherit;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.terminal-tab-menu-item:hover,
+.terminal-tab-menu-item:focus-visible {
+    background: color-mix(in srgb, var(--kos-accent, #42d392) 14%, transparent);
+    outline: none;
+}
+
+.terminal-tab-menu-detail {
+    color: var(--kos-text-secondary, #8b949e);
+    font-size: 0.72rem;
+}

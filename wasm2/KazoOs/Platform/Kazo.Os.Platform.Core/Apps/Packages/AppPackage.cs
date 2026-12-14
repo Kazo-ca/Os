@@ -565,6 +565,8 @@ public sealed class AppPackage
             // ADR 0282 §3: the code of the drive providers a feature declares is the feature's too;
             // without it the package would carry no provider and the OS would not load one.
             assemblies.UnionWith((manifest.DriveProviders ?? []).Select(static provider => provider.ProviderAssembly + ".dll"));
+            // ADR 0251 §1: so is the code of its format detectors.
+            assemblies.UnionWith((manifest.FormatDetectors ?? []).Select(static detector => detector.DetectorAssembly + ".dll"));
         }
 
         return assemblies;

@@ -1,6 +1,7 @@
 @namespace Kazo.Os.AppSdk.Terminal
 @using Kazo.Os.AppSdk
 @using Kazo.Os.AppSdk.Globalization
+@using Kazo.Os.AppSdk.Shell
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
@@ -31,18 +32,50 @@
         <button class="terminal-tab-add"
                 aria-label="@L["Tabs.New"]"
                 title="@L["Tabs.NewHint"]"
-                @onclick="() => OpenTabAsync()">+</button>
+                aria-haspopup="@(TabProvider is null ? null : "menu")"
+                aria-expanded="@(TabProvider is null ? null : (_menuOpen ? "true" : "false"))"
+                @onclick="AddClickedAsync">+</button>
     </div>
+    @if (_menuOpen)
+    {
+        @* ADR 0290 (335 A): the "+" menu, a shell first, then the host app's consoles. *@
+        <div class="terminal-tab-menu" role="menu" aria-label="@L["Tabs.MenuLabel"]" data-terminal-tab-menu>
+            <button class="terminal-tab-menu-item" role="menuitem" @onclick="OpenShellFromMenuAsync">@L["Tabs.MenuShell"]</button>
+            @foreach (TerminalTabChoice choice in _menuChoices)
+            {
+                <button class="terminal-tab-menu-item" role="menuitem" title="@choice.Description"
+                        @onclick="() => OpenChoiceAsync(choice)">
+                    <span class="terminal-tab-menu-title">@choice.Title</span>
+                    @if (choice.Description is { Length: > 0 } description)
+                    {
+                        <span class="terminal-tab-menu-detail">@description</span>
+                    }
+                </button>
+            }
+        </div>
+    }
     <div class="terminal-tab-panels">
         @foreach (TerminalTabState tab in _tabs.Tabs)
         {
             <div class="terminal-tab-panel @(tab == _tabs.Active ? "is-active" : null)" @key="tab.Id">
-                <TerminalPanel @ref="tab.Panel"
-                               AppContext="AppContext"
-                               CallerAppId="@CallerAppId"
-                               InitialCwd="@tab.InitialCwd"
-                               OnExitRequested="() => CloseTabAsync(tab)"
-                               OnTitleChanged="title => SetTitle(tab, title)" />
+                @if (tab.Choice is { } choice && TabProvider is { } provider)
+                {
+                    <TerminalConsoleTab @ref="tab.Console"
+                                        AppContext="AppContext"
+                                        Provider="provider"
+                                        Choice="choice"
+                                        OnEnded="() => CloseTabAsync(tab)" />
+                }
+                else
+                {
+                    <TerminalPanel @ref="tab.Panel"
+                                   AppContext="AppContext"
+                                   CallerAppId="@CallerAppId"
+                                   InitialCwd="@tab.InitialCwd"
+                                   ProgramHost="ProgramHost"
+                                   OnExitRequested="() => CloseTabAsync(tab)"
+                                   OnTitleChanged="title => SetTitle(tab, title)" />
+                }
             </div>
         }
     </div>
@@ -71,8 +104,25 @@
     [Parameter]
     public EventCallback OnLastTabClosed { get; set; }
 
+    /// <summary>
+    /// Gets or sets the program host of every tab's shell (ADR 0252 §1): the host app runs some
+    /// programs typed in a tab itself, in that tab.
+    /// </summary>
+    [Parameter]
+    public IKazoShellProgramHost? ProgramHost { get; set; }
+
+    /// <summary>
+    /// Gets or sets the consoles the "+" button offers besides a shell (ADR 0290, answer 335 A).
+    /// <see langword="null"/>: "+" opens a shell at once, as before.
+    /// </summary>
+    [Parameter]
+    public ITerminalTabProvider? TabProvider { get; set; }
+
     private readonly TerminalTabSet _tabs = new();
     private TerminalTabState? _focusPending;
+    private bool _menuOpen;
+    private IReadOnlyList<TerminalTabChoice> _menuChoices = [];
+    private CancellationTokenSource? _menuLoad;
     private ElementReference _rootRef;
     private IJSObjectReference? _module;
     private IJSObjectReference? _shortcutTrap;
@@ -104,6 +154,74 @@
             _focusPending = null;
             await panel.FocusAsync();
         }
+        else if (_focusPending is { Console: { } console })
+        {
+            _focusPending = null;
+            await console.FocusAsync();
+        }
+    }
+
+    /// <summary>"+": a shell at once, or the menu when the host app offers other consoles.</summary>
+    private async Task AddClickedAsync()
+    {
+        if (TabProvider is not { } provider)
+        {
+            await OpenTabAsync();
+            return;
+        }
+
+        if (_menuOpen)
+        {
+            CloseMenu();
+            return;
+        }
+
+        _menuOpen = true;
+        _menuChoices = [];
+        _menuLoad?.Cancel();
+        CancellationTokenSource load = new();
+        _menuLoad = load;
+        StateHasChanged();
+        try
+        {
+            _menuChoices = await provider.GetChoicesAsync(load.Token);
+        }
+        catch (OperationCanceledException) when (load.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // No other console now: the menu still offers a shell.
+            AppContext.Logging.Log(Kazo.Os.Simulation.Abstractions.Diagnostics.DiagnosticSeverity.Warning,
+                $"Terminal tab choices failed: {exception.Message}");
+            _menuChoices = [];
+        }
+
+        StateHasChanged();
+    }
+
+    private void CloseMenu()
+    {
+        _menuOpen = false;
+        _menuLoad?.Cancel();
+        _menuLoad?.Dispose();
+        _menuLoad = null;
+    }
+
+    private Task OpenShellFromMenuAsync()
+    {
+        CloseMenu();
+        return OpenTabAsync();
+    }
+
+    /// <summary>Opens a tab showing the console of <paramref name="choice"/> (ADR 0290, answer 335 A).</summary>
+    private Task OpenChoiceAsync(TerminalTabChoice choice)
+    {
+        CloseMenu();
+        _focusPending = _tabs.Open(null, choice);
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -173,6 +291,12 @@
 
     private Task HandleKeyDownAsync(KeyboardEventArgs args)
     {
+        if (_menuOpen && args.Key == "Escape")
+        {
+            CloseMenu();
+            return Task.CompletedTask;
+        }
+
         if (!args.CtrlKey || args.AltKey || args.MetaKey)
         {
             return Task.CompletedTask;
@@ -191,6 +315,7 @@
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        CloseMenu();
         // Under InteractiveServer the circuit may already be gone (page reload, closed tab): the
         // browser-side listener and module went with it, as TerminalPanel also assumes.
         try

@@ -158,6 +158,41 @@ public interface IAppNetworkGateway
         throw new NotSupportedException("This network gateway cannot read the relay's state.");
 
     /// <summary>
+    /// Records, on the Kazo server's relay, the decision of one flow identity of the calling Feature
+    /// (ADR 0255 §2). Apps use it through <see cref="KazoRelayIdentities.DecideAsync"/>.
+    /// </summary>
+    /// <remarks>
+    /// Only a Feature holding <c>network.real.access</c> may call it (otherwise
+    /// <see cref="UnauthorizedAccessException"/>). A relay failure is a result:
+    /// <see cref="KazoNetworkError.RelayNoServer"/>, <see cref="KazoNetworkError.RelayGrantPending"/>…
+    /// </remarks>
+    /// <param name="decision">The identity and its decision.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    ValueTask<KazoNetworkResult<bool>> DecideRelayIdentityAsync(
+        KazoRelayIdentityDecision decision, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This network gateway cannot record relay decisions.");
+
+    /// <summary>
+    /// Withdraws the decision of one flow identity of the calling Feature (ADR 0255 §2): its next
+    /// connection fails with <see cref="KazoNetworkError.RelayIdentityUndecided"/>.
+    /// </summary>
+    /// <param name="identity">The flow identity.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    ValueTask<KazoNetworkResult<bool>> RevokeRelayIdentityAsync(
+        string identity, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This network gateway cannot record relay decisions.");
+
+    /// <summary>
+    /// Reads the relay's audit entries about the calling Feature's flow identities (ADR 0255 §3):
+    /// the last 7 days, at most 1000, newest first. Apps use it through <see cref="KazoRelayAudit.ReadAsync"/>.
+    /// </summary>
+    /// <param name="identity">One identity, or <see langword="null"/> for all of the Feature's.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    ValueTask<KazoNetworkResult<IReadOnlyList<KazoRelayAuditEntry>>> ReadRelayAuditAsync(
+        string? identity, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This network gateway cannot read the relay's audit.");
+
+    /// <summary>
     /// Sends a request straight to a real web service through the browser's <c>fetch</c>, without
     /// the simulated network or the Kazo server (ADR 0282 §4); returns once the response headers
     /// arrive, the body still to be read as a stream. Apps use it through
@@ -344,7 +379,21 @@ public enum KazoNetworkError
     /// The Kazo server has not received the app's real-network permission yet
     /// (<c>ERR_KAZO_RELAY_GRANT_PENDING</c>, ADR 0233).
     /// </summary>
-    RelayGrantPending
+    RelayGrantPending,
+
+    /// <summary>
+    /// The relay refused a connection of a Feature's flow identity
+    /// (<c>ERR_KAZO_RELAY_IDENTITY_DENIED</c>, ADR 0255 §2): its decision is <c>Deny</c>, has ended,
+    /// or does not cover the target; or the target is UDP 53 or IPv6.
+    /// </summary>
+    RelayIdentityDenied,
+
+    /// <summary>
+    /// The relay holds no decision for a Feature's flow identity yet
+    /// (<c>ERR_KAZO_RELAY_IDENTITY_UNDECIDED</c>, ADR 0255 §2): the Feature asks its user, or sends
+    /// its standing rule, with <see cref="KazoRelayIdentities.DecideAsync"/>, then tries again.
+    /// </summary>
+    RelayIdentityUndecided
 }
 
 /// <summary>Outcome of one <see cref="IAppNetworkGateway"/> call: a value or a <see cref="KazoNetworkError"/>.</summary>
@@ -398,6 +447,8 @@ public static class KazoNetworkErrorCodes
         KazoNetworkError.RelayNoServer => "ERR_KAZO_RELAY_NO_SERVER",
         KazoNetworkError.RelayDisabled => "ERR_KAZO_RELAY_DISABLED",
         KazoNetworkError.RelayGrantPending => "ERR_KAZO_RELAY_GRANT_PENDING",
+        KazoNetworkError.RelayIdentityDenied => "ERR_KAZO_RELAY_IDENTITY_DENIED",
+        KazoNetworkError.RelayIdentityUndecided => "ERR_KAZO_RELAY_IDENTITY_UNDECIDED",
         _ => string.Empty
     };
 }

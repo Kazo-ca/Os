@@ -41,7 +41,11 @@ internal static class NotificationActionRunner
             return false;
         }
 
-        AppLaunchResult result = await orchestrator.LaunchAsync(new AppLaunchRequest(appId, principal, [.. action.LaunchArguments]));
+        AppLaunchResult result = await orchestrator.LaunchAsync(new AppLaunchRequest(appId, principal, [.. action.LaunchArguments])
+        {
+            // ADR 0253 §1: the app that posted the notification is the sender of its action.
+            Sender = ShellLaunchSender.FromNotification(principal, notification),
+        });
         if (!result.IsSuccess)
         {
             return false;

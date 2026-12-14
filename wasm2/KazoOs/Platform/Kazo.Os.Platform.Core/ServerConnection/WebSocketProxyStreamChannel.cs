@@ -37,7 +37,8 @@ internal sealed class WebSocketProxyStreamChannel : IProxyStreamChannel
         (WebSocketMessageType type, byte[]? message) = await ReadMessageAsync(socket, ProxyStreamRoutes.MaxChunkBytes, cancellationToken).ConfigureAwait(false);
         if (message is null || type != WebSocketMessageType.Text)
         {
-            throw socket.CloseStatus is { } status && (int)status == ProxyStreamCloseCodes.Rejected
+            // ADR 0255 §2: an identity's refusal (4003, 4004) carries its code in the reason too.
+            throw socket.CloseStatus is { } status && ProxyStreamCloseCodes.IsRefusal((int)status)
                 ? ProxyStreamException.FromCloseReason(socket.CloseStatusDescription)
                 : new ProxyStreamException(ProxyErrorCode.MalformedRequest, $"The relay closed the stream before opening it ({socket.CloseStatusDescription}).");
         }

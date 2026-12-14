@@ -88,6 +88,19 @@ public sealed class IconPack
         return (string.IsNullOrEmpty(name) ? null : Find(FilesFolder, name)) ?? Find(FilesFolder, FileImageName);
     }
 
+    /// <summary>
+    /// Gets the pack's own image of one file extension, <c>files/&lt;extension&gt;.png</c>, without the
+    /// generic <c>files/file.png</c> (ADR 0293 §4): the image of the app that opens the file comes
+    /// between the two.
+    /// </summary>
+    /// <param name="extension">The extension, with or without the leading dot, in any case.</param>
+    /// <returns>A <c>data:</c> URL, or <see langword="null"/> when the pack does not draw this extension.</returns>
+    public string? FindExtension(string? extension)
+    {
+        string? name = extension?.TrimStart('.').ToLowerInvariant();
+        return string.IsNullOrEmpty(name) ? null : Find(FilesFolder, name);
+    }
+
     private string? Find(string folder, string name) =>
         _images.TryGetValue($"{folder}/{name}{IconPackLibrary.ImageExtension}", out string? url) ? url : null;
 }

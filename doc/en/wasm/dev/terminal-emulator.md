@@ -62,7 +62,11 @@ reduced motion, the cursor does not blink. `applyAccessibility` (object returned
 | Ctrl+U / Ctrl+K | Erase to the start / to the end. |
 | ↑ ↓, Ctrl+P/N | Shell history. |
 | Tab | Completion by the shell; a second Tab lists the candidates under the line, then the prompt returns with the line ([`terminal-console.md`](terminal-console.md)). |
-| Ctrl+C | With a selection: copy. Otherwise, during a command: cancels it (`^C`). At the prompt: abandons the line. |
+| Ctrl+C | With a selection: copy. Otherwise, during a command: cancels it (`^C`). At the prompt: abandons the line. In full screen or in the stream mode: goes to the program, even with a selection (ADR 0252 §4). |
+| Ctrl+Insert | Copies the selection, even in full screen. |
+| Ctrl+Pause | Stops the running command, full screen included (code 130). Never delivered to the program. |
+| F1 to F12, Insert | Delivered to full-screen commands (`TerminalKey.F1`… `F12`, `Insert`); Kazo keeps F7 to F11 and Alt+F3 for itself. |
+| Esc then letter, digit | When the command asked for the chord (`EscapeChord`): Alt+letter, or F1 to F12 for `1` to `9`, `0`, `-`, `=`, within 500 ms; "Esc" shows at the top right while it waits. |
 | Ctrl+Shift+C / Ctrl+V / Ctrl+Shift+V | Copy / paste. A multi-line paste executes each line. |
 | Ctrl+L | Clears the screen and keeps the current line. |
 | Ctrl+D | Empty line: `exit`. Otherwise: erases the character under the cursor. |
@@ -103,6 +107,30 @@ on exit, `ESC[?1049l` returns the normal screen as it was. The grid size
 (`UpdateTerminalViewport`) is given to the session from the start of each
 command, and a resize sends `TerminalKey.Resize`.
 
+Since [ADR 0252](adr/0252-terminal-shows-a-guest-program.md) and its adjustments
+([ADR 0290](adr/0290-terminal-guest-program-adjustments.md)):
+
+- **Cell frames.** `TerminalAnsi.RenderCellFrame` draws a frame made of cells and
+  rewrites only the rows changed since the previous one (`CellFrameRows`). A smaller
+  frame is centred on black (`ESC[0;40m` then `ESC[2K`), a larger one is cut and
+  keeps its top left corner. A resize draws everything again. The frames of one
+  turn merge (`ScheduleCellFrame`).
+- **Stream mode.** With `Options.Stream`, the panel does not switch to the
+  alternate screen. The program's bytes go to xterm.js without ONLCR, and the
+  keyboard's bytes go to the program without decoding
+  (`TerminalFullScreenSession.TryPostInput`). At the end, the JavaScript module
+  (`leaveProgram`) waits until xterm.js has parsed those bytes, closes an alternate
+  screen left open and says whether the cursor is in column 0. The panel then
+  resets the attributes and shows the cursor again.
+- **The program's keyboard.** `setProgramInput(true)` stops Ctrl+C from copying
+  while a command owns the screen. Ctrl+Pause calls `OnBreak` (`CancelActiveCommand`).
+  The Escape chord (`TerminalEscapeChord`) has its 500 ms delay in the panel; the
+  virtual keyboard goes through `TerminalKeyEncoder` in the stream mode.
+- **Minimum size.** Below `Options.MinimumViewport`, a warning line shows at the
+  bottom of the panel.
+- **`KazoVtConsole`** reuses the same xterm.js module without a shell, and
+  `TerminalConsoleTab` uses it for the console tabs of `TerminalTabs`.
+
 ## Decisions
 
 - **xterm.js is only a screen and a keyboard.** Line editing, completion and
@@ -141,6 +169,9 @@ Then commit `package-lock.json` and `wwwroot/xterm/`.
 - `Tests/Kazo.Os.AppSdk.Terminal.Tests/TerminalLineEditorTests.cs`
 - `Tests/Kazo.Os.AppSdk.Terminal.Tests/TerminalAnsiTests.cs`
 - `Tests/Kazo.Os.AppSdk.Terminal.Tests/TerminalInputReaderTests.cs` (standard input)
+- `Tests/Kazo.Os.AppSdk.Terminal.Tests/TerminalGuestProgramTests.cs` (F-keys, Escape chord, encoder, stream mode, named Tab, cell frames, ADR 0252 and 0290)
+- `Tests/Kazo.Os.Apps.Terminal.Tests/X86ProgramHostTests.cs` (Os-x86 program host and tabs with a fake `Ix86`)
+- `Tests/Kazo.Os.UI.E2E.Tests/TerminalGuestProgramTests.cs` (without Os-x86: the route of ADR 0251, Ctrl+C with a selection, Ctrl+Pause)
 - `Tests/Kazo.Os.Commands.Nano.Tests/NanoCommandTests.cs` (pre-filled Write Out, cut/paste, search, horizontal scrolling)
 - `VirtualScreen.cs` (in the same project): a small character-grid screen that
   applies the written sequences, to check where the text and cursor end up
@@ -166,3 +197,5 @@ integrated terminal of the code editor.
 - [x] Colors in full-screen frames; `nano` with GNU nano's shortcuts (ADR 0064).
 - [x] Echo off for passwords (`ITerminalInputMode`, `ReadSecretLineAsync`, ADR 0120).
 - [x] ADR 0061, this page, index.
+- [x] F1 to F12, Insert, Escape chord, Ctrl+Pause, Ctrl+C without copy in full screen (ADR 0252, ADR 0290).
+- [x] Cell frames by changed rows, stream mode, `KazoVtConsole`, console tabs (ADR 0252, ADR 0290).

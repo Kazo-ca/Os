@@ -63,7 +63,7 @@ mineure ; ceux qui sont connus sont listés dans [`sdk-packages.md`](sdk-package
 | `AppDefinition` | Classe de base. Obligatoires : `Id`, `Name`, `Kind`, `EntryPoint`. Facultatifs : `Version`, `Description`, `PublisherId`, `Category`, `LaunchVisibility`, `Icons`, `Capabilities`, `FileHandlers`, `Terminal`, `Components`, `MobileEntryPoint`, `SingleInstancePerUser`, `AutoStart`, `SupportsBack`, `Window` (`WindowOptions`, ADR 0095, [`window-model.md`](window-model.md) ; `RememberGeometry`, SDK 1.1, ADR 0116, [`window-geometry.md`](../dev/window-geometry.md) ; `Style` (`WindowStyle`), `ShowIcon`, `MaximizeBox`, `MinimizeBox`, `ShowInTaskbar`, `Modal`, SDK 3.1, ADR 0234, [`window-model.md`](window-model.md) §6; `CanChangeScreen`, ADR 0263), `Resources`, `Settings`, `Dependencies`, `Intents`, `DeclaredTopicPermissions`, `Localizations`, `Assets`, `OomScoreAdjust` (SDK 1.2, ADR 0126 §4, [`oom-killer.md`](../dev/oom-killer.md)), `RealNetworkPorts` (ADR 0235 §3, [relais réseau](../dev/server-network-relay.md)). |
 | `AppKind` | `Window`, `Terminal`, `Service`. |
 | `AppLaunchVisibility` | `Visible`, `Hidden` (absente du lanceur). |
-| `FileHandler(MediaType, Extensions, Actions, Priority)` | Type de fichier que l'app ouvre. |
+| `FileHandler(MediaType, Extensions, Actions, Priority)` | Type de fichier que l'app ouvre. `Icon` (facultatif, ADR 0293) : chemin d'une image déclarée dans `Assets`, l'icône de document de ce type dans l'explorateur, sinon l'icône de l'app. Une app qui le déclare demande le SDK qui le connaît. |
 | `TerminalCommand(Name, Usage, Aliases)` | Nom de commande du shell. |
 | `AppComponent(Contract, Type)` | Composant que d'autres apps peuvent embarquer (ADR 0063) ; voir [`embedded-components.md`](embedded-components.md). |
 | `AppSettingsSchemaManifest(SchemaVersion, Fields)`, `AppSettingFieldManifest(Key, ValueType, DefaultValue, Scope, Sensitivity, AllowedValues, Group)` | Schéma des paramètres ; `AppSettingValueType` : `String`, `Integer`, `Boolean`, `Enum`. |
@@ -96,6 +96,7 @@ Détails : [`app-model.md`](app-model.md).
 | `ScreensManage` | `screens.manage` | normale | `KazoScreens` (écrans secondaires, ADR 0184) |
 | `NotificationsPost` | `notifications.post` | normale | `AppContext.Notifications` |
 | `ClipboardRead` / `Write` | `clipboard.read` / `.write` | normale | `KazoClipboard` |
+| `EventsWrite` | `events.write` | normale | `KazoEvents` (journal d'événements de l'usager, ADR 0254) |
 | `NetworkSimulatedRead` / `Write` | `network.simulated.read` / `.write` | normale | réseau simulé |
 | `NetworkRealAccess` | `network.real.access` | **dangereuse** | vrai réseau par le serveur relais |
 | `NetworkListen` | `network.listen` | normale | `KazoHttpListener` sur un préfixe hors de son manifeste |
@@ -136,7 +137,8 @@ paramètre de `RunCoreAsync` pour un service, `context.App` pour une commande).
 | `Processes` | Processus de l'app et des autres (`OwnProcess`, `ListProcesses`, `StopAsync`, `Kill`). Préférer `KazoProcess`. Les descendants du processus de l'app (ses tâches `KazoBackground`) comptent comme les siens, sans `process.list` ni `process.manage` (ADR 0140 §7). Dans un worker, `ListProcesses` et `Kill` d'un autre processus demandent une page isolée (ADR 0143 §5), sinon `NotSupportedException`. |
 | `Background` | Passerelle des tâches en arrière-plan (`IAppBackgroundGateway.RunAsync`, SDK 1.2, ADR 0128) ; derrière `KazoBackground`. Par défaut (contexte que l'OS n'a pas construit), la tâche s'exécute en ligne avec la même sérialisation. |
 | `Intents`, `Catalog`, `AppManagement` | Derrière `KazoApps` et `KazoAppManagement`. `IAppIntentGateway` : `LaunchAsync`, `OpenFileAsync`, `EditFileAsync`, `RevealFileAsync`, `OpenUriAsync`, `ShowAppSettingsAsync`, `SendIntentAsync` → `AppIntentResult` (`AppIntentOutcome`, ADR 0096) ; `OpenFileAsync` et `EditFileAsync` → `AppIntentOpenFileResult`, dont `SuggestedCatalogApps` (`AppIntentSuggestedCatalogApp` : id, nom, catalogue, `ShortDescriptions`, `IconUri`) avec `NoHandler` ; `SuggestCatalogAppsAsync(path)` les donne seules pour « Ouvrir avec » (ADR 0257). |
-| `Intent`, `IntentReceived` | Intent qui a lancé l'instance (`AppIntentDelivery` : `IntentId`, `PayloadJson`, `SenderAppId`, `Arguments`) ; événement levé quand l'OS remet un intent ou une seconde activation à l'instance déjà ouverte (ADR 0096 §5). Voir [`app-intents.md`](app-intents.md). |
+| `Sender` | Expéditeur marqué par l'OS à chaque lancement (`KazoIntentSender` : `AppId`, `UserId`, `Kind`), pour le journal seulement (ADR 0253, ADR 0291). |
+| `Intent`, `IntentReceived` | Intent qui a lancé l'instance (`AppIntentDelivery` : `IntentId`, `PayloadJson`, `SenderAppId`, `Sender`, `Arguments`) ; événement levé quand l'OS remet un intent ou une seconde activation à l'instance déjà ouverte (ADR 0096 §5). Voir [`app-intents.md`](app-intents.md). |
 | `Environment` | Derrière `KazoEnvironment`. |
 | `Culture`, `FormatCulture` | Langue des textes (`en` ou `fr`, depuis `LC_ALL`/`LC_MESSAGES`/`LANG` du processus) et culture des formats (`fr-CA`, depuis `LC_TIME`) ; membres par défaut relus à chaque appel (ADR 0104). `context.GetLocalizer<Strings>()` donne un `IStringLocalizer<Strings>` lié à cette langue ([`localization.md`](localization.md)). |
 | `Network`, `Drives`, `Clipboard`, `ShellHost`, `Services` | Derrière les façades du même domaine. |
@@ -159,7 +161,7 @@ paramètre de `RunCoreAsync` pour un service, `context.App` pour une commande).
 | `KazoTimeZone` (`Kazo.Os.AppSdk.Globalization`), `IAppExecutionContext.TimeZone` | Fuseau du processus (`TZ`, sinon celui de la session) : `Current`, `Now`, `ToLocal`, `TryFind`, `Resolve`, `GetId`, `FormatOffset`, `Available` | — | [`time-zone.md`](time-zone.md) |
 | `KazoSpecialFolder` | `UserProfile`, `Desktop`, `MyDocuments`, `ApplicationData`, `LocalApplicationData` | — | [`app-sdk.md`](app-sdk.md#utilisateur-courant-adr-0056-1) |
 | `KazoUser` | `Current`, `Describe(context)`, `Root` → `KazoUserInfo(LoginName, DisplayName, HomeDirectory, IsAdministrator)` | — | [`app-sdk.md`](app-sdk.md#utilisateur-courant-adr-0056-1) |
-| `KazoConsole` (`IAppConsoleGateway`) | `Out`, `Error`, `In`, `IsAttached`, `Write`, `WriteLine[Async]`, `ReadLineAsync` : flux standard de l'instance ; ceux du shell qui l'a lancée (une app fenêtrée lancée par son nom écrit dans le terminal), `/dev/null` depuis le bureau (ADR 0064) | — | [`shell-interpreter.md`](../dev/shell-interpreter.md#apps-lancées-par-leur-nom) |
+| `KazoConsole` (`IAppConsoleGateway`) | `Out`, `Error`, `In`, `IsAttached`, `Write`, `WriteLine[Async]`, `ReadLineAsync` : flux standard de l'instance ; ceux du shell qui l'a lancée (une app fenêtrée lancée par son nom écrit dans le terminal), `/dev/null` depuis le bureau (ADR 0064) | — | [`shell-interpreter.md`](../dev/shell-interpreter.md#apps-lancées-par-leur-nom) ; `Terminal` : l'écran du terminal qui a lancé une fenêtre, ou `null` (ADR 0290, 332 A). |
 
 ### Fichiers (`Kazo.Os.AppSdk.IO`)
 
@@ -215,7 +217,7 @@ porte le code du moteur, et `ShellErrorText.Describe` donne le message Linux.
 
 | API | Membres | Capacité | Document |
 |---|---|---|---|
-| `KazoUserAccounts` | `ListAsync`, `ChangePasswordAsync([context,] courant, nouveau)`, `ResetPasswordAsync([context,] login, nouveau)`, `RemovePasswordAsync([context,] login)`, `CreateAsync([context,] KazoNewUserAccount)`, `DeleteAsync([context,] login, removeHome)`, `ListPasskeysAsync([context])`, `AddPasskeyAsync([context,] nom)`, `RemovePasskeyAsync([context,] id)`, `ValidateNewPassword`, `ValidateNewAccount`, `MinimumPasswordLength` (8), `MaximumPasswordLength` (256), `MaximumDisplayNameLength` (128) ; types `KazoNewUserAccount`, `KazoPasskey`, `KazoUserAccount.PasskeyCount` | aucune pour lister, changer son propre mot de passe et gérer ses clés d'accès ; `users.manage` (dangereuse) et un administrateur pour un autre compte, l'ajout et la suppression | [`system-administration.md`](system-administration.md), [`passkeys.md`](../dev/passkeys.md) |
+| `KazoUserAccounts` | `ListAsync`, `ChangePasswordAsync([context,] courant, nouveau)`, `ResetPasswordAsync([context,] login, nouveau)`, `RemovePasswordAsync([context,] login)`, `CreateAsync([context,] KazoNewUserAccount)`, `DeleteAsync([context,] login, removeHome)`, `ReadEventsAsync([context,] login, filtre)` (journal d'un compte, ADR 0254 §3), `ListPasskeysAsync([context])`, `AddPasskeyAsync([context,] nom)`, `RemovePasskeyAsync([context,] id)`, `ValidateNewPassword`, `ValidateNewAccount`, `MinimumPasswordLength` (8), `MaximumPasswordLength` (256), `MaximumDisplayNameLength` (128) ; types `KazoNewUserAccount`, `KazoPasskey`, `KazoUserAccount.PasskeyCount` | aucune pour lister, changer son propre mot de passe et gérer ses clés d'accès ; `users.manage` (dangereuse) et un administrateur pour un autre compte, l'ajout et la suppression ; un administrateur une fois par processus pour le journal d'un autre compte | [`system-administration.md`](system-administration.md), [`passkeys.md`](../dev/passkeys.md) |
 | `KazoUserAccount` | `LoginName`, `DisplayName`, `Authority`, `IsEnabled`, `HasPassword`, `UpdatedAtUtc`, `IsCurrentUser`, `IsAdministrator` (jamais le hachage) | — | [`sensitive-settings.md`](../dev/sensitive-settings.md) |
 | `IAppUserAccountsGateway` | passerelle derrière `KazoUserAccounts` (`IAppExecutionContext.UserAccounts`, membre par défaut non pris en charge) | — | [ADR 0120](../dev/adr/0120-passwd-and-administrator-password-reset.md) |
 
@@ -223,11 +225,11 @@ porte le code du moteur, et `ShellErrorText.Describe` donne le message Linux.
 
 | API | Membres | Capacité | Document |
 |---|---|---|---|
-| `KazoApps` | `GetInstalledAsync`, `GetHandlersAsync(path)`, `LaunchAsync(appId, args)`, `OpenFileAsync(path)`, `EditFileAsync(path)`, `RevealFileAsync(path)`, `OpenUriAsync(uri, appId)`, `ShowSettingsAsync(appId)`, `SendIntentAsync(intentId, payloadJson, targetAppId, rememberChoice)`, `GetDefaultHandlersAsync()`, `SetDefaultHandlerAsync(target, appId, action)`, `ResetDefaultHandlerAsync(target, action)` (ADR 0121), `GetSuggestedCatalogAppsAsync(path)` et `StoreAppId` (ADR 0257), `RequestInstallAsync(appId)` → `KazoInstallRequestResult` (ADR 0248), `Changed` ; `KazoFileAssociation`, `KazoFileAssociationLayer`, `KazoDefaultHandlerStatus`, `KazoAppInfo` (avec `Capabilities`), `KazoOpenFileResult` (`FellBackToOpen`, `SuggestedCatalogApps` → `KazoSuggestedCatalogApp` avec `IconUri` et `GetShortDescription(culture)`, ADR 0257), `KazoIntentResult` (`KazoIntentStatus`), `KazoAppLaunchException` | lecture et `ShowSettingsAsync` : aucune ; défauts : `file-associations.read` (et `filesystem.user-home.write` pour écrire) ; le reste : `apps.launch` | [`app-sdk.md`](app-sdk.md#catalogue-des-apps-adr-0056-2), [`app-intents.md`](app-intents.md), [`file-associations-api.md`](file-associations-api.md), [`user-file-associations.md`](../dev/user-file-associations.md) |
+| `KazoApps` | `GetInstalledAsync`, `GetHandlersAsync(path)`, `LaunchAsync(appId, args)`, `OpenFileAsync(path)`, `EditFileAsync(path)`, `RevealFileAsync(path)`, `OpenUriAsync(uri, appId)`, `ShowSettingsAsync(appId)`, `SendIntentAsync(intentId, payloadJson, targetAppId, rememberChoice)`, `GetDefaultHandlersAsync()`, `SetDefaultHandlerAsync(target, appId, action)`, `ResetDefaultHandlerAsync(target, action)` (ADR 0121), `GetFileTypeAsync(path)` (ADR 0289), `GetSuggestedCatalogAppsAsync(path)` et `StoreAppId` (ADR 0257), `RequestInstallAsync(appId)` → `KazoInstallRequestResult` (ADR 0248), `Changed` ; `KazoFileAssociation`, `KazoFileAssociationLayer`, `KazoDefaultHandlerStatus`, `KazoAppInfo` (avec `Capabilities`), `KazoOpenFileResult` (`FellBackToOpen`, `SuggestedCatalogApps` → `KazoSuggestedCatalogApp` avec `IconUri` et `GetShortDescription(culture)`, ADR 0257), `KazoIntentResult` (`KazoIntentStatus`), `KazoAppLaunchException` | lecture et `ShowSettingsAsync` : aucune ; défauts : `file-associations.read` (et `filesystem.user-home.write` pour écrire) ; le reste : `apps.launch` | [`app-sdk.md`](app-sdk.md#catalogue-des-apps-adr-0056-2), [`app-intents.md`](app-intents.md), [`file-associations-api.md`](file-associations-api.md), [`user-file-associations.md`](../dev/user-file-associations.md) |
 | `KazoAppIcons` | `LucideName(appId, category)` : icône Lucide d'une app, repli du menu Démarrer et des raccourcis quand l'app ne déclare pas d'image ; SDK 2.0 (ADR 0160, ADR 0232) | aucune | [`desktop.md`](../dev/desktop.md) |
 | `KazoAppAssets` | `RelativeUrl(manifest, assetPath)` : URL `_content/<assembly>/<chemin>` d'un fichier déclaré par une app ; repris par `KazoAppInfo.IconUrl` (ADR 0232) | aucune | [ADR 0232](../dev/adr/0232-illustrated-app-icons-everywhere.md) |
 | `KazoBrowser` | `OpenAsync(url)`, `OpenDetachedAsync(url)` (fenêtre détachée, ADR 0078) ; `AppId`, `DetachedArgument` (`--detached`) | `apps.launch` | [`detached-display-windows.md`](../dev/detached-display-windows.md), [`display-surface-api.md`](display-surface-api.md) |
-| `KazoAppManagement` | `GetAllAsync`, `UninstallAsync`, `ReinstallAsync` ; `KazoInstallScope`, `KazoAppInstallState` | `apps.manage` | [`app-installation.md`](../dev/app-installation.md) |
+| `KazoAppManagement` | `GetAllAsync`, `UninstallAsync`, `ReinstallAsync`, `DisableFeatureAsync`, `EnableFeatureAsync` (ADR 0288) ; `KazoInstallScope`, `KazoAppInstallState`, `KazoDisableReport` | `apps.manage` | [`app-installation.md`](../dev/app-installation.md) |
 | `KazoAppPackages` | `GetSourcesAsync`, `GetInstalledAsync` (avec `PreviousVersion`), `GetInfoAsync`, `InstallAsync` (avec `IProgress<KazoPackageInstallProgress>` en option, ADR 0266), `RemoveAsync`, `RollbackAsync(appId, scope)` et `RepairAsync(system)` (ADR 0214), `PlanInstallAsync` → `KazoPackageInstallPlan` et `GetDependentsAsync` (ADR 0248, [`app-installation.md`](../dev/app-installation.md#dépendances-entre-paquets-adr-0248)), sources, liste noire, catalogues, mises à jour, `RestartToFinishAsync`, packs de thèmes | `apps.manage` | [`app-installation.md`](../dev/app-installation.md#ajout-sans-redémarrage-signature-et-transactions) |
 
 ### Processus et services
@@ -285,6 +287,19 @@ fichiers), `ContainsFileDropListAsync`, `ClearAsync`, `Changed`. Capacités
 machine selon `/etc/kazoos/clipboard.config`. Voir [`file-explorer.md`](../dev/file-explorer.md)
 et [`clipboard.md`](../dev/clipboard.md), [`clipboard-api.md`](clipboard-api.md).
 
+### Événements d'usager (`Kazo.Os.AppSdk.UserEvents`)
+
+`KazoEvents.Write(KazoUserEvent)` écrit dans le journal de l'usager pour qui l'app
+tourne, `/var/log/users/<id>/events.log` ; `KazoEvents.ReadAsync(KazoUserEventFilter?)`
+relit les lignes de cette app seulement (`KazoUserEventEntry`). Un événement porte un
+genre (`x86.vm.started`), un message déjà traduit, un sujet facultatif
+(`KazoEventSubject(Type, Id, DisplayName)`), une gravité (`KazoEventSeverity` : `Info`,
+`Warning`, `Error`) et des propriétés. L'OS ajoute l'heure, l'app, le processus et
+l'expéditeur. Capacité normale `events.write`. Passerelle `AppContext.UserEvents`
+(à ne pas confondre avec le bus `AppContext.Events`). Voir
+[`app-log-files.md`](app-log-files.md#événements-dusager-adr-0254) et
+[ADR 0254](../dev/adr/0254-per-user-events.md).
+
 ### Accessibilité (`Kazo.Os.AppSdk.Accessibility`)
 
 `KazoAccessibility` : `GetPreferencesAsync()` → `KazoAccessibilityPreferences(HighContrast,
@@ -311,10 +326,11 @@ les lit ici. Voir [`accessibility.md`](../dev/accessibility.md).
 
 | API | Rôle | Capacité | Document |
 |---|---|---|---|
-| `KazoShell.StartAsync(options)` → `IKazoShell` | Démarrer un `hsh` : `ExecuteAsync`, `CompleteAsync`, `WorkingDirectory`, `ExitStatus`, `Prompt`, `HasExited`, historique, `GetInstalledCommands`, `NeedsMoreInput` (ADR 0064, invite `>`) | `shell.host` | [`shell-host.md`](shell-host.md) |
+| `KazoShell.StartAsync(options)` → `IKazoShell` | Démarrer un `hsh` : `ExecuteAsync`, `CompleteAsync`, `WorkingDirectory`, `ExitStatus`, `Prompt`, `HasExited`, `KazoShellOptions.ProgramHost` (`IKazoShellProgramHost`, ADR 0289), historique, `GetInstalledCommands`, `NeedsMoreInput` (ADR 0064, invite `>`) | `shell.host` | [`shell-host.md`](shell-host.md) |
+| `KazoProgram`, `ProgramLaunch`, `ProgramDetail` ; `IFormatDetector`, `FormatDetection` | `KazoProgram.Current` et `RefuseAsync(raison)` : le programme que l'app doit exécuter, ou son refus. `IFormatDetector` : reconnaître un format dans une Feature (ADR 0251, ADR 0289) | — | [`programs.md`](programs.md) |
 | `KazoShellOptions`, `KazoShellExecution`, `KazoShellCompletion`, `KazoCredentialPrompt` | Options, flux d'une exécution, complétion, saisie des mots de passe | — | [`shell-host.md`](shell-host.md), [`terminal-console.md`](../dev/terminal-console.md) |
 | `IShellSession` (`TerminalExecutionContext.Shell`) | Pour une commande : `WorkingDirectory`, `Environment`, `History`, `ChangeDirectoryAsync`, `SetVariable`, `UnsetVariable`, `GetCommands` (dans la langue du shell ; `GetCommands(culture)` dans une autre, ADR 0104), `Exit` ; ADR 0064 : `GetVariable`, `AssignVariable`, `RunAsync`, `Jobs` (`ShellJobInfo`), `KillJob` | `shell.control` | [`shell-commands.md`](../dev/shell-commands.md) |
-| `IFullScreenTerminalSession` (`TerminalExecutionContext.FullScreen`) | Écran alternatif : `Viewport`, `EnterAlternateScreenAsync`, `RenderAsync`, `ReadKeyAsync`, `LeaveAlternateScreenAsync` | — | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md) |
+| `IFullScreenTerminalSession` (`TerminalExecutionContext.FullScreen`) | Écran alternatif : `Viewport`, `EnterAlternateScreenAsync`, `RenderAsync`, `ReadKeyAsync`, `LeaveAlternateScreenAsync` ; `Options` (`TerminalSessionOptions` : `EscapeChord`, `MinimumViewport`, `Stream`), `WriteAsync`, `ReadInputAsync`, `ViewportChanged` ; `TerminalScreenFrame.FromCells`, `TerminalCell`, `TerminalColor`, `TerminalCellStyle` ; `TerminalKey.F1`…`F12`, `Insert`, `Tab`, `Break` (ADR 0252, ADR 0290) | — | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md) |
 | `ShellErrorText` | Message court d'une erreur de fichier, pour une commande | — | [`app-sdk.md`](app-sdk.md) |
 
 ### Administration (`Kazo.Os.AppSdk.Administration`)
@@ -490,7 +506,8 @@ migration d'une app 1.x est dans [`sdk-packages.md`](sdk-packages.md#sdk-20).
 
 | Composant | Paramètres | Document |
 |---|---|---|
-| `TerminalPanel` | `CallerAppId`, `InitialUsername`, `InitialCwd`, `UseVirtualKeyboard`, `ShowBanner`, `FocusOnStart`, `OnExitRequested`, `OnTitleChanged` ; héberge un `hsh` (capacité `shell.host`) ; implémente `IKazoTerminal` (`RunCommandAsync`, `SetWorkingDirectoryAsync`, `SendInputAsync`, `ReadOutput`, `ClearAsync`, événements) | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md), [`shell-host.md`](shell-host.md) |
+| `TerminalPanel` | `CallerAppId`, `InitialUsername`, `InitialCwd`, `UseVirtualKeyboard`, `ShowBanner`, `FocusOnStart`, `OnExitRequested`, `OnTitleChanged`, `ProgramHost` ; héberge un `hsh` (capacité `shell.host`) ; implémente `IKazoTerminal` (`RunCommandAsync`, `SetWorkingDirectoryAsync`, `SendInputAsync`, `ReadOutput`, `ClearAsync`, événements) | [`terminal-emulator.md`](../dev/terminal-emulator.md), [`terminal-api.md`](terminal-api.md), [`shell-host.md`](shell-host.md) |
+| `KazoVtConsole`, `TerminalTabs.TabProvider` (`ITerminalTabProvider`, `TerminalTabChoice`, `ITerminalConsoleStream`) | Écran VT sans shell (`WriteAsync`, `OnInput`, `OnViewportChanged`, `OnBreak`, `EscapeChord`) ; consoles proposées par le bouton « + » des onglets (ADR 0290, 331 A et 335 A) ; voir [`terminal-api.md`](terminal-api.md). |
 | `TerminalTabs` | `CallerAppId`, `InitialCwd`, `OnLastTabClosed` ; un `hsh` par onglet | [`terminal-console.md`](../dev/terminal-console.md) |
 
 ### Apps Craft (`Kazo.Os.AppSdk.Craft`)
@@ -508,7 +525,7 @@ liste de formats et sa page d'iframe (`wwwroot/host/index.html`).
 | `FrameStartup`, `FrameState` | Écran de chargement, app, ou écran d'erreur avec « Réessayer » : `OnReady`, `OnFailed`, `OnTimeout(tentative)`, `Retry`, `Timeout` (60 s) |
 | `ReservedKeys`, `ReservedKey`, `ReservedKeyTarget` | Raccourcis que l'iframe rend : `Os` (gestionnaire de fenêtres), `NewWindow` (`Ctrl+N`, pour la fenêtre), `All`, `Parse(raccourci, cible)` |
 | `CraftLanguage` | `Pick(culture, disponibles)` : code de langue de l'app Craft (régional comme `pt-br`, ou à deux lettres comme `pt` quand l'app ne liste que ceux-là), `en` sinon |
-| `CraftDocumentFormat`, `CraftDocumentFormats` | La liste de formats de l'app : `All`, `OpenExtensions`, `FileHandlers` (pour le manifeste), `Find`, `IsCopy` ; chemins : `ExtensionOf`, `FileNameOf`, `FolderOf`, `WithExtensionOf` |
+| `CraftDocumentFormat`, `CraftDocumentFormats` | La liste de formats de l'app (`CraftDocumentFormat.Icon` : icône de document du format, ADR 0293) : `All`, `OpenExtensions`, `FileHandlers` (pour le manifeste), `Find`, `IsCopy` ; chemins : `ExtensionOf`, `FileNameOf`, `FolderOf`, `WithExtensionOf` |
 | `DocumentSession`, `SaveDecision`, `SaveAction` | Les documents d'une fenêtre et leurs fichiers : `Opened`, `SetFrameDirty`, `Decide(nom, saveAs)` (`Rewrite`, `AskAndBind`, `AskForCopy`), `Saved`, `SaveFailed`, `Renamed`, `WithUnsavedWork`, `Title(sans titre)`, `IsDirty`, `IsUntouchedBlank` |
 | `OpenDocument`, `OpenRequest` | `OpenDocument.ListFrom(ui.inspect, nomDuTitre)` (forme WordCraft `documents[].id` ou forme GridCraft `windows[].doc`) ; `OpenRequest.FromArguments(arguments)` (premier chemin absolu, `--webgl`) |
 | `WebStorageFile` | Réglages de l'app pour un utilisateur Kazo : `~/.config/<appId>/web-storage.json` ; `LoadAsync`, `Set`, `SaveAsync` (une écriture à la fois), `Entries` |

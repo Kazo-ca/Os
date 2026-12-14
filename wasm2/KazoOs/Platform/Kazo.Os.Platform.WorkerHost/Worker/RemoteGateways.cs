@@ -232,6 +232,49 @@ internal sealed class RemoteLoggingGateway(RemoteProcessChannel channel) : IAppL
 }
 
 /// <summary>
+/// The program a process of a worker was launched to run (ADR 0289 §4): the OS decides whether it is
+/// still time to refuse it, since it sees the output of the process.
+/// </summary>
+internal sealed class RemoteProgramGateway(RemoteProcessChannel channel, Kazo.Os.AppSdk.Programs.ProgramLaunch? launch)
+    : Kazo.Os.AppSdk.Programs.IAppProgramGateway
+{
+    public Kazo.Os.AppSdk.Programs.ProgramLaunch? Launch => launch;
+
+    public async ValueTask RefuseAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        await channel.CallAsync(RemoteOps.ProgramRefuse, writer => writer.WriteString("r", reason), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// <see cref="Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway"/> in a worker (ADR 0254). A write is
+/// posted without waiting, like a log line, so the capability and the event are checked here first:
+/// a refused write fails in the app, not only in the OS's log. The OS checks both again and stamps
+/// the app, the process and the sender itself.
+/// </summary>
+internal sealed class RemoteUserEventsGateway(RemoteProcessChannel channel, ICapabilityChecker capabilities)
+    : Kazo.Os.AppSdk.UserEvents.IAppUserEventsGateway
+{
+    public void Write(Kazo.Os.AppSdk.UserEvents.KazoUserEvent userEvent)
+    {
+        capabilities.Require(AppCapabilities.EventsWrite);
+        Kazo.Os.Platform.Core.Diagnostics.FileUserEventLog.Validate(userEvent);
+        channel.Notify(RemoteOps.UserEventWrite, writer => WireCodec.WriteUserEvent(writer, userEvent));
+    }
+
+    public async ValueTask<IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry>> ReadAsync(
+        Kazo.Os.AppSdk.UserEvents.KazoUserEventFilter filter, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        filter.EnsureValidLimit();
+        JsonElement result = await channel.CallAsync(
+            RemoteOps.UserEventRead, writer => WireCodec.WriteUserEventFilter(writer, filter), cancellationToken).ConfigureAwait(false);
+        return WireCodec.ReadUserEventEntries(result);
+    }
+}
+
+/// <summary>
 /// <see cref="IAppClockGateway"/> in a worker: the simulated time as of the last synchronization (the
 /// start of the process, then each heartbeat answer, every 250 ms); waits are timed by the OS's clock.
 /// </summary>
@@ -648,6 +691,17 @@ internal sealed class RemoteCatalogGateway(RemoteProcessChannel channel) : IAppC
     public async ValueTask<IReadOnlyList<KazoFileAssociation>> GetDefaultHandlersAsync(CancellationToken cancellationToken = default) =>
         WireCodec.ReadAssociations(await channel.CallAsync(RemoteOps.CatalogDefaults, null, cancellationToken).ConfigureAwait(false));
 
+    public async ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default) =>
+        (await channel.CallAsync(RemoteOps.CatalogFileType, writer =>
+        {
+            writer.WriteBase64String("h", header.Span);
+            if (extension is not null)
+            {
+                writer.WriteString("e", extension);
+            }
+        }, cancellationToken).ConfigureAwait(false)).GetOptionalString("mt");
+
     public async ValueTask<KazoDefaultHandlerStatus> SetUserDefaultHandlerAsync(
         string target, string action, string? appId, CancellationToken cancellationToken = default) =>
         (KazoDefaultHandlerStatus)(await channel.CallAsync(RemoteOps.CatalogSetDefault, writer =>
@@ -844,6 +898,10 @@ internal sealed class RemoteIntentGateway(RemoteProcessChannel channel) : IAppIn
     public async ValueTask<AppIntentResult> ShowAppSettingsAsync(string appId, CancellationToken cancellationToken = default) =>
         WireCodec.ReadIntentResult(await channel.CallAsync(
             RemoteOps.IntentShowSettings, writer => writer.WriteString("id", appId), cancellationToken).ConfigureAwait(false));
+
+    public async ValueTask<AppIntentResult> ShowSettingsPageAsync(string pageId, CancellationToken cancellationToken = default) =>
+        WireCodec.ReadIntentResult(await channel.CallAsync(
+            RemoteOps.IntentShowSettingsPage, writer => writer.WriteString("id", pageId), cancellationToken).ConfigureAwait(false));
 
     public async ValueTask<AppIntentResult> SendIntentAsync(
         string intentId, string? payloadJson, string? targetAppId = null, bool rememberChoice = false, CancellationToken cancellationToken = default) =>

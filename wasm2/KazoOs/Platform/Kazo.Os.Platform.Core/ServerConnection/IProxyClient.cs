@@ -71,6 +71,20 @@ public interface IProxyClient
     Task<IProxyStreamChannel> OpenStreamAsync(
         Uri serverBaseUrl, string accessToken, ProxyProtocol protocol, ProxyStreamRequest request, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("This proxy client cannot open relayed streams.");
+
+    /// <summary>
+    /// Reads the relay's audit entries about the flow identities of <paramref name="appId"/>
+    /// (<c>GET api/proxy/audit</c>, ADR 0255 §3): 7 days, at most 1000, newest first.
+    /// </summary>
+    /// <param name="serverBaseUrl">The server's base URL; endpoint paths are resolved relative to it.</param>
+    /// <param name="accessToken">The bearer token of the connected account.</param>
+    /// <param name="appId">The Feature.</param>
+    /// <param name="identity">One identity, or <see langword="null"/> for all of the app's.</param>
+    /// <param name="cancellationToken">Cancels the HTTP request.</param>
+    /// <exception cref="ServerConnectionException">The server refused the request; its proxy error code says why.</exception>
+    Task<ProxyAuditResponse> ReadAuditAsync(
+        Uri serverBaseUrl, string accessToken, string appId, string? identity, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This proxy client cannot read the relay's audit.");
 }
 
 /// <summary>Default <see cref="IProxyClient"/> implementation backed by <see cref="HttpClient"/>.</summary>
@@ -250,6 +264,12 @@ public sealed class HttpProxyClient(
             $"{ProxyStreamRoutes.PortParameter}={request.Port}",
             $"{ProxyStreamRoutes.AppIdParameter}={Uri.EscapeDataString(request.AppId)}",
         ];
+        if (request.Identity is { Length: > 0 } identity)
+        {
+            // ADR 0255 §1: the flow identity of a Feature, checked by the relay against its decision.
+            query.Add($"{ProxyStreamRoutes.IdentityParameter}={Uri.EscapeDataString(identity)}");
+        }
+
         if (request.UseTls)
         {
             // ADR 0235 §2: the server opens TLS to the target; this WebSocket carries clear text.
@@ -288,6 +308,33 @@ public sealed class HttpProxyClient(
             socket.Dispose();
             throw;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ProxyAuditResponse> ReadAuditAsync(
+        Uri serverBaseUrl, string accessToken, string appId, string? identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(serverBaseUrl);
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+        string query = $"appId={Uri.EscapeDataString(appId)}"
+            + (identity is null ? string.Empty : $"&identity={Uri.EscapeDataString(identity)}");
+        using HttpRequestMessage message = new(HttpMethod.Get, new Uri(serverBaseUrl, $"{ProxyStreamRoutes.AuditPath}?{query}"));
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using HttpResponseMessage response = await httpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            ProxyErrorResponse? error = await TryReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
+            throw new ServerConnectionException(
+                error is null
+                    ? $"Reading the relay's audit failed ({(int)response.StatusCode} {response.ReasonPhrase})."
+                    : $"Reading the relay's audit failed: {error.ErrorCode} — {error.Message}",
+                null,
+                error?.ErrorCode);
+        }
+
+        return (await response.Content.ReadFromJsonAsync(
+            ProxyContractsJsonContext.Default.ProxyAuditResponse, cancellationToken).ConfigureAwait(false))!;
     }
 
     private static async Task<WebSocket> ConnectClientWebSocketAsync(Uri uri, CancellationToken cancellationToken)

@@ -125,6 +125,12 @@ public sealed record KazoShellOptions
     /// fails and no approval is offered.
     /// </summary>
     public KazoCredentialPrompt? CredentialPrompt { get; init; }
+
+    /// <summary>
+    /// Gets what runs the programs typed in the shell before the OS looks for another app (ADR 0251
+    /// §2). Without it, every program goes to the app that declares the <c>execute</c> action for it.
+    /// </summary>
+    public IKazoShellProgramHost? ProgramHost { get; init; }
 }
 
 /// <summary>Streams of one line run by <see cref="IKazoShell.ExecuteAsync(string, KazoShellExecution, CancellationToken)"/>.</summary>

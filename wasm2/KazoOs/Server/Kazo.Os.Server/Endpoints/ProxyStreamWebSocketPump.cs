@@ -37,6 +37,8 @@ public static class ProxyStreamWebSocketPump
         // ADR 0235 §2: tls=1 asks the server to open TLS to the target before the WebSocket is accepted.
         bool useTls = context.Request.Query[ProxyStreamRoutes.TlsParameter].ToString() == "1";
         string? targetHost = context.Request.Query[ProxyStreamRoutes.TargetHostParameter].ToString() is { Length: > 0 } name ? name : null;
+        // ADR 0255 §1: the flow identity a Feature gives the stream, checked against its decision.
+        string? identity = context.Request.Query[ProxyStreamRoutes.IdentityParameter].ToString() is { Length: > 0 } label ? label : null;
 
         // Connect first: the browser cannot read the status of a refused upgrade, so a refusal is
         // reported as the close code of an accepted WebSocket instead.
@@ -48,7 +50,7 @@ public static class ProxyStreamWebSocketPump
                 ProxyEndpoints.GetAccountId(context.User),
                 ProxyEndpoints.GetDeviceId(context.User),
                 protocol,
-                new ProxyStreamRequest(host, port, appId) { UseTls = useTls, TargetHost = targetHost },
+                new ProxyStreamRequest(host, port, appId) { UseTls = useTls, TargetHost = targetHost, Identity = identity },
                 aborted);
         }
         catch (ProxyRequestException exception)
@@ -61,8 +63,9 @@ public static class ProxyStreamWebSocketPump
         {
             await CloseQuietlyAsync(
                 socket,
-                (WebSocketCloseStatus)ProxyStreamCloseCodes.Rejected,
-                ProxyStreamException.ToCloseReason(refusal!.ErrorCode, refusal.Message));
+                // ADR 0255 §2: an identity's refusal has its own close code (4003, 4004).
+                (WebSocketCloseStatus)ProxyStreamCloseCodes.OfRefusal(refusal!.ErrorCode),
+                ProxyStreamException.ToCloseReason(refusal.ErrorCode, refusal.Message));
             return Results.Empty;
         }
 

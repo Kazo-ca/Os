@@ -112,6 +112,12 @@ public sealed class ProxyQuotaOptions
 
     /// <summary>Seconds without traffic after which a stream is closed. Default 300.</summary>
     public int? StreamIdleTimeoutSeconds { get; set; }
+
+    /// <summary>
+    /// TCP/UDP streams one flow identity of a Feature may hold open at once when its decision sets
+    /// no limit (ADR 0255 §2, answer 1 A). Default 2; never above <see cref="MaxStreamsPerDevice"/>.
+    /// </summary>
+    public int? MaxStreamsPerIdentityDefault { get; set; }
 }
 
 /// <summary>
@@ -137,6 +143,10 @@ public sealed class ProxyQuotaOptions
 /// <param name="AcceptOsGrants">
 /// Whether the server issues the grants the OS asks for and reads the synchronized grants (ADR 0233 §2).
 /// </param>
+/// <param name="MaxStreamsPerIdentityDefault">
+/// Streams one flow identity may hold open when its decision sets no limit (ADR 0255 §2); capped
+/// by <paramref name="MaxStreamsPerDevice"/>.
+/// </param>
 public sealed record ProxyRelayPolicy(
     bool Enabled,
     IReadOnlyList<int> HttpPorts,
@@ -154,8 +164,12 @@ public sealed record ProxyRelayPolicy(
     IReadOnlyList<string> GrantedApps,
     IReadOnlyList<int> TcpBlockedPorts,
     IReadOnlyList<int> UdpBlockedPorts,
-    bool AcceptOsGrants = true)
+    bool AcceptOsGrants = true,
+    int MaxStreamsPerIdentityDefault = ProxyRelayPolicy.DefaultMaxStreamsPerIdentity)
 {
+    /// <summary>Default streams per flow identity (ADR 0255, answer 1 A).</summary>
+    public const int DefaultMaxStreamsPerIdentity = 2;
+
     /// <summary>Default HTTP ports.</summary>
     public static readonly IReadOnlyList<int> DefaultHttpPorts = [80, 443];
 
@@ -239,7 +253,29 @@ public sealed record ProxyRelayPolicy(
                 : DefaultGrantedApps,
             BlockedPorts(options.Tcp?.BlockedPorts, DefaultTcpBlockedPorts),
             BlockedPorts(options.Udp?.BlockedPorts, DefaultUdpBlockedPorts),
-            options.AcceptOsGrants);
+            options.AcceptOsGrants,
+            (int)Math.Min(
+                Positive(quotas.MaxStreamsPerIdentityDefault, DefaultMaxStreamsPerIdentity),
+                Positive(quotas.MaxStreamsPerDevice, 4)));
+    }
+
+    /// <summary>
+    /// The limits of a flow identity as the relay applies them (ADR 0255 §2): the identity's own
+    /// values, defaulted, and each capped by the device's policy. With quotas off, only the
+    /// identity's own values apply (the device has no cap to give).
+    /// </summary>
+    /// <param name="requested">What the Feature asked for, or <see langword="null"/> for the defaults.</param>
+    public Contracts.Proxy.ProxyIdentityLimits CapIdentityLimits(Contracts.Proxy.ProxyIdentityLimits? requested)
+    {
+        int maxStreams = requested?.MaxStreams is int streams && streams > 0 ? streams : MaxStreamsPerIdentityDefault;
+        int idle = requested?.IdleTimeoutSeconds is int seconds && seconds > 0 ? seconds : StreamIdleTimeoutSeconds;
+        IReadOnlyList<int>? ports = requested?.AllowedPorts is { } allowed
+            ? [.. allowed.Where(static port => port is >= 1 and <= 65535).Distinct().Order()]
+            : null;
+        return new Contracts.Proxy.ProxyIdentityLimits(
+            Math.Min(maxStreams, MaxStreamsPerDevice),
+            Math.Min(idle, StreamIdleTimeoutSeconds),
+            ports);
     }
 
     /// <summary>

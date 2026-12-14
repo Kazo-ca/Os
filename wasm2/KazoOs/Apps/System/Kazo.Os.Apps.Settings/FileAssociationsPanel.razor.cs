@@ -79,7 +79,8 @@ public sealed partial class FileAssociationsPanel
     /// <summary>
     /// Builds one row per declared target and action (ADR 0121, section 4): extensions first, then
     /// media types, then URI schemes, each sorted. A configured default is kept only when it names a
-    /// candidate, since the OS skips one that names an uninstalled app.
+    /// candidate, since the OS skips one that names an uninstalled app. Commands are candidates for
+    /// <c>execute</c>, the only action they may declare (ADR 0289 §5).
     /// </summary>
     /// <param name="apps">Installed apps.</param>
     /// <param name="defaults">Configured defaults, the user's first (<see cref="KazoApps.GetDefaultHandlersAsync"/>).</param>
@@ -92,7 +93,7 @@ public sealed partial class FileAssociationsPanel
             return name != 0 ? name : StringComparer.Ordinal.Compare(a.Id, b.Id);
         });
 
-        foreach (KazoAppInfo app in apps.Where(static app => app.Kind == AppKind.Window))
+        foreach (KazoAppInfo app in apps.Where(static app => app.Kind is AppKind.Window or AppKind.Terminal))
         {
             foreach (KazoAppFileHandler handler in app.FileHandlers)
             {
@@ -104,7 +105,9 @@ public sealed partial class FileAssociationsPanel
 
                 foreach (string target in targets)
                 {
-                    foreach (string action in handler.Actions.Select(static a => a.ToLowerInvariant()))
+                    foreach (string action in handler.Actions
+                        .Select(static a => a.ToLowerInvariant())
+                        .Where(action => app.Kind == AppKind.Window || action == "execute"))
                     {
                         if (!declared.TryGetValue((target, action), out SortedSet<KazoAppInfo>? set))
                         {
@@ -130,7 +133,7 @@ public sealed partial class FileAssociationsPanel
             })
             .OrderBy(static row => Group(row.Target))
             .ThenBy(static row => row.Target, StringComparer.Ordinal)
-            .ThenBy(static row => row.Action == "open" ? 0 : 1)];
+            .ThenBy(static row => row.Action switch { "open" => 0, "edit" => 1, _ => 2 })];
     }
 
     private static string? FindDefault(
@@ -211,7 +214,12 @@ public sealed partial class FileAssociationsPanel
     private static string NameOf(FileAssociationRow row, string appId) =>
         row.Candidates.FirstOrDefault(app => app.Id == appId)?.Name ?? appId;
 
-    private string ActionLabel(string action) => action == "edit" ? L["FileAssociations.Action.Edit"] : L["FileAssociations.Action.Open"];
+    private string ActionLabel(string action) => action switch
+    {
+        "edit" => L["FileAssociations.Action.Edit"],
+        "execute" => L["FileAssociations.Action.Execute"],
+        _ => L["FileAssociations.Action.Open"]
+    };
 
     private void ShowError(string message)
     {

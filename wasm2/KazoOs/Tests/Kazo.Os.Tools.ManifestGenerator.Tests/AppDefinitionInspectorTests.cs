@@ -122,6 +122,10 @@ public sealed class AppDefinitionInspectorTests
         AssertSingleCode(Inspect(typeof(PlainFeatureKindApp)), GeneratorCodes.FeatureOnly, typeof(PlainFeatureKindApp));
 
     [Fact]
+    public void KOSAPP0033_ordinary_definition_claiming_the_settings_page_kind() =>
+        AssertSingleCode(Inspect(typeof(PlainSettingsPageApp)), GeneratorCodes.FeatureOnly, typeof(PlainSettingsPageApp));
+
+    [Fact]
     public void KOSAPP0033_feature_next_to_another_app_in_one_project()
     {
         InspectionResult result = Inspect(typeof(ValidFeature), typeof(ValidCommandApp));
@@ -138,6 +142,22 @@ public sealed class AppDefinitionInspectorTests
         AssertSingleCode(result, GeneratorCodes.InvalidManifest, typeof(FeatureChildOutsideSet));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("manifest.feature.capability-outside-set", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void An_app_may_ask_for_the_permission_of_a_feature_it_depends_on()
+    {
+        InspectionResult result = Inspect(typeof(FeatureClientApp));
+
+        Assert.True(result.IsSuccess, string.Join("; ", result.Diagnostics.Select(d => $"{d.Code} {d.Message}")));
+        AppManifest manifest = Assert.Single(result.Manifests).Manifest;
+        Assert.Equal(["sample.programs.launch"], manifest.Capabilities);
+        Assert.Equal([new AppDependencyManifest("org.example.feature", "1.0.0")], manifest.Dependencies);
+    }
+
+    [Fact]
+    public void KOSAPP0009_permission_of_a_feature_without_a_dependency() =>
+        AssertSingleCode(
+            Inspect(typeof(FeaturePermissionWithoutDependencyApp)), GeneratorCodes.InvalidManifest, typeof(FeaturePermissionWithoutDependencyApp));
 
     [Fact]
     public void Assembly_scan_finds_classes_marked_with_the_attribute_only()

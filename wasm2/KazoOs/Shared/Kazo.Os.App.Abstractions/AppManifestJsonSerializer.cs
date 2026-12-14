@@ -75,10 +75,12 @@ public static class AppManifestJsonSerializer
             "directNetworkHosts",
             "providedServices",
             "driveProviders",
+            "formatDetectors",
             "capabilityPrefix",
             "providedCapabilities",
             "roles",
-            "requiresRole"
+            "requiresRole",
+            "settingsPage"
         });
 
         return JsonSerializer.Deserialize(document.RootElement.GetRawText(), AppManifestJsonSerializerContext.Default.AppManifest)
@@ -201,6 +203,11 @@ public static class AppManifestJsonSerializer
                 ? null
                 : [.. manifest.DriveProviders.OrderBy(item => item.Type, StringComparer.Ordinal)
                     .Select(item => item with { Hosts = [.. (item.Hosts ?? []).OrderBy(host => host, StringComparer.Ordinal)] })],
+            // ADR 0251: likewise for the format detectors, with their types sorted.
+            FormatDetectors = manifest.FormatDetectors is not { Count: > 0 }
+                ? null
+                : [.. manifest.FormatDetectors.OrderBy(item => item.Detector, StringComparer.Ordinal)
+                    .Select(item => item with { MediaTypes = [.. (item.MediaTypes ?? []).Order(StringComparer.Ordinal)] })],
             // ADR 0246: likewise for the permissions a feature declares.
             ProvidedCapabilities = manifest.ProvidedCapabilities is not { Count: > 0 }
                 ? null
@@ -295,7 +302,7 @@ public static class AppManifestJsonSerializer
                     ValidateObject(property.Value, $"{path}.update", ["migrationIds", "minimumUpgradableVersion"]);
                     break;
                 case "fileHandlers":
-                    ValidateArray(property.Value, $"{path}.fileHandlers", ["mediaType", "extensions", "actions", "priority"]);
+                    ValidateArray(property.Value, $"{path}.fileHandlers", ["mediaType", "extensions", "actions", "priority", "icon"]);
                     break;
                 case "terminal":
                     ValidateObject(property.Value, $"{path}.terminal", ["name", "aliases", "usage"]);
@@ -309,6 +316,9 @@ public static class AppManifestJsonSerializer
                 case "driveProviders":
                     ValidateArray(property.Value, $"{path}.driveProviders", ["type", "name", "provider", "connection", "icon", "hosts"]);
                     ValidateDriveProviderConnections(property.Value, $"{path}.driveProviders");
+                    break;
+                case "formatDetectors":
+                    ValidateArray(property.Value, $"{path}.formatDetectors", ["detector", "mediaTypes"]);
                     break;
                 case "providedCapabilities":
                     ValidateArray(property.Value, $"{path}.providedCapabilities", ["id", "risk", "title", "riskStatement", "covers"]);
@@ -339,6 +349,10 @@ public static class AppManifestJsonSerializer
                     break;
                 case "window":
                     ValidateObject(property.Value, $"{path}.window", ["defaultWidth", "defaultHeight", "minWidth", "minHeight", "maxWidth", "maxHeight", "resizable", "rememberGeometry", "style", "showIcon", "maximizeBox", "minimizeBox", "showInTaskbar", "modal", "canChangeScreen"]);
+                    break;
+                case "settingsPage":
+                    // ADR 0249 §2: the options of a settings page entry point of a feature.
+                    ValidateObject(property.Value, $"{path}.settingsPage", ["order", "mobileSupported"]);
                     break;
                 case "web":
                     ValidateObject(property.Value, $"{path}.web", ["urls", "blazor"]);
@@ -454,6 +468,7 @@ public static class AppManifestJsonSerializer
 [JsonSerializable(typeof(WebAppManifest))]
 [JsonSerializable(typeof(WebBlazorManifest))]
 [JsonSerializable(typeof(AppDriveProviderManifest))]
+[JsonSerializable(typeof(AppFormatDetectorManifest))]
 [JsonSerializable(typeof(AppDriveConnectionManifest))]
 [JsonSerializable(typeof(AppDriveOAuthManifest))]
 [JsonSerializable(typeof(AppDriveOAuthClientManifest))]

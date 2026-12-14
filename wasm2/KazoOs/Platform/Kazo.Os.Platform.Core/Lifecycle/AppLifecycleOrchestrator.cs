@@ -2,12 +2,14 @@ using System.Diagnostics.CodeAnalysis;
 using Kazo.Os.App.Abstractions;
 using Kazo.Os.App.Abstractions.Policy;
 using Kazo.Os.AppSdk;
+using Kazo.Os.AppSdk.Programs;
 using Kazo.Os.AppSdk.Diagnostics;
 using Kazo.Os.Platform.Core.Apps.Packages;
 using Kazo.Os.Platform.Core.Discovery;
 using Kazo.Os.Platform.Core.Execution;
 using Kazo.Os.Platform.Core.Intents;
 using Kazo.Os.Platform.Core.Policy;
+using Kazo.Os.Platform.Core.Programs;
 using Kazo.Os.Platform.Core.Processes;
 using Kazo.Os.Simulation.Abstractions;
 using Kazo.Os.Simulation.Abstractions.Events;
@@ -32,7 +34,7 @@ namespace Kazo.Os.Platform.Core.Lifecycle;
 /// allowed to ask. <see cref="AppIntentDispatcher"/> is the policy layer that capability-gates
 /// requests before calling here.
 /// </summary>
-public sealed class AppLifecycleOrchestrator
+public sealed partial class AppLifecycleOrchestrator
 {
     private readonly AppCatalog _catalog;
     private readonly IReadOnlyDictionary<string, AppDescriptor> _descriptors;
@@ -163,7 +165,7 @@ public sealed class AppLifecycleOrchestrator
         }
 
         bool singleton = manifest.Kind == AppKind.Web || manifest.SingleInstancePerUser;
-        if (singleton && _processManager.TryGetSingleton(request.AppId, out _))
+        if (singleton && request.Program is null && _processManager.TryGetSingleton(request.AppId, out _))
         {
             return null;
         }
@@ -205,6 +207,9 @@ public sealed class AppLifecycleOrchestrator
 
     /// <summary>The error code of a launch refused for want of the entry point's role (ADR 0247 §2).</summary>
     public const string RoleRequiredErrorCode = "lifecycle.role.required";
+
+    /// <summary>The error code of a launch of a page of Settings ▸ Features, which only Settings draws (ADR 0249 §2).</summary>
+    public const string SettingsPageNotLaunchableErrorCode = "lifecycle.settings-page.not-launchable";
 
     /// <summary>
     /// Gets or sets how long a service may stay <c>activating</c> (its <c>OnStartAsync</c>) before
@@ -341,7 +346,7 @@ public sealed class AppLifecycleOrchestrator
     {
         AppIntentDelivery? delivery = request.Intent
             ?? (request.Arguments.Count > 0
-                ? new AppIntentDelivery(AppIntentIds.LaunchApp) { Arguments = [.. request.Arguments] }
+                ? new AppIntentDelivery(AppIntentIds.LaunchApp) { Arguments = [.. request.Arguments], Sender = request.Sender }
                 : null);
         if (delivery is not null
             && TryGetRunningInstance(existing.Pid, out _, out IAppExecutionContext? running)
@@ -424,7 +429,10 @@ public sealed class AppLifecycleOrchestrator
     /// they represent one command execution rather than a persistent instance.
     /// </summary>
     /// <param name="request">Target app, acting principal, and launch arguments.</param>
-    /// <param name="fullScreen">Optional alternate-screen session available only to Terminal apps.</param>
+    /// <param name="fullScreen">
+    /// Optional alternate-screen session: a Terminal app's own, or a window's through
+    /// <see cref="KazoConsole.Terminal"/> (ADR 0290, answer 332 A).
+    /// </param>
     /// <param name="cancellationToken">Cancels this launch or synchronous command execution.</param>
     public async Task<AppLaunchResult> LaunchAsync(
         AppLaunchRequest request,
@@ -432,6 +440,8 @@ public sealed class AppLifecycleOrchestrator
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        // ADR 0253 §1: every launch carries its sender, marked by the OS, and so does its intent.
+        request = MarkSender(request);
 
         // ADR 0239: an app the user opens starts only on the latest Kazo OS, checked before its
         // assemblies load (they would come from the outdated copy).
@@ -468,6 +478,15 @@ public sealed class AppLifecycleOrchestrator
             return new AppLaunchResult(AppLaunchStatus.Disabled, ErrorCode: "lifecycle.app.disabled");
         }
 
+        if (descriptor.Manifest.Kind == AppKind.SettingsPage)
+        {
+            // ADR 0249 §2: a page of Settings ▸ Features is drawn by Settings, never launched alone.
+            return new AppLaunchResult(
+                AppLaunchStatus.NotFound,
+                ErrorCode: SettingsPageNotLaunchableErrorCode,
+                ErrorMessage: $"'{request.AppId}' is a page of Settings: open it with KazoApps.ShowSettingsPageAsync.");
+        }
+
         // ADR 0247 §2: the role is checked before a running instance receives the request and before
         // an elevation ticket is used up. A request that claims sudo is checked again once its ticket
         // is consumed (root holds every role), but never reaches a running instance on that claim.
@@ -478,9 +497,11 @@ public sealed class AppLifecycleOrchestrator
         }
 
         // A web site is one process, like a service (ADR 0073): a second activation finds it running.
-        bool isImplicitlySingleton =
-            (descriptor.Manifest.Kind == AppKind.Window && descriptor.Manifest.SingleInstancePerUser)
-            || descriptor.Manifest.Kind is AppKind.Service or AppKind.Web;
+        // A program always gets its own instance (ADR 0251 §2, answer 241 A).
+        bool separateInstance = request.Program is not null && descriptor.Manifest is { Kind: AppKind.Window, SingleInstancePerUser: true };
+        bool isImplicitlySingleton = !separateInstance
+            && ((descriptor.Manifest.Kind == AppKind.Window && descriptor.Manifest.SingleInstancePerUser)
+                || descriptor.Manifest.Kind is AppKind.Service or AppKind.Web);
         if (isImplicitlySingleton && _processManager.TryGetSingleton(request.AppId, out ProcessRecord existing))
         {
             if (!request.SystemScope && RefuseForRole(descriptor.Manifest, request.Principal, isRootElevated: false) is { } singletonRefusal)
@@ -489,6 +510,7 @@ public sealed class AppLifecycleOrchestrator
             }
 
             DeliverToRunningInstance(existing, request);
+            LogLaunch(descriptor.Manifest, request, activated: true);
             return new AppLaunchResult(AppLaunchStatus.FocusedExisting, existing);
         }
 
@@ -582,7 +604,9 @@ public sealed class AppLifecycleOrchestrator
             [request.CommandName ?? descriptor.Manifest.Terminal?.Name ?? request.AppId, .. request.Arguments],
             workingDirectory,
             environment,
-            SystemScope: request.SystemScope)
+            SystemScope: request.SystemScope,
+            // ADR 0289 §3: an ordinary launch never finds the instance that runs a program.
+            Auxiliary: separateInstance)
             {
                 Nice = request.Nice,
                 ResourceLimits = sessionLimits,
@@ -604,6 +628,14 @@ public sealed class AppLifecycleOrchestrator
         if (context is AppExecutionContext withIntent)
         {
             withIntent.Intent = request.Intent;
+            withIntent.Sender = request.Sender;
+        }
+
+        LogLaunch(descriptor.Manifest, request, activated: false);
+
+        if (request.Program is { } program && context is AppExecutionContext withProgram)
+        {
+            request = AttachProgram(request, program, withProgram, descriptor.Manifest.Kind, process.Pid);
         }
 
         if (descriptor.Manifest.Kind != AppKind.Terminal
@@ -616,7 +648,10 @@ public sealed class AppLifecycleOrchestrator
             concrete.Console = new AttachedAppConsole(
                 request.StandardInput ?? TextReader.Null,
                 new ForgivingTextWriter(request.StandardOutput ?? TextWriter.Null),
-                new ForgivingTextWriter(request.StandardError ?? TextWriter.Null));
+                new ForgivingTextWriter(request.StandardError ?? TextWriter.Null),
+                // ADR 0290 (332 A): the shell passes its screen only when the window writes to
+                // the terminal itself; the window may then show a program's console there.
+                fullScreen);
         }
 
         try
@@ -649,9 +684,13 @@ public sealed class AppLifecycleOrchestrator
     /// It is not the site's instance: on-demand activation (ADR 0074 §3) still starts the site, and
     /// stopping it (task manager, <c>kill</c>) ends only this renderer.
     /// </summary>
-    /// <param name="appId">The web app whose component is rendered.</param>
-    /// <param name="principal">The user of the browser tab.</param>
-    /// <param name="parentPid">The browser window's process.</param>
+    /// <remarks>
+    /// It also starts the process of a page of Settings ▸ Features (ADR 0249 §2), a child of
+    /// Settings' process with the page's id and capabilities, after the role check of ADR 0247 §2.
+    /// </remarks>
+    /// <param name="appId">The web app whose component is rendered, or the settings page.</param>
+    /// <param name="principal">The user of the browser tab or of Settings.</param>
+    /// <param name="parentPid">The browser window's process, or Settings'.</param>
     /// <param name="arguments"><c>argv</c> after the app name (<c>--type=renderer</c>, the URL).</param>
     /// <param name="cancellationToken">Cancels the load of the app's assembly.</param>
     /// <returns>The launch: the process and its context, or why it did not start.</returns>
@@ -671,7 +710,8 @@ public sealed class AppLifecycleOrchestrator
             return new AppLaunchResult(AppLaunchStatus.NotFound, ErrorCode: "lifecycle.app.not-found", ErrorMessage: error);
         }
 
-        if (descriptor.Manifest.Kind != AppKind.Web)
+        AppKind kind = descriptor.Manifest.Kind;
+        if (kind is not (AppKind.Web or AppKind.SettingsPage))
         {
             return new AppLaunchResult(AppLaunchStatus.NotFound, ErrorCode: "lifecycle.auxiliary.not-web", ErrorMessage: $"'{appId}' is not a web app.");
         }
@@ -681,19 +721,39 @@ public sealed class AppLifecycleOrchestrator
             return new AppLaunchResult(AppLaunchStatus.Disabled, ErrorCode: "lifecycle.app.disabled");
         }
 
+        // ADR 0249 §2: a page of a disabled feature never starts, whoever asks.
+        if (kind == AppKind.SettingsPage && descriptor.Manifest.Parent is { } feature && !_enablement.IsEnabled(feature))
+        {
+            return new AppLaunchResult(AppLaunchStatus.Disabled, ErrorCode: "lifecycle.app.disabled");
+        }
+
+        if (kind == AppKind.SettingsPage && RefuseForRole(descriptor.Manifest, principal, isRootElevated: false) is { } roleRefusal)
+        {
+            return roleRefusal;
+        }
+
         HashSet<string> granted = ComputeGrantedCapabilities(descriptor.Manifest, principal);
         granted.Remove(AppCapabilities.NetworkListen);
         granted.Remove(AppCapabilities.NetworkListenPrivileged);
-        ProcessRecord process = _processManager.Start(new ProcessStartRequest(
-            parentPid,
-            appId,
-            AppInstanceId.FromGuid(Guid.NewGuid()),
-            AppKind.Web,
-            principal.UserId,
-            principal.SessionId,
-            ToResourceProfile(descriptor.Manifest.Resources),
-            [appId, .. arguments],
-            Auxiliary: true));
+        ProcessRecord process;
+        try
+        {
+            process = _processManager.Start(new ProcessStartRequest(
+                parentPid,
+                appId,
+                AppInstanceId.FromGuid(Guid.NewGuid()),
+                kind,
+                principal.UserId,
+                principal.SessionId,
+                ToResourceProfile(descriptor.Manifest.Resources),
+                [appId, .. arguments],
+                Auxiliary: true));
+        }
+        catch (ProcessLimitExceededException exception)
+        {
+            // ADR 0125: nproc reached (EAGAIN), as for any launch; the caller shows it instead of failing.
+            return new AppLaunchResult(AppLaunchStatus.EntryPointFault, ErrorCode: ProcessLimitErrorCode, ErrorMessage: exception.Message);
+        }
         IAppExecutionContext context = _contextFactory.Create(
             descriptor.Manifest, principal, process, granted, process.AppInstanceId.Value);
 
@@ -778,21 +838,42 @@ public sealed class AppLifecycleOrchestrator
     /// are left to <see cref="StartBootServicesAsync"/>.
     /// </summary>
     /// <param name="principal">Authenticated principal the services run as.</param>
-    public async Task<IReadOnlyList<AppLaunchResult>> StartAllServicesAsync(AuthenticatedPrincipal principal)
+    public Task<IReadOnlyList<AppLaunchResult>> StartAllServicesAsync(AuthenticatedPrincipal principal)
     {
         ArgumentNullException.ThrowIfNull(principal);
+        return StartLoginServicesAsync(principal, AutomaticServiceCandidates(AppServiceStartup.Login));
+    }
 
+    /// <summary>
+    /// Starts the enabled, automatic session services among <paramref name="appIds"/>, as
+    /// <see cref="StartAllServicesAsync"/> does after a login: used when a feature is enabled again
+    /// (ADR 0288 §3), so its services come back without waiting for the next login.
+    /// </summary>
+    /// <param name="principal">Authenticated principal the services run as.</param>
+    /// <param name="appIds">The apps whose automatic services may start; any other app is left alone.</param>
+    public Task<IReadOnlyList<AppLaunchResult>> StartAutomaticServicesAsync(AuthenticatedPrincipal principal, IReadOnlyCollection<string> appIds)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(appIds);
+        HashSet<string> wanted = new(appIds, StringComparer.Ordinal);
+        return StartLoginServicesAsync(
+            principal,
+            AutomaticServiceCandidates(AppServiceStartup.Login).Where(manifest => wanted.Contains(manifest.Id)));
+    }
+
+    private async Task<IReadOnlyList<AppLaunchResult>> StartLoginServicesAsync(AuthenticatedPrincipal principal, IEnumerable<AppManifest> candidates)
+    {
         List<AppLaunchResult> results = [];
-        foreach (AppDescriptor descriptor in AutomaticServiceCandidates(AppServiceStartup.Login))
+        foreach (AppManifest manifest in candidates)
         {
-            string appId = descriptor.Manifest.Id;
+            string appId = manifest.Id;
             ServiceStartMode effectiveMode = _fileSystem is null
                 ? ServiceStartMode.Automatic
                 : await ServiceStartModeStore.ReadAsync(
                     _fileSystem,
                     principal.LoginName.Value,
                     appId,
-                    descriptor.Manifest.AutoStart ? ServiceStartMode.Automatic : ServiceStartMode.Manual,
+                    manifest.AutoStart ? ServiceStartMode.Automatic : ServiceStartMode.Manual,
                     CancellationToken.None);
 
             if (effectiveMode != ServiceStartMode.Automatic)
@@ -801,7 +882,9 @@ public sealed class AppLifecycleOrchestrator
             }
 
             // Nobody is watching an auto-start: pending dangerous capabilities are deferred (ADR 0049 section 5.4).
-            results.Add(await LaunchAsync(new AppLaunchRequest(appId, principal, [], Interactive: false)));
+            AppLaunchResult launched = await LaunchAsync(new AppLaunchRequest(appId, principal, [], Interactive: false));
+            LogFailedAutomaticStart(appId, launched);
+            results.Add(launched);
         }
 
         return results;
@@ -820,15 +903,15 @@ public sealed class AppLifecycleOrchestrator
         ArgumentNullException.ThrowIfNull(serviceAccount);
 
         List<AppLaunchResult> results = [];
-        foreach (AppDescriptor descriptor in AutomaticServiceCandidates(AppServiceStartup.Boot))
+        foreach (AppManifest manifest in AutomaticServiceCandidates(AppServiceStartup.Boot))
         {
-            string appId = descriptor.Manifest.Id;
+            string appId = manifest.Id;
             ServiceStartMode effectiveMode = _fileSystem is null
                 ? ServiceStartMode.Automatic
                 : await ServiceStartModeStore.ReadSystemAsync(
                     _fileSystem,
                     appId,
-                    descriptor.Manifest.AutoStart ? ServiceStartMode.Automatic : ServiceStartMode.Manual,
+                    manifest.AutoStart ? ServiceStartMode.Automatic : ServiceStartMode.Manual,
                     CancellationToken.None);
             if (effectiveMode != ServiceStartMode.Automatic)
             {
@@ -838,17 +921,35 @@ public sealed class AppLifecycleOrchestrator
             // A system service holds its declared capabilities for the service account, as a system
             // app's do for every user at login (ADR 0049).
             CleanProfileCapabilityGrantSeeder.SeedDeclaredCapabilities(
-                _grants, descriptor.Manifest, serviceAccount.UserId.ToString(), isSystemApp: true);
+                _grants, manifest, serviceAccount.UserId.ToString(), isSystemApp: true);
             AppLaunchResult launched = await LaunchAsync(new AppLaunchRequest(appId, serviceAccount, [], Interactive: false, SystemScope: true));
             if (launched.Status is AppLaunchStatus.Launched)
             {
                 _logger.LogInformation("{Unit}: started at boot as {User}", UnitNameOf(appId), serviceAccount.LoginName.Value);
             }
 
+            LogFailedAutomaticStart(appId, launched);
             results.Add(launched);
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Writes an automatic service that did not start to <c>/var/log/syslog</c>, like systemd's
+    /// « Failed to start » line: since its code loads at that moment (ADR 0286), an asset that does
+    /// not load is reported there instead of being skipped silently.
+    /// </summary>
+    private void LogFailedAutomaticStart(string appId, AppLaunchResult launched)
+    {
+        if (launched.Status is AppLaunchStatus.Launched or AppLaunchStatus.FocusedExisting)
+        {
+            return;
+        }
+
+        _logger.LogWarning(
+            "{Unit}: failed to start ({Status}, {ErrorCode}): {Detail}",
+            UnitNameOf(appId), launched.Status, launched.ErrorCode, launched.ErrorMessage);
     }
 
     /// <summary>
@@ -946,16 +1047,24 @@ public sealed class AppLifecycleOrchestrator
         return AppServiceStartup.Login;
     }
 
-    private IEnumerable<AppDescriptor> AutomaticServiceCandidates(AppServiceStartup startup)
+    /// <summary>
+    /// The enabled service apps of the catalog that start at <paramref name="startup"/>, in
+    /// activation order. They are read from the catalog, not from the discovered descriptors: a host
+    /// that loads an app's code at its first launch (ADR 0047) has not discovered a service before
+    /// it starts, and <see cref="LaunchAsync"/> loads it then, its feature included (Os#621, Os#625).
+    /// A host with no loader can only start the services it discovered.
+    /// </summary>
+    private IEnumerable<AppManifest> AutomaticServiceCandidates(AppServiceStartup startup)
     {
         foreach (string appId in _catalog.ActivationOrder)
         {
-            if (_descriptors.TryGetValue(appId, out AppDescriptor? descriptor)
-                && descriptor.Manifest.Kind == AppKind.Service
+            if (_catalog.Manifests.TryGetValue(appId, out AppManifest? manifest)
+                && manifest.Kind == AppKind.Service
+                && (_descriptorLoader is not null || _descriptors.ContainsKey(appId))
                 && _enablement.IsEnabled(appId)
-                && GetEffectiveStartup(descriptor.Manifest) == startup)
+                && GetEffectiveStartup(manifest) == startup)
             {
-                yield return descriptor;
+                yield return manifest;
             }
         }
     }
@@ -1268,10 +1377,62 @@ public sealed class AppLifecycleOrchestrator
         }
 
         ProcessRecord stopped = CompleteUnlessEnded(process, exitCode);
-        return new AppLaunchResult(
+        AppLaunchResult result = new(
             AppLaunchStatus.Launched, stopped, context, exitCode,
             bufferedOutput?.ToString() ?? string.Empty, bufferedError?.ToString() ?? string.Empty,
             PermissionDenials: permissionDenials);
+        return GetProgramRefusal(result) is { } refusal
+            ? result with { Status = AppLaunchStatus.Refused, ErrorCode = ProgramRefusedErrorCode, ErrorMessage = refusal }
+            : result;
+    }
+
+    /// <summary>The error code of a program its app refused (ADR 0289 §4).</summary>
+    public const string ProgramRefusedErrorCode = "lifecycle.program.refused";
+
+    /// <summary>
+    /// Gets why the launched app refused its program (ADR 0289 §4), or <see langword="null"/>. Read it
+    /// once the app has ended: a window app refuses while it initializes, after the launch returned.
+    /// </summary>
+    /// <param name="launch">The result of the launch.</param>
+    public static string? GetProgramRefusal(AppLaunchResult launch)
+    {
+        ArgumentNullException.ThrowIfNull(launch);
+        return (launch.Context as AppExecutionContext)?.ProgramGateway?.RefusalReason;
+    }
+
+    /// <summary>
+    /// Gives the new instance its program (ADR 0289 §4). Its streams are watched, since it may refuse
+    /// only before its first output, and a refusal closes a window.
+    /// </summary>
+    private AppLaunchRequest AttachProgram(
+        AppLaunchRequest request, ProgramLaunch program, AppExecutionContext context, AppKind kind, ProcessId pid)
+    {
+        AppProgramGateway gateway = new(program);
+        context.ProgramGateway = gateway;
+        if (kind == AppKind.Window)
+        {
+            gateway.Refused = () => _ = CloseRefusedWindowAsync(pid);
+        }
+
+        return request with
+        {
+            StandardOutput = gateway.Track(request.StandardOutput),
+            StandardError = gateway.Track(request.StandardError)
+        };
+    }
+
+    private async Task CloseRefusedWindowAsync(ProcessId pid)
+    {
+        // The app is still inside its call: let it return before its window closes.
+        await Task.Yield();
+        try
+        {
+            await StopAsync(pid, ProcessExitReason.CloseRequested).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            _logger.LogWarning(exception, "exec: the window of process {Pid}, which refused its program, did not close", pid.Value);
+        }
     }
 
     /// <summary>
@@ -1925,7 +2086,8 @@ public sealed class AppLifecycleOrchestrator
 }
 
 /// <summary>The streams of an instance started by a shell (ADR 0064).</summary>
-internal sealed class AttachedAppConsole(TextReader input, TextWriter output, TextWriter error) : IAppConsoleGateway
+internal sealed class AttachedAppConsole(
+    TextReader input, TextWriter output, TextWriter error, IFullScreenTerminalSession? terminal = null) : IAppConsoleGateway
 {
     public bool IsAttached => true;
 
@@ -1934,6 +2096,9 @@ internal sealed class AttachedAppConsole(TextReader input, TextWriter output, Te
     public TextWriter Out { get; } = output;
 
     public TextWriter Error { get; } = error;
+
+    /// <summary>ADR 0290 (332 A): the terminal's screen for a window started from it.</summary>
+    public IFullScreenTerminalSession? Terminal { get; } = terminal;
 }
 
 /// <summary>

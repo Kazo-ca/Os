@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "ca.example.programs",
+  "name": "Programs",
+  "version": "1.0.0",
+  "publisherId": "ca.example",
+  "description": "Recognizes program files for the shell (ADR 0251).",
+  "kind": "feature",
+  "sdkCompatibility": {
+    "minimumVersion": "3.2.0"
+  },
+  "presentation": {
+    "category": "system",
+    "launchVisibility": "hidden",
+    "iconAssetPaths": []
+  },
+  "capabilities": [],
+  "resources": {
+    "baselineCpuWeight": 0.0,
+    "burstCpuWeight": 0.0,
+    "baselineMemoryWeight": 0.0,
+    "burstMemoryWeight": 0.0,
+    "baselineStorageIoWeight": 0.0,
+    "burstStorageIoWeight": 0.0,
+    "baselineNetworkIoWeight": 0.0,
+    "burstNetworkIoWeight": 0.0
+  },
+  "execution": "mainThread",
+  "formatDetectors": [
+    {
+      "detector": "Example.ProgramDetector, Example",
+      "mediaTypes": [
+        "application/x-dosexec",
+        "application/x-executable"
+      ]
+    }
+  ]
+}

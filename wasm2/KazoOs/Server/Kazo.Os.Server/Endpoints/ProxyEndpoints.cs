@@ -13,7 +13,9 @@ namespace Kazo.Os.Server.Endpoints;
 /// GET  /api/proxy/tcp       → WebSocket: one relayed TCP stream (ADR 0102 §2)
 /// GET  /api/proxy/udp       → WebSocket: one relayed "connected" UDP socket (ADR 0102 §3)
 /// GET  /api/proxy/policy    → read the effective relay policy (ADR 0102 §5)
-/// POST /api/proxy/grants    → issue or withdraw the grant an OS administrator approved (ADR 0233)
+/// POST /api/proxy/grants    → issue or withdraw the grant an OS administrator approved (ADR 0233),
+///                             or a Feature's decision for one flow identity (ADR 0255 §2)
+/// GET  /api/proxy/audit     → the audit entries of an app's flow identities (ADR 0255 §3)
 /// </summary>
 public static class ProxyEndpoints
 {
@@ -29,7 +31,9 @@ public static class ProxyEndpoints
         proxyGroup.MapGet("/policy", GetPolicyAsync).WithName("GetProxyPolicy")
             .WithSummary("Returns current proxy quotas and policy for the authenticated device.");
         proxyGroup.MapPost("/grants", IssueGrantAsync).WithName("IssueProxyGrant")
-            .WithSummary("Issues or withdraws the network.real.access grant an OS administrator approved, with its ports.");
+            .WithSummary("Issues or withdraws the network.real.access grant an OS administrator approved, with its ports, or a Feature's decision for one flow identity.");
+        proxyGroup.MapGet("/audit", ReadAuditAsync).WithName("ReadProxyAudit")
+            .WithSummary("Returns the relay's audit entries about the flow identities of one app (7 days, 1000 entries).");
         proxyGroup.MapGet("/tcp", (HttpContext context, IProxyService proxy) =>
                 ProxyStreamWebSocketPump.AcceptAsync(context, proxy, ProxyProtocol.Tcp))
             .WithName("ProxyTcpStream")
@@ -128,11 +132,28 @@ public static class ProxyEndpoints
         }
     }
 
+    private static async Task<IResult> ReadAuditAsync(
+        string? appId, string? identity, IProxyAuditReader reader, ClaimsPrincipal user, CancellationToken ct)
+    {
+        try
+        {
+            ProxyAuditResponse response = await reader.ReadAsync(
+                GetAccountId(user), appId ?? string.Empty, string.IsNullOrEmpty(identity) ? null : identity, ct);
+            return Results.Json(response, ProxyContractsJsonContext.Default.ProxyAuditResponse);
+        }
+        catch (ProxyRequestException ex)
+        {
+            var error = new ProxyErrorResponse(null, ex.ErrorCode, ex.Message, Guid.NewGuid());
+            return Results.Json(error, ProxyContractsJsonContext.Default.ProxyErrorResponse, statusCode: StatusCodeOf(ex.ErrorCode));
+        }
+    }
+
     /// <summary>Maps a relay error code to its HTTP status.</summary>
     /// <param name="errorCode">One of <see cref="ProxyErrorCode"/>.</param>
     public static int StatusCodeOf(string errorCode) => errorCode switch
     {
-        ProxyErrorCode.CapabilityDenied or ProxyErrorCode.GrantMissing or ProxyErrorCode.GrantIssuingDisabled => StatusCodes.Status403Forbidden,
+        ProxyErrorCode.CapabilityDenied or ProxyErrorCode.GrantMissing or ProxyErrorCode.GrantIssuingDisabled
+            or ProxyErrorCode.IdentityDenied or ProxyErrorCode.IdentityUndecided => StatusCodes.Status403Forbidden,
         ProxyErrorCode.QuotaExceeded => StatusCodes.Status429TooManyRequests,
         ProxyErrorCode.Timeout => StatusCodes.Status504GatewayTimeout,
         ProxyErrorCode.PayloadTooLarge => StatusCodes.Status502BadGateway,

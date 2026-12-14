@@ -244,6 +244,12 @@ public static class AppDefinitionInspector
             return null;
         }
 
+        if (feature is null && manifest!.Kind == AppKind.SettingsPage)
+        {
+            diagnostics.Add(new(GeneratorCodes.FeatureOnly, subject, "Only an entry point of a feature can be a settings page (Kind = SettingsPage, ADR 0249 §2)."));
+            return null;
+        }
+
         // ADR 0282 §1: providing a drive type, and its capability, belong to a feature.
         if (feature is null && (manifest!.Capabilities ?? []).Contains(AppCapabilities.DrivesProvide, StringComparer.Ordinal))
         {
@@ -320,6 +326,7 @@ public static class AppDefinitionInspector
 
             CheckProvidedServices(feature, assembly, subject, diagnostics);
             CheckDriveProviders(feature, assembly, subject, diagnostics);
+            CheckFormatDetectors(feature, assembly, subject, diagnostics);
         }
 
         if (diagnostics.Count > before)
@@ -512,6 +519,41 @@ public static class AppDefinitionInspector
         }
     }
 
+    private const string FormatDetectorTypeName = "Kazo.Os.AppSdk.Programs.IFormatDetector";
+
+    /// <summary>
+    /// ADR 0251 §1 (<c>KOSAPP0037</c>): each format detector names a concrete class of the feature's
+    /// assembly that implements <c>IFormatDetector</c>, with a public parameterless constructor: the OS
+    /// creates it without any context. The MIME types are checked by <see cref="AppManifestValidator"/>.
+    /// </summary>
+    private static void CheckFormatDetectors(FeatureDefinition feature, Assembly assembly, string subject, List<GeneratorDiagnostic> diagnostics)
+    {
+        foreach (FormatDetector declaration in feature.FormatDetectors)
+        {
+            if (declaration?.Type is not { IsClass: true, IsAbstract: false } type)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, "FormatDetectors: a detector must be a concrete class."));
+                continue;
+            }
+
+            if (type.Assembly != assembly)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject,
+                    $"FormatDetectors: {type.FullName} lives in '{type.Assembly.GetName().Name}', not in the feature's assembly '{assembly.GetName().Name}'."));
+            }
+
+            if (!type.GetInterfaces().Any(static contract => string.Equals(contract.FullName, FormatDetectorTypeName, StringComparison.Ordinal)))
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, $"FormatDetectors: {type.FullName} does not implement IFormatDetector."));
+            }
+
+            if (type.GetConstructor(Type.EmptyTypes) is null)
+            {
+                diagnostics.Add(new(GeneratorCodes.FormatDetector, subject, $"FormatDetectors: {type.FullName} needs a public parameterless constructor."));
+            }
+        }
+    }
+
     /// <summary>Whether <paramref name="type"/> has a base class named <paramref name="baseTypeName"/>, compared by name across load contexts.</summary>
     private static bool DerivesFrom(Type type, string baseTypeName)
     {
@@ -550,9 +592,14 @@ public static class AppDefinitionInspector
         AppManifest manifest = manifests[0];
         // Dependencies and the SDK range are checked by the host's aggregation, where every app and the
         // host's SDK are known; here the catalog runs the app's own minimum so discovery always sees it.
+        // The dependencies stay, made optional: the validator accepts the permission of a feature only
+        // from an app that declares a dependency (ADR 0246, Os#642).
         // A feature's children (ADR 0260 §2) are in the same catalog, so each is discovered for its kind.
         AppCatalogBuildResult catalogResult = AppCatalog.Build(
-            manifests.Select(static item => item with { Dependencies = [] }),
+            manifests.Select(static item => item with
+            {
+                Dependencies = [.. item.Dependencies.Select(static dependency => dependency with { Optional = true })]
+            }),
             [],
             SemanticVersion.TryParse(manifest.SdkCompatibility.MinimumVersion, out SemanticVersion minimum) ? minimum : KazoOsSdk.SemanticVersion);
         if (catalogResult.Catalog is not AppCatalog catalog)

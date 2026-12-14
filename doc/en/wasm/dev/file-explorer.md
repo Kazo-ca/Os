@@ -517,3 +517,25 @@ The explorer's "Open with" box (`ExplorerFileDialogs`):
 - [x] The arrow keys and Enter follow the filtered list.
 - [x] Tests: `OpenWithAppFilterTests` (unit) and `OpenWithFilterTests` (E2E,
   desktop and phone, axe).
+
+## Apps' file-type icons (ADR 0293)
+
+A file takes the icon of the app a double-click opens
+([ADR 0293](adr/0293-app-file-type-icons.md)): the chosen association
+(Settings, then the administrator), else the only app declaring its type for
+`open`, else the highest `priority` (none on a tie). The image is that
+`fileHandler`'s document icon (`icon` key), else the app icon.
+
+- `AppFileTypeIcons` (FileControl/Icons) computes that image from
+  `KazoAppInfo.FileHandlers` (`IconUrl`, `Priority`) and
+  `GetDefaultHandlersAsync`, with a cache per extension.
+- `AppFileTypeIconProvider` is always `ExplorerFileView`'s provider: the
+  pack's image for the extension, then the app, then the pack's generic image,
+  then `DefaultShellIconProvider`. A folder keeps the pack's image or `folder`.
+- `ExplorerFileView.FileTypeIcons.cs` re-reads the apps and associations when
+  the catalog changes (`Catalog.Changed`), when `~/.config/kazoos/` changes
+  (Settings) and after "Always use this app", then refreshes the view. The
+  desktop and the file dialogs benefit, since they use the same component.
+- Tests: `AppFileTypeIconProviderTests` (FileControl), `FileHandlerIconTests`
+  (validator, serialization), `CraftDocumentFormatIconTests`,
+  `KazoAppFileHandlerIconTests`, `WireCodecAppFileHandlerTests`.

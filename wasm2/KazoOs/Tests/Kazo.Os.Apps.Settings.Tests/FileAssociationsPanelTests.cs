@@ -29,6 +29,20 @@ public sealed class FileAssociationsPanelTests
     }
 
     [Fact]
+    public void Programs_have_their_own_row_where_commands_are_choices()
+    {
+        // ADR 0289 §5.
+        KazoAppInfo wine = Window("org.example.wine", "Wine", new KazoAppFileHandler(null, [".exe"], ["execute", "open"]));
+        KazoAppInfo command = Window("org.example.run", "Run", new KazoAppFileHandler(null, [".exe"], ["execute"])) with { Kind = AppKind.Terminal };
+
+        IReadOnlyList<FileAssociationRow> rows = FileAssociationsPanel.BuildRows([wine, command], []);
+
+        Assert.Equal([".exe|open", ".exe|execute"], rows.Select(static row => row.Key));
+        Assert.Equal(["Wine"], rows[0].Candidates.Select(static app => app.Name));
+        Assert.Equal(["Run", "Wine"], rows[1].Candidates.Select(static app => app.Name));
+    }
+
+    [Fact]
     public void A_row_shows_the_users_choice_and_the_system_default_apart()
     {
         IReadOnlyList<FileAssociationRow> rows = FileAssociationsPanel.BuildRows(

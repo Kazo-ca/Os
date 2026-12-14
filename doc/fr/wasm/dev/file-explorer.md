@@ -531,3 +531,26 @@ La boîte « Ouvrir avec » de l'explorateur (`ExplorerFileDialogs`) :
 - [x] Les flèches et Entrée suivent la liste filtrée.
 - [x] Tests : `OpenWithAppFilterTests` (unitaires) et `OpenWithFilterTests`
   (E2E, ordinateur et téléphone, axe).
+
+## Icônes des types de fichier des apps (ADR 0293)
+
+Un fichier prend l'icône de l'app qu'un double-clic ouvre
+([ADR 0293](adr/0293-app-file-type-icons.md)) : l'association choisie
+(Paramètres, puis l'administrateur), sinon la seule app qui déclare son type
+pour `open`, sinon la `priority` la plus haute (à égalité, aucune). L'image est
+l'icône de document de ce `fileHandler` (clé `icon`), sinon l'icône de l'app.
+
+- `AppFileTypeIcons` (FileControl/Icons) calcule cette image à partir de
+  `KazoAppInfo.FileHandlers` (`IconUrl`, `Priority`) et de
+  `GetDefaultHandlersAsync`, avec un cache par extension.
+- `AppFileTypeIconProvider` est toujours le fournisseur d'`ExplorerFileView` :
+  image du pack pour l'extension, puis l'app, puis l'image générique du pack,
+  puis `DefaultShellIconProvider`. Un dossier garde l'image du pack ou `folder`.
+- `ExplorerFileView.FileTypeIcons.cs` relit les apps et les associations quand
+  le catalogue change (`Catalog.Changed`), quand `~/.config/kazoos/` change
+  (Paramètres) et après « Toujours utiliser cette app », puis rafraîchit la vue.
+  Le bureau et les boîtes de dialogue en profitent, car ils utilisent le même
+  composant.
+- Tests : `AppFileTypeIconProviderTests` (FileControl), `FileHandlerIconTests`
+  (validateur, sérialisation), `CraftDocumentFormatIconTests`,
+  `KazoAppFileHandlerIconTests`, `WireCodecAppFileHandlerTests`.

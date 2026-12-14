@@ -1,0 +1,17 @@
+@namespace Kazo.Os.AppSdk.Terminal
+@inherits ComponentBase
+@implements IAsyncDisposable
+
+@*
+    A VT terminal screen without a shell (ADR 0290, answer 331 A): the same xterm.js emulator as
+    TerminalPanel, for an app that shows a program's console in its own window (BoxedWine, an
+    Os-x86 session tab). The app writes text with its control sequences; the keyboard's bytes come
+    back through OnInput, Ctrl+C included. Ctrl+Pause raises OnBreak.
+*@
+<div class="vt-console" data-vt-console>
+    <div class="vt-console-surface" @ref="_surfaceRef"></div>
+    @if (_escapeChord.IsPending)
+    {
+        <div class="vt-console-chord" role="status" data-terminal-chord>@L["Panel.EscapeChord"]</div>
+    }
+</div>

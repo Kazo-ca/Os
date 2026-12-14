@@ -91,6 +91,7 @@ Kazo.Os.Theming.Abstractions.IconPacks.IconPack
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindApp(string? appId) -> string?
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindApp(string? appId, string? category) -> string?
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindCategory(string? category) -> string?
+Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindExtension(string? extension) -> string?
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.FindFile(bool isDirectory, string? extension) -> string?
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.IconPack(Kazo.Os.Theming.Abstractions.IconPacks.IconPackInfo! info, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! images) -> void
 Kazo.Os.Theming.Abstractions.IconPacks.IconPack.Images.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!

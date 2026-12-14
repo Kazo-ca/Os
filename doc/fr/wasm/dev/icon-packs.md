@@ -52,7 +52,7 @@ nombre.
 | `BuiltInIconPacks`, `FileSystemSeeder` | `Kazo.Os.Platform.Core` | Pack « Néon » embarqué, copié dans `/usr/share/icons/neon/` en arrière-plan après la connexion (`InstallIconPacksAsync`, lancé une fois par démarrage par `LocalSessionService`). Comme les fichiers `.list` de dpkg, `/var/lib/kazoos/installed/icon-packs.list` note les fichiers installés : un démarrage dont la liste correspond saute l'installation, et une installation coupée par un rechargement complète ses fichiers vides au démarrage suivant |
 | `ShellAppIcon` | `Kazo.Os.Platform.Blazor` | Icône d'app du menu Démarrer et de l'accueil mobile |
 | `WindowLaunchCoordinator.IconFor`, `SetWindowIconCommand` | `Kazo.Os.Platform.Blazor`, `Kazo.Os.Windowing.*` | Icône des fenêtres et de la barre des tâches, changée en direct |
-| `ExplorerFileView` (partie `IconPack`), `IconPackShellIconProvider` | File Explorer | Fichiers, dossiers et raccourcis, lus avec les droits de l'app hôte par le SDK public |
+| `ExplorerFileView` (parties `IconPack` et `FileTypeIcons`), `IconPackShellIconProvider`, `AppFileTypeIconProvider` | File Explorer | Fichiers, dossiers et raccourcis, lus avec les droits de l'app hôte par le SDK public |
 | `IconPackPanel` | Paramètres | Liste des packs, aperçu, écriture de la couche choisie |
 
 ## Décisions
@@ -62,6 +62,10 @@ nombre.
 - Document `icons` séparé d'`appearance.config`, pour ne pas mêler le thème et
   les icônes (et ne pas changer le schéma d'`appearance`).
 - Les symboles de l'interface ne sont pas dans un pack (Q2).
+- Icône d'un fichier ([ADR 0293](adr/0293-app-file-type-icons.md) §4) : l'image du
+  pack pour son extension, puis l'icône de l'app qui l'ouvre, puis l'image
+  générique `files/file.png` du pack (`IconPack.FindExtension` lit la première
+  seule), puis l'icône intégrée.
 
 ## Liste des tâches
 

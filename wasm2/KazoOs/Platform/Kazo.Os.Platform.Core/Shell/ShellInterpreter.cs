@@ -78,6 +78,12 @@ public sealed partial class ShellInterpreter
         Resolver = new ShellCommandResolver(catalog);
     }
 
+    /// <summary>
+    /// Gets what runs a program by its path (ADR 0251 §2), resolved at the first use. Without it, only
+    /// the program host of the shell is asked, then the file is read as a script.
+    /// </summary>
+    public Func<Programs.ShellProgramServices?>? Programs { get; init; }
+
     /// <summary>Gets the command lookup (installed or not), shared with <c>help</c> and completion.</summary>
     public ShellCommandResolver Resolver { get; }
 
@@ -662,6 +668,7 @@ public sealed partial class ShellInterpreter
         {
             Session = session.Fork(),
             In = TextReader.Null,
+            InBackground = true,
             Token = cancellation.Token,
             Control = new ControlState(),
             Line = new LineState(null),
@@ -843,6 +850,12 @@ public sealed partial class ShellInterpreter
 
         /// <summary>Inside an <c>if</c>/<c>while</c> condition: <c>set -e</c> does not apply.</summary>
         public bool InCondition { get; init; }
+
+        /// <summary>
+        /// Inside a background job (<c>list &amp;</c>): the prompt comes back at once, so nothing in
+        /// it may take the terminal's screen (ADR 0290, 332 A).
+        /// </summary>
+        public bool InBackground { get; init; }
 
         /// <summary>The command is a pipeline of its own (one-shot approval retry, ADR 0042).</summary>
         public bool SingleStage { get; init; }

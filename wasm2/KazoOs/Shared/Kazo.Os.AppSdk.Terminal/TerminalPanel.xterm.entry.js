@@ -178,6 +178,9 @@ export function createTerminal(host, dotNet, options) {
   let disposed = false;
   let lastColumns = 0;
   let lastRows = 0;
+  // ADR 0252 §4: while a program owns the keyboard (a full-screen command or a stream), Ctrl+C
+  // goes to it even with a selection; Ctrl+Shift+C and Ctrl+Insert still copy.
+  let programInput = !!options?.programInput;
 
   const resize = () => {
     // A hidden panel (an inactive terminal tab) has no size: keep its last viewport.
@@ -212,9 +215,29 @@ export function createTerminal(host, dotNet, options) {
       return false;
     }
 
+    // Ctrl+Pause (Ctrl+Break, reported as "Cancel" by most browsers) stops the running command:
+    // xterm.js sends no data for it, and it never reaches the program (ADR 0252 §4).
+    if (event.ctrlKey && (event.key === "Pause" || event.key === "Cancel" || event.code === "Pause")) {
+      dotNet.invokeMethodAsync("OnBreak").catch(() => {});
+      event.preventDefault();
+      return false;
+    }
+
+    // Ctrl+Insert copies, as on Windows and in xterm.
+    if (event.ctrlKey && !event.shiftKey && !event.altKey && event.key === "Insert") {
+      const selection = terminal.getSelection();
+      if (selection) {
+        copyAsNativeCopy(selection);
+      }
+
+      event.preventDefault();
+      return false;
+    }
+
     const key = event.key.toLowerCase();
-    // Ctrl+C copies when text is selected (and sends ^C otherwise); Ctrl+Shift+C always copies.
-    if (event.ctrlKey && !event.altKey && key === "c" && (event.shiftKey || terminal.hasSelection())) {
+    // Ctrl+C copies when text is selected (and sends ^C otherwise), except while a program owns
+    // the keyboard: then it always goes to the program. Ctrl+Shift+C always copies.
+    if (event.ctrlKey && !event.altKey && key === "c" && (event.shiftKey || (!programInput && terminal.hasSelection()))) {
       const selection = terminal.getSelection();
       if (selection) {
         copyAsNativeCopy(selection);
@@ -266,6 +289,39 @@ export function createTerminal(host, dotNet, options) {
       if (!disposed && data) {
         terminal.write(data);
       }
+    },
+    /** Tells whether a program owns the keyboard (ADR 0252 §4): Ctrl+C then never copies. */
+    setProgramInput(active) {
+      programInput = !!active;
+    },
+    /**
+     * A program on a stream ended (ADR 0290): once its bytes are parsed, leaves the alternate
+     * screen it may have left open and resets the modes it may have turned on, as `reset` would.
+     * Resolves with whether the cursor is in the first column.
+     */
+    leaveProgram() {
+      if (disposed) {
+        return Promise.resolve(true);
+      }
+
+      const atLineStart = () => disposed || terminal.buffer.active.cursorX === 0;
+      // What a program may leave on that would break the prompt: mouse reporting (1000, 1002,
+      // 1003 and their 1005, 1006, 1015 encodings), bracketed paste (2004), application cursor
+      // keys (1) and keypad (ESC >), then a soft reset (DECSTR), colours and a visible cursor.
+      const resetModes =
+        "\u001b[?1000l\u001b[?1002l\u001b[?1003l\u001b[?1005l\u001b[?1006l\u001b[?1015l" +
+        "\u001b[?2004l\u001b[?1l\u001b>\u001b[!p\u001b[0m\u001b[?25h";
+      return new Promise((resolve) => {
+        terminal.write("", () => {
+          if (disposed) {
+            resolve(true);
+            return;
+          }
+
+          const leaveAlternate = terminal.buffer.active.type === "alternate" ? "\u001b[?1049l" : "";
+          terminal.write(leaveAlternate + resetModes, () => resolve(atLineStart()));
+        });
+      });
     },
     focus() {
       if (!disposed) {

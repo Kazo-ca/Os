@@ -21,7 +21,8 @@ internal static class KazoNetworkErrorTranslator
         KazoNetworkError.HostUnreachable => SocketError.HostUnreachable,
         KazoNetworkError.ConnectionRefused => SocketError.ConnectionRefused,
         KazoNetworkError.ConnectionFailed or KazoNetworkError.TimedOut => SocketError.TimedOut,
-        KazoNetworkError.BlockedByAdministrator => SocketError.AccessDenied,
+        KazoNetworkError.BlockedByAdministrator or KazoNetworkError.RelayIdentityDenied
+            or KazoNetworkError.RelayIdentityUndecided => SocketError.AccessDenied,
         _ => SocketError.SocketError
     };
 
@@ -44,8 +45,25 @@ internal static class KazoNetworkErrorTranslator
                 new KazoRelayException(result.Error, SocketError.HostNotFound, result.Message),
             KazoNetworkError.BlockedByAdministrator =>
                 new KazoRelayException(result.Error, SocketError.ConnectionRefused, result.Message),
+            // ADR 0255 §2: a refusal of a Feature's flow identity is an access refusal (EACCES).
+            KazoNetworkError.RelayIdentityDenied or KazoNetworkError.RelayIdentityUndecided =>
+                new KazoRelayException(result.Error, SocketError.AccessDenied, result.Message),
             _ => new SocketException((int)ToSocketError(result.Error))
         };
+    }
+
+    /// <summary>
+    /// Returns the value of a call made to the relay itself (a decision, the audit, ADR 0255), or
+    /// throws <see cref="KazoRelayException"/> with the reason.
+    /// </summary>
+    public static T UnwrapRelay<T>(KazoNetworkResult<T> result)
+    {
+        if (result.Succeeded)
+        {
+            return result.Value!;
+        }
+
+        throw new KazoRelayException(result.Error, ToSocketError(result.Error), result.Message);
     }
 
     /// <summary>Returns the value, or throws <see cref="KazoHttpRequestException"/> as <c>HttpClient</c> does.</summary>

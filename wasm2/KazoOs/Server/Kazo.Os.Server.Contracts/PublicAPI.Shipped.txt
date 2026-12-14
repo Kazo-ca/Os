@@ -259,6 +259,28 @@ Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.Equals(Kazo.Os.Server.Contracts.Pro
 Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.Ports.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.Ports.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.ProxyAppPorts(string! AppId, System.Collections.Generic.IReadOnlyList<string!>! Ports) -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.<Clone>$() -> Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.Deconstruct(out System.DateTimeOffset OccurredUtc, out string! EventCode, out string! Identity, out string? DetailsJson) -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.DetailsJson.get -> string?
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.DetailsJson.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry? other) -> bool
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.EventCode.get -> string!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.EventCode.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.Identity.get -> string!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.Identity.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.OccurredUtc.get -> System.DateTimeOffset
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.OccurredUtc.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.ProxyAuditEntry(System.DateTimeOffset OccurredUtc, string! EventCode, string! Identity, string? DetailsJson) -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.<Clone>$() -> Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.AppId.get -> string!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.AppId.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.Deconstruct(out string! AppId, out System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry!>! Entries) -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.Entries.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry!>!
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.Entries.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse? other) -> bool
+Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.ProxyAuditResponse(string! AppId, System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry!>! Entries) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext
 Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyContractsJsonContext() -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyContractsJsonContext(System.Text.Json.JsonSerializerOptions! options) -> void
@@ -280,13 +302,25 @@ Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.<Clone>$() -> Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest!
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.AppId.get -> string!
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.AppId.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Decision.get -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Decision.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Deconstruct(out string! AppId, out string! UserId, out System.Collections.Generic.IReadOnlyList<string!>? RealNetworkPorts, out bool Revoked) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest? other) -> bool
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.ExpiresUtc.get -> System.DateTimeOffset?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.ExpiresUtc.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Identity.get -> string?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Identity.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Limits.get -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Limits.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.ProxyGrantIssueRequest(string! AppId, string! UserId, System.Collections.Generic.IReadOnlyList<string!>? RealNetworkPorts, bool Revoked = false) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.RealNetworkPorts.get -> System.Collections.Generic.IReadOnlyList<string!>?
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.RealNetworkPorts.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Revoked.get -> bool
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Revoked.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Scope.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Scope.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Until.get -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.Until.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.UserId.get -> string!
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest.UserId.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued
@@ -297,6 +331,12 @@ Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Changed.get -> bool
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Changed.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Deconstruct(out string! AppId, out string! UserId, out System.Guid RecordId, out long Revision, out bool Changed, out System.Collections.Generic.IReadOnlyList<string!>! RealNetworkPorts, out bool Revoked) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued? other) -> bool
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.ExpiresUtc.get -> System.DateTimeOffset?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.ExpiresUtc.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Identity.get -> string?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Identity.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Limits.get -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits?
+Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.Limits.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.ProxyGrantIssued(string! AppId, string! UserId, System.Guid RecordId, long Revision, bool Changed, System.Collections.Generic.IReadOnlyList<string!>! RealNetworkPorts, bool Revoked) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.RealNetworkPorts.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued.RealNetworkPorts.init -> void
@@ -373,6 +413,25 @@ Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.RequestId.get -> System.Guid
 Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.RequestId.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.StatusCode.get -> int
 Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.StatusCode.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentities
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision.Allow = 0 -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision.Deny = 1 -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration.Always = 2 -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration.ProgramEnd = 1 -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration.Session = 0 -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.<Clone>$() -> Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits!
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.AllowedPorts.get -> System.Collections.Generic.IReadOnlyList<int>?
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.AllowedPorts.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.Deconstruct(out int? MaxStreams, out int? IdleTimeoutSeconds, out System.Collections.Generic.IReadOnlyList<int>? AllowedPorts) -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits? other) -> bool
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.IdleTimeoutSeconds.get -> int?
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.IdleTimeoutSeconds.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.MaxStreams.get -> int?
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.MaxStreams.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.ProxyIdentityLimits(int? MaxStreams = null, int? IdleTimeoutSeconds = null, System.Collections.Generic.IReadOnlyList<int>? AllowedPorts = null) -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse
 Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.<Clone>$() -> Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse!
 Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.AccountGrantedApps.get -> System.Collections.Generic.IReadOnlyList<string!>?
@@ -470,6 +529,8 @@ Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Deconstruct(out string! Host, 
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Equals(Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest? other) -> bool
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Host.get -> string!
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Host.init -> void
+Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Identity.get -> string?
+Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Identity.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Port.get -> int
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.Port.init -> void
 Kazo.Os.Server.Contracts.Proxy.ProxyStreamRequest.ProxyStreamRequest(string! Host, int Port, string! AppId) -> void
@@ -810,6 +871,8 @@ const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.DnsRebindingBlocked = "DNS_R
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.GrantIssuingDisabled = "GRANT_ISSUING_DISABLED" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.GrantMissing = "GRANT_MISSING" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.HostUnreachable = "HOST_UNREACHABLE" -> string!
+const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.IdentityDenied = "IDENTITY_DENIED" -> string!
+const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.IdentityUndecided = "IDENTITY_UNDECIDED" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.MalformedRequest = "MALFORMED_REQUEST" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.PayloadTooLarge = "PAYLOAD_TOO_LARGE" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.QuotaExceeded = "QUOTA_EXCEEDED" -> string!
@@ -818,12 +881,17 @@ const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.SimulatedDomainBlocked = "SI
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.Timeout = "TIMEOUT" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.TlsFailed = "TLS_FAILED" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyErrorCode.TooManyRedirects = "TOO_MANY_REDIRECTS" -> string!
+const Kazo.Os.Server.Contracts.Proxy.ProxyIdentities.MaxLength = 128 -> int
+const Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.IdentityDenied = 4003 -> int
+const Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.IdentityUndecided = 4004 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.IdleTimeout = 4002 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.Rejected = 4001 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.RemoteClosed = 4000 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.AccessTokenParameter = "access_token" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.AppIdParameter = "appId" -> string!
+const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.AuditPath = "api/proxy/audit" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.HostParameter = "host" -> string!
+const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.IdentityParameter = "identity" -> string!
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.MaxChunkBytes = 65536 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.MaxDatagramBytes = 65507 -> int
 const Kazo.Os.Server.Contracts.Proxy.ProxyStreamRoutes.PortParameter = "port" -> string!
@@ -896,6 +964,12 @@ override Kazo.Os.Server.Contracts.Identity.RegisterDeviceResponse.ToString() -> 
 override Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.Equals(object? obj) -> bool
 override Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.GetHashCode() -> int
 override Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.ToString() -> string!
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.Equals(object? obj) -> bool
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.GetHashCode() -> int
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.ToString() -> string!
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.Equals(object? obj) -> bool
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.GetHashCode() -> int
+override Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.ToString() -> string!
 override Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.GetTypeInfo(System.Type! type) -> System.Text.Json.Serialization.Metadata.JsonTypeInfo?
 override Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse.Equals(object? obj) -> bool
 override Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse.GetHashCode() -> int
@@ -915,6 +989,9 @@ override Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest.ToString() -> string!
 override Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.Equals(object? obj) -> bool
 override Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.GetHashCode() -> int
 override Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.ToString() -> string!
+override Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.Equals(object? obj) -> bool
+override Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.GetHashCode() -> int
+override Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.ToString() -> string!
 override Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.Equals(object? obj) -> bool
 override Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.GetHashCode() -> int
 override Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.ToString() -> string!
@@ -1035,6 +1112,10 @@ static Kazo.Os.Server.Contracts.Identity.RegisterDeviceResponse.operator !=(Kazo
 static Kazo.Os.Server.Contracts.Identity.RegisterDeviceResponse.operator ==(Kazo.Os.Server.Contracts.Identity.RegisterDeviceResponse? left, Kazo.Os.Server.Contracts.Identity.RegisterDeviceResponse? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts? left, Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts? left, Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry? left, Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry? left, Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.Default.get -> Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext!
 static Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse? right) -> bool
@@ -1049,8 +1130,13 @@ static Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest.operator !=(Kazo.Os.Serve
 static Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest? left, Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyIdentities.IsValid(string? identity) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits? left, Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits? left, Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse? left, Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse? right) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.IsRefusal(int closeCode) -> bool
+static Kazo.Os.Server.Contracts.Proxy.ProxyStreamCloseCodes.OfRefusal(string! errorCode) -> int
 static Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure.operator !=(Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure? left, Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure.operator ==(Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure? left, Kazo.Os.Server.Contracts.Proxy.ProxyStreamClosure? right) -> bool
 static Kazo.Os.Server.Contracts.Proxy.ProxyStreamException.FromCloseReason(string? reason) -> Kazo.Os.Server.Contracts.Proxy.ProxyStreamException!
@@ -1142,21 +1228,30 @@ static Kazo.Os.Server.Contracts.Versioning.VersioningContractsJsonContext.Defaul
 ~Kazo.Os.Server.Contracts.Identity.IdentityContractsJsonContext.String.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<string>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.Boolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ByteArray.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<byte[]>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.DateTimeOffset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTimeOffset>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.Guid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Guid>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.IReadOnlyListInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<int>>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.IReadOnlyListProxyAppPorts.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts>>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.IReadOnlyListProxyAuditEntry.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry>>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.IReadOnlyListProxyHeader.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Kazo.Os.Server.Contracts.Proxy.ProxyHeader>>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.IReadOnlyListString.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<string>>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.Int32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.Int64.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<long>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.NullableDateTimeOffset.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.DateTimeOffset?>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.NullableGuid.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Guid?>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.NullableInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int?>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyAppPorts.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyAppPorts>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyAuditEntry.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyAuditEntry>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyAuditResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyAuditResponse>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyErrorResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyErrorResponse>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyGrantIssueRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssueRequest>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyGrantIssued.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyGrantIssued>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyHeader.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyHeader>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyHttpRequest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyHttpRequest>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyHttpResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyHttpResponse>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyIdentityDecision.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDecision>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyIdentityDuration.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyIdentityDuration>
+~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyIdentityLimits.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyIdentityLimits>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyPolicyResponse.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyPolicyResponse>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyProtocol.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyProtocol>
 ~Kazo.Os.Server.Contracts.Proxy.ProxyContractsJsonContext.ProxyStreamOpened.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.Server.Contracts.Proxy.ProxyStreamOpened>

@@ -33,6 +33,10 @@ internal static class RemoteOps
     public const string LogSite = "log.site";
     public const string NotificationPost = "notify.post";
 
+    // User events (ADR 0254): a write is posted, a read waits for its lines.
+    public const string UserEventWrite = "uev.write";
+    public const string UserEventRead = "uev.read";
+
     // Clock.
     public const string ClockDelay = "clock.delay";
 
@@ -70,6 +74,10 @@ internal static class RemoteOps
     public const string CatalogHandlers = "cat.handlers";
     public const string CatalogDefaults = "cat.defaults";
     public const string CatalogSetDefault = "cat.setdef";
+    public const string CatalogFileType = "cat.filetype";
+
+    // The program a process was launched to run (ADR 0289 §4); its launch is in the start message.
+    public const string ProgramRefuse = "prg.refuse";
     public const string ServiceStart = "svc.start";
     public const string ServiceStop = "svc.stop";
     public const string ServiceGetMode = "svc.getmode";
@@ -100,6 +108,7 @@ internal static class RemoteOps
     public const string IntentReveal = "int.reveal";
     public const string IntentOpenUri = "int.uri";
     public const string IntentShowSettings = "int.settings";
+    public const string IntentShowSettingsPage = "int.settings-page";
     public const string IntentSend = "int.send";
     public const string ClipboardGetText = "clip.get";
     public const string ClipboardSetText = "clip.set";

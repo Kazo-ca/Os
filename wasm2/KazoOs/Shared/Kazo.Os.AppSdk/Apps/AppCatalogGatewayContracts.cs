@@ -50,14 +50,31 @@ public interface IAppCatalogGateway
     /// never written here. Needs <c>file-associations.read</c> and <c>filesystem.user-home.write</c>.
     /// </summary>
     /// <param name="target">Extension with its dot (<c>.md</c>) or media type (<c>x-scheme-handler/https</c>).</param>
-    /// <param name="action"><c>open</c> or <c>edit</c>.</param>
-    /// <param name="appId">New default, which must declare the target and action; <see langword="null"/> removes the user's choice.</param>
+    /// <param name="action"><c>open</c>, <c>edit</c> or <c>execute</c> (a program run by its path in a shell, ADR 0289 §5).</param>
+    /// <param name="appId">
+    /// New default, which must declare the target and action; <see langword="null"/> removes the user's
+    /// choice. A window app, or also a command for <c>execute</c>.
+    /// </param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <exception cref="AppGatewayAccessDeniedException">The app lacks one of the two capabilities.</exception>
     /// <exception cref="NotSupportedException">The gateway predates ADR 0121.</exception>
     ValueTask<KazoDefaultHandlerStatus> SetUserDefaultHandlerAsync(
         string target, string action, string? appId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("This catalog gateway cannot change the default handlers.");
+
+    /// <summary>
+    /// Finds the MIME type of a file from its first bytes and its extension, as the shell does for a
+    /// program (ADR 0289 §5): the format detectors of the features, then the type an installed app
+    /// declares for the extension.
+    /// </summary>
+    /// <param name="header">The first bytes of the file; only the first 64 count.</param>
+    /// <param name="extension">The extension with its dot, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">Cancels the detection.</param>
+    /// <returns>The type, or <see langword="null"/> when it is unknown or the extension contradicts the header.</returns>
+    /// <exception cref="NotSupportedException">The gateway predates ADR 0289.</exception>
+    ValueTask<string?> GetFileTypeAsync(
+        ReadOnlyMemory<byte> header, string? extension, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This catalog gateway cannot find the type of a file.");
 }
 
 /// <summary>Installation state of an app for the session user (ADR 0048, section 4).</summary>
@@ -82,7 +99,14 @@ public enum KazoAppInstallState
     /// An asset of the app did not match the hash of its manifest when first read (ADR 0098 §5); the
     /// asset was refused. <see cref="KazoAppInstallInfo.Problem"/> names it.
     /// </summary>
-    Damaged = 4
+    Damaged = 4,
+
+    /// <summary>
+    /// Installed, but a feature an administrator disabled for every user (ADR 0288): the feature itself,
+    /// one of its entry points, or an app that needs it. It does not run until the feature is enabled
+    /// again (<see cref="IAppManagementGateway.EnableFeatureAsync"/>).
+    /// </summary>
+    Disabled = 5
 }
 
 /// <summary>Which <c>apps.config</c> file an uninstall or reinstall writes (ADR 0048, section 3).</summary>
@@ -158,6 +182,32 @@ public interface IAppManagementGateway
     async ValueTask<KazoUninstallReport> UninstallWithReportAsync(
         string appId, KazoInstallScope scope, CancellationToken cancellationToken = default) =>
         new(await UninstallAsync(appId, scope, cancellationToken).ConfigureAwait(false), []);
+
+    /// <summary>
+    /// Disables a feature for every user without uninstalling it (ADR 0288): it, its entry points and
+    /// the apps that need it stop and no longer show, but its files, data, roles and permissions stay.
+    /// <see cref="PlanUninstallAsync"/> tells beforehand which apps and processes it stops. An
+    /// administrator must authenticate, unless the process already runs as root.
+    /// </summary>
+    /// <param name="featureId">Exact ID of a feature (ADR 0260).</param>
+    /// <param name="cancellationToken">Cancels the authentication and the write.</param>
+    /// <exception cref="InvalidOperationException">The ID is not a feature, or a system app needs it.</exception>
+    /// <exception cref="NotSupportedException">The gateway predates ADR 0288.</exception>
+    ValueTask<KazoDisableReport> DisableFeatureAsync(string featureId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This app-management gateway cannot disable a feature.");
+
+    /// <summary>
+    /// Enables a disabled feature again (ADR 0288), with its entry points and the apps that need it,
+    /// and starts their automatic services for the session user. An administrator must authenticate,
+    /// unless the process already runs as root.
+    /// </summary>
+    /// <param name="featureId">Exact ID of a feature (ADR 0260).</param>
+    /// <param name="cancellationToken">Cancels the authentication and the write.</param>
+    /// <returns>Every app enabled again, dependencies first; empty when the feature was not disabled.</returns>
+    /// <exception cref="InvalidOperationException">The ID is not a feature.</exception>
+    /// <exception cref="NotSupportedException">The gateway predates ADR 0288.</exception>
+    ValueTask<IReadOnlyList<string>> EnableFeatureAsync(string featureId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This app-management gateway cannot enable a feature.");
 
     /// <summary>Reads <c>/etc/kazoos/app-sources.config</c> (ADR 0182 §3).</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -368,6 +418,11 @@ public sealed record KazoRunningProcessInfo(long Pid, string AppId, string Name,
 /// <param name="AppIds">Every app it removes, dependents first, then the app itself.</param>
 /// <param name="RunningProcesses">The running processes of those apps, which the uninstall stops.</param>
 public sealed record KazoUninstallPlan(IReadOnlyList<string> AppIds, IReadOnlyList<KazoRunningProcessInfo> RunningProcesses);
+
+/// <summary>What disabling a feature did (ADR 0288).</summary>
+/// <param name="AppIds">Every app disabled, dependents first, then the feature itself.</param>
+/// <param name="StoppedProcesses">The processes it stopped, each marked when it was forced after its grace period.</param>
+public sealed record KazoDisableReport(IReadOnlyList<string> AppIds, IReadOnlyList<KazoRunningProcessInfo> StoppedProcesses);
 
 /// <summary>What an uninstall did (ADR 0097, section 5).</summary>
 /// <param name="AppIds">Every app uninstalled, dependents first.</param>

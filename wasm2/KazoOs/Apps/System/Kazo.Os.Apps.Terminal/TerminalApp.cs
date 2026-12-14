@@ -39,7 +39,40 @@ public sealed class TerminalApp : AppDefinition
 
     /// <inheritdoc />
     public override IReadOnlyList<string> Capabilities =>
-        [AppCapabilities.AppsLaunch, AppCapabilities.FileSystemUserHomeRead, AppCapabilities.FileSystemUserHomeWrite, AppCapabilities.FileSystemSystemRead, AppCapabilities.ProcessList, AppCapabilities.ProcessManage, AppCapabilities.NotificationsPost, AppCapabilities.ShellHost];
+    [
+        AppCapabilities.AppsLaunch,
+        AppCapabilities.FileSystemUserHomeRead,
+        AppCapabilities.FileSystemUserHomeWrite,
+        AppCapabilities.FileSystemSystemRead,
+        AppCapabilities.ProcessList,
+        AppCapabilities.ProcessManage,
+        AppCapabilities.NotificationsPost,
+        AppCapabilities.ShellHost,
+        // ADR 0252 §1 (ADR 0246): the permissions of Os-x86 the Terminal uses, declared as BoxedWine
+        // does: running a console program in a tab, and opening a console in a VM of the user.
+        X86ProgramsLaunch,
+        X86VmUse,
+    ];
+
+    /// <summary>The Feature of Os-x86, an optional dependency of the Terminal (ADR 0252 §1).</summary>
+    public const string X86FeatureId = "ca.kazo.x86";
+
+    /// <summary>The lowest version of Os-x86 whose <c>Ix86</c> runs console programs.</summary>
+    public const string X86MinimumVersion = "0.1.0";
+
+    /// <summary>The permission of Os-x86 that <c>Ix86.RunProgramAsync</c> requires (normal).</summary>
+    public const string X86ProgramsLaunch = "x86.programs.launch";
+
+    /// <summary>The permission of Os-x86 that <c>Ix86.GetVmsAsync</c> and <c>OpenConsoleAsync</c> require (normal).</summary>
+    public const string X86VmUse = "x86.vm.use";
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// ADR 0252 §1: the Terminal is the only system app of Kazo that uses a Feature. Optional: without
+    /// Os-x86, it works as before (ADR 0262 §3).
+    /// </remarks>
+    public override IReadOnlyList<AppDependencyManifest> Dependencies =>
+        [new(X86FeatureId, X86MinimumVersion, Optional: true)];
 
     /// <inheritdoc />
     public override bool SingleInstancePerUser => true;

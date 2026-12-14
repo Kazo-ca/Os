@@ -938,12 +938,42 @@ internal sealed class RemoteProcessSession
                 AppIntentResult result = await c.Intents.ShowAppSettingsAsync(a.GetString("id"), cancellationToken).ConfigureAwait(false);
                 return writer => WireCodec.WriteIntentResult(writer, result);
             }
+            case RemoteOps.IntentShowSettingsPage:
+            {
+                AppIntentResult result = await c.Intents.ShowSettingsPageAsync(a.GetString("id"), cancellationToken).ConfigureAwait(false);
+                return writer => WireCodec.WriteIntentResult(writer, result);
+            }
             case RemoteOps.IntentSend:
             {
                 AppIntentResult result = await c.Intents.SendIntentAsync(
                     a.GetString("id"), a.GetOptionalString("pl"), a.GetOptionalString("app"),
                     a.TryGetProperty("rm", out _) && a.GetFlag("rm"), cancellationToken).ConfigureAwait(false);
                 return writer => WireCodec.WriteIntentResult(writer, result);
+            }
+            case RemoteOps.UserEventWrite:
+                c.UserEvents.Write(WireCodec.ReadUserEvent(a));
+                return static _ => { };
+            case RemoteOps.CatalogFileType:
+            {
+                string? mediaType = await c.Catalog
+                    .GetFileTypeAsync(a.GetProperty("h").GetBytesFromBase64(), a.GetOptionalString("e"), cancellationToken)
+                    .ConfigureAwait(false);
+                return writer =>
+                {
+                    if (mediaType is not null)
+                    {
+                        writer.WriteString("mt", mediaType);
+                    }
+                };
+            }
+            case RemoteOps.ProgramRefuse:
+                await c.Program.RefuseAsync(a.GetString("r"), cancellationToken).ConfigureAwait(false);
+                return static _ => { };
+            case RemoteOps.UserEventRead:
+            {
+                IReadOnlyList<Kazo.Os.AppSdk.UserEvents.KazoUserEventEntry> entries =
+                    await c.UserEvents.ReadAsync(WireCodec.ReadUserEventFilter(a), cancellationToken).ConfigureAwait(false);
+                return writer => WireCodec.WriteUserEventEntries(writer, entries);
             }
             case RemoteOps.ClipboardGetText:
             {

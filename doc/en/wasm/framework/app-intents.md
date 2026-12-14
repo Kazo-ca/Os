@@ -59,6 +59,21 @@ App ──KazoApps.*Async──► IAppIntentGateway ──► AppIntentDispatch
   `IntentReceived` on its context, like a `GApplication` that receives the
   command line of a second launch; a launch with arguments but
   no intent arrives as a `LaunchApp` activation.
+- **Marked sender** ([ADR 0253](../dev/adr/0253-marked-sender-on-launch-and-open.md),
+  [ADR 0291](../dev/adr/0291-marked-sender-adjustments.md)): the OS puts a
+  `KazoIntentSender(AppId, UserId, Kind)` on every launch
+  (`IAppExecutionContext.Sender`, even without an intent;
+  `TerminalExecutionContext.Sender` for a command) and on every delivered intent
+  (`AppIntentDelivery.Sender`, of which `SenderAppId` is the alias). `Kind` is `App`
+  (an SDK call), `Shell` (a command of a shell, with the app that holds it), `Desktop`
+  (the file explorer, the desktop, or `org.kazoos.shell` for the Start menu, the
+  taskbar and the mobile screen), `Notification` (the app that posted the
+  notification) or `System` (`org.kazoos.system`: automatic start, services). It is
+  taken from what the OS knows (`CallerAppId`), never from the arguments. It is for
+  the logs only: `/var/log/syslog` receives
+  `apps: launched <app> by <kind>:<appId> user=<id>`, except for a command of a shell
+  with no program, and the user's journal receives `sender` and `sender-kind`. No
+  permission reads it.
 - **Web Workers**: operations `int.edit`, `int.reveal`, `int.uri`,
   `int.settings`, `int.send`; the starting intent travels in the start
   message (`it`) and an intent delivered later in an `intent` message

@@ -66,8 +66,7 @@ public static class AppDefinitionMapper
             Intents = [.. definition.Intents],
             Dependencies = [.. definition.Dependencies],
             Assets = [.. definition.Assets],
-            FileHandlers = [.. definition.FileHandlers.Select(handler => new FileHandlerManifest(
-                handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority))],
+            FileHandlers = ToFileHandlers(definition.FileHandlers),
             Terminal = terminal is null
                 ? null
                 : new TerminalCommandManifest(terminal.Name, [.. terminal.Aliases ?? []], terminal.Usage),
@@ -151,6 +150,8 @@ public static class AppDefinitionMapper
             ProvidedServices = ToProvidedServices(definition),
             // ADR 0282 §1: the types of network drive the feature provides.
             DriveProviders = ToDriveProviders(definition),
+            // ADR 0251 §1: the classes that recognize program files.
+            FormatDetectors = ToFormatDetectors(definition),
             // ADR 0246 §1: the permissions it declares, under its prefix.
             CapabilityPrefix = definition.CapabilityPrefix,
             ProvidedCapabilities = definition.ProvidedCapabilities is not { Count: > 0 } declared
@@ -210,7 +211,8 @@ public static class AppDefinitionMapper
                 Dependencies = [],
                 // One package: the assets are the feature's, so a child's icon is declared.
                 Assets = [.. definition.Assets],
-                FileHandlers = [],
+                // ADR 0289 §1: the programs an entry point runs (or the files its window opens).
+                FileHandlers = ToFileHandlers(entry.FileHandlers),
                 Terminal = entry.Terminal is { } terminal
                     ? new TerminalCommandManifest(terminal.Name, [.. terminal.Aliases ?? []], terminal.Usage)
                     : null,
@@ -219,6 +221,8 @@ public static class AppDefinitionMapper
                 ServiceStartup = entry.ServiceStartup,
                 SupportsBack = entry.SupportsBack,
                 Window = entry.Window,
+                // ADR 0249 §2: the order and the mobile switch of a settings page.
+                SettingsPage = entry.SettingsPage,
                 Execution = AppExecutionHosts.Resolve(entry.Kind, entry.Execution ?? AppExecutionHost.MainThread),
                 OomScoreAdj = definition.OomScoreAdjust
             });
@@ -272,6 +276,28 @@ public static class AppDefinitionMapper
             };
         })];
     }
+
+    private static IReadOnlyList<AppFormatDetectorManifest>? ToFormatDetectors(FeatureDefinition definition)
+    {
+        IReadOnlyList<FormatDetector> detectors = definition.FormatDetectors
+            ?? throw new InvalidOperationException($"'{definition.GetType().FullName}' returned null FormatDetectors.");
+        return detectors.Count == 0
+            ? null
+            : [.. detectors.Select(declaration =>
+            {
+                ArgumentNullException.ThrowIfNull(declaration);
+                Type type = declaration.Type
+                    ?? throw new InvalidOperationException($"A format detector of '{definition.Id}' has a null Type.");
+                return new AppFormatDetectorManifest(AppProvidedServiceManifest.NameOf(type), [.. declaration.MediaTypes ?? []]);
+            })];
+    }
+
+    private static IReadOnlyList<FileHandlerManifest> ToFileHandlers(IReadOnlyList<FileHandler> handlers) =>
+        [.. handlers.Select(static handler => new FileHandlerManifest(
+            handler.MediaType, [.. handler.Extensions], [.. handler.Actions], handler.Priority)
+        {
+            Icon = handler.Icon
+        })];
 
     /// <summary>
     /// Reads <see cref="AppManifestAttribute.Execution"/> from the definition's class, or

@@ -35,6 +35,32 @@ public sealed partial class DialogCoordinatorTests
     }
 
     [Fact]
+    public async Task The_shell_asks_which_app_runs_a_program_with_the_same_window()
+    {
+        // ADR 0289 §3 (315 A).
+        using DialogCoordinator coordinator = new(new FakeFileDialogService());
+        TestExecutionContext context = new(TestSessionId);
+        Kazo.Os.Platform.Blazor.Dialogs.OpenWithProgramChooser chooser = new(coordinator);
+        Kazo.Os.AppSdk.Programs.ProgramLaunch program = new(
+            "/home/user/prog", "application/x-elf", Kazo.Os.AppSdk.Programs.ProgramDetail.Elf, []);
+
+        Task<Kazo.Os.Platform.Core.Programs.ProgramChoice> picked =
+            chooser.ChooseAsync(context, program, ["org.a", "org.b"], CancellationToken.None).AsTask();
+        ProvidedFileDialogPresentation active = Assert.IsType<ProvidedFileDialogPresentation>(coordinator.ActiveRequest);
+        OpenWithDialogRequest request = Assert.IsType<OpenWithDialogRequest>(active.Request);
+        Assert.True(coordinator.CompleteProvided(active.Id, new OpenWithDialogResult(OpenWithDialogStatus.Selected, "org.b", AlwaysUse: true)));
+        Task<Kazo.Os.Platform.Core.Programs.ProgramChoice> closed =
+            chooser.ChooseAsync(context, program, ["org.a", "org.b"], CancellationToken.None).AsTask();
+        Assert.True(coordinator.CompleteProvided(coordinator.ActiveRequest!.Id, null));
+
+        Assert.Equal(("/home/user/prog", "execute", "application/x-elf"), (request.Path, request.Action, request.MediaType));
+        Assert.Equal(["org.a", "org.b"], request.CandidateAppIds);
+        Kazo.Os.Platform.Core.Programs.ProgramChoice choice = await picked;
+        Assert.Equal((Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus.Selected, "org.b", true), (choice.Status, choice.AppId, choice.AlwaysUse));
+        Assert.Equal(Kazo.Os.Platform.Core.Programs.ProgramChoiceStatus.Cancelled, (await closed).Status);
+    }
+
+    [Fact]
     public async Task A_cancelled_provided_dialog_returns_its_nothing_happened_result()
     {
         using DialogCoordinator coordinator = new(new FakeFileDialogService());

@@ -6,6 +6,8 @@ Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Deconstruct(out string! Extension, out 
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Equals(Kazo.Os.AppSdk.Craft.CraftDocumentFormat? other) -> bool
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Extension.get -> string!
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Extension.init -> void
+Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Icon.get -> string?
+Kazo.Os.AppSdk.Craft.CraftDocumentFormat.Icon.init -> void
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.IsCopy.get -> bool
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.IsCopy.init -> void
 Kazo.Os.AppSdk.Craft.CraftDocumentFormat.IsDefault.get -> bool

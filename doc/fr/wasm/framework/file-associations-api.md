@@ -30,8 +30,10 @@ Les deux fichiers ont le même schéma :
 
 Une entrée qui nomme une app inconnue ou désinstallée est sautée : un choix
 périmé retombe sur le défaut de la machine. Un fichier utilisateur invalide est
-ignoré en entier et jamais réécrit. `open` et `edit` se choisissent
-séparément. L'ordre vaut pour `OpenFile`, `EditFile`, `OpenUri`, `RevealFile`
+ignoré en entier et jamais réécrit. `open`, `edit` et `execute` se choisissent
+séparément. `execute` ne sert qu'aux programmes lancés par leur chemin dans un
+shell, et son app par défaut peut être une commande
+([`programs.md`](programs.md), ADR 0289). L'ordre vaut pour `OpenFile`, `EditFile`, `OpenUri`, `RevealFile`
 (`inode/directory`) et « Ouvrir avec » (le défaut en tête).
 ## API du SDK
 
@@ -40,6 +42,7 @@ séparément. L'ordre vaut pour `OpenFile`, `EditFile`, `OpenUri`, `RevealFile`
 | `KazoApps.GetDefaultHandlersAsync()` | Lignes `KazoFileAssociation(Target, Action, AppId, Layer)` : celles de l'utilisateur, puis celles de la machine. La première ligne d'une cible et d'une action est celle utilisée. | `file-associations.read` |
 | `KazoApps.SetDefaultHandlerAsync(target, appId, action = "open")` | Écrit le choix de l'utilisateur. L'app doit déclarer la cible et l'action. | `file-associations.read`, `filesystem.user-home.write` |
 | `KazoApps.ResetDefaultHandlerAsync(target, action = "open")` | Retire le choix de l'utilisateur. | idem |
+| `KazoApps.GetFileTypeAsync(path)` | Type MIME d'un fichier, trouvé comme le fait le shell : les détecteurs de format, puis les apps installées. `null` si le type est inconnu (ADR 0289). | lecture du fichier |
 
 `KazoDefaultHandlerStatus` : `Changed`, `InvalidTarget`, `InvalidAction`,
 `AppNotFound`, `AppCannotHandle`, `FileInvalid`, `WriteFailed`. Une cible est

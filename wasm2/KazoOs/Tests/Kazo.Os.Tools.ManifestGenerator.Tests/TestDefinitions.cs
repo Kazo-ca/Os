@@ -167,6 +167,31 @@ public sealed class PlainFeatureKindApp : ValidCommandApp
     public override TerminalCommand? Terminal => null;
 }
 
+/// <summary>An ordinary definition that claims the settings page kind, reserved to features (ADR 0249 §2).</summary>
+public sealed class PlainSettingsPageApp : ValidCommandApp
+{
+    public override string Id => "org.kazoos.tests.plain-settings-page";
+    public override AppKind Kind => AppKind.SettingsPage;
+    public override TerminalCommand? Terminal => null;
+}
+
+/// <summary>An app that asks for the permission of a feature it depends on (ADR 0246, Os#642).</summary>
+public class FeatureClientApp : ValidCommandApp
+{
+    public override string Id => "org.kazoos.tests.feature-client";
+    public override IReadOnlyList<string> Capabilities => ["sample.programs.launch"];
+    public override IReadOnlyList<AppDependencyManifest> Dependencies => [new("org.example.feature", "1.0.0")];
+    public override TerminalCommand? Terminal => new("feature-client", "feature-client");
+}
+
+/// <summary>An app that asks for the permission of a feature without depending on one (ADR 0246).</summary>
+public sealed class FeaturePermissionWithoutDependencyApp : FeatureClientApp
+{
+    public override string Id => "org.kazoos.tests.no-dependency";
+    public override IReadOnlyList<AppDependencyManifest> Dependencies => [];
+    public override TerminalCommand? Terminal => new("no-dependency", "no-dependency");
+}
+
 /// <summary>Marked definition, used to check attribute discovery by name.</summary>
 [AppManifest]
 public sealed class MarkedApp : ValidCommandApp

@@ -147,6 +147,17 @@ public sealed record ShowAppSettingsIntent(string TargetAppId) : IAppIntent
 }
 
 /// <summary>
+/// Requests Settings on a page a feature adds to Settings ▸ Features (ADR 0249 §4): Settings opens
+/// with <c>--page=&lt;id&gt;</c>. It is delivered to Settings as <see cref="AppIntentIds.ShowAppSettings"/>.
+/// </summary>
+/// <param name="PageId">The id of the page's entry point, for example <c>ca.kazo.x86.admin</c>.</param>
+public sealed record ShowSettingsPageIntent(string PageId) : IAppIntent
+{
+    /// <inheritdoc />
+    public string IntentId => AppIntentIds.ShowAppSettings;
+}
+
+/// <summary>
 /// Requests that a virtual file be edited (ADR 0096, section 2): resolved among the handlers whose
 /// actions include <c>edit</c>, with the same precedence as <see cref="OpenFileIntent"/>. Without
 /// any <c>edit</c> handler it falls back to <c>open</c>, as <c>xdg-open</c> has no "edit" verb.
@@ -200,9 +211,35 @@ public sealed record CustomIntent(
 /// </summary>
 /// <param name="IntentId">Identifier of the delivered intent.</param>
 /// <param name="PayloadJson">Payload of a <see cref="CustomIntent"/>, when it has one.</param>
-/// <param name="SenderAppId">The app that sent it, when known.</param>
+/// <param name="SenderAppId">
+/// The app that sent it, when known; an alias of <see cref="Sender"/>'s <see cref="KazoIntentSender.AppId"/>
+/// once the OS marked the sender (ADR 0253 §3).
+/// </param>
 public sealed record AppIntentDelivery(string IntentId, string? PayloadJson = null, string? SenderAppId = null)
 {
+    private readonly string? _senderAppId = SenderAppId;
+
+    /// <summary>
+    /// Gets the app that sent it: <see cref="Sender"/>'s app when the OS marked one, otherwise the
+    /// value given at construction.
+    /// </summary>
+    /// <remarks>
+    /// Once <see cref="Sender"/> is set it wins: setting this property (<c>with { SenderAppId = … }</c>)
+    /// then changes nothing visible. Equality compares <see cref="Sender"/> and the value given here.
+    /// </remarks>
+    public string? SenderAppId
+    {
+        get => Sender?.AppId ?? _senderAppId;
+        init => _senderAppId = value;
+    }
+
+    /// <summary>
+    /// Gets the sender the OS marked on this delivery (ADR 0253 §1): who asked, for whom, and how.
+    /// Set by the OS only, for the logs; it never enters a permission decision (ADR 0253 §2).
+    /// <see langword="null"/> when the delivery did not go through the OS's launch path.
+    /// </summary>
+    public KazoIntentSender? Sender { get; init; }
+
     /// <summary>
     /// Gets the arguments of this activation, without <c>argv[0]</c>: what the process would read
     /// from its command line had it been started for this intent (a file path, <c>--select=…</c>,

@@ -93,7 +93,8 @@ public sealed class ShellHostService
         {
             _processes.MarkRunning(process.Pid);
             IAppExecutionContext shellContext = createShellContext(process);
-            ShellSession session = new(shellContext, principal);
+            // ADR 0289 §3: programs are offered to the app first, and "Open with" belongs to its window.
+            ShellSession session = new(shellContext, principal) { HostApp = caller, ProgramHost = options.ProgramHost };
             if (!string.IsNullOrWhiteSpace(options.WorkingDirectory))
             {
                 await TryChangeDirectoryAsync(shellContext, session, options.WorkingDirectory, cancellationToken).ConfigureAwait(false);

@@ -276,6 +276,18 @@ public static class ProxyErrorCode
     /// <c>false</c>, ADR 0233 §2): <c>POST /api/proxy/grants</c> answers it with <c>403</c>.
     /// </summary>
     public const string GrantIssuingDisabled = "GRANT_ISSUING_DISABLED";
+
+    /// <summary>
+    /// A Feature's flow identity may not open this stream (ADR 0255 §2): its decision is <c>Deny</c>,
+    /// expired or does not cover the target, or the target is UDP 53 or IPv6. Close code <c>4003</c>.
+    /// </summary>
+    public const string IdentityDenied = "IDENTITY_DENIED";
+
+    /// <summary>
+    /// The relay holds no decision for the stream's flow identity (ADR 0255 §2): the Feature asks,
+    /// then tries again. Close code <c>4004</c>.
+    /// </summary>
+    public const string IdentityUndecided = "IDENTITY_UNDECIDED";
 }
 
 /// <summary>
@@ -383,7 +395,39 @@ public sealed record ProxyGrantIssueRequest(
     string AppId,
     string UserId,
     IReadOnlyList<string>? RealNetworkPorts,
-    bool Revoked = false);
+    bool Revoked = false)
+{
+    // ADR 0255 §2: init properties, not constructor parameters, so the shipped constructor stays.
+
+    /// <summary>
+    /// Gets the flow identity this request decides for (ADR 0255 §2), or <see langword="null"/> for
+    /// the app's own grant. With an identity, <see cref="RealNetworkPorts"/> is ignored and
+    /// <see cref="ProxyGrantIssueRequest.Revoked"/> withdraws the identity's decision.
+    /// </summary>
+    public string? Identity { get; init; }
+
+    /// <summary>Gets whether the identity's flows are allowed or denied; ignored without <see cref="Identity"/>.</summary>
+    public ProxyIdentityDecision Decision { get; init; }
+
+    /// <summary>
+    /// Gets the targets the decision covers, written <c>host:port</c> (at most 64), or
+    /// <see langword="null"/> or empty for every target.
+    /// </summary>
+    public IReadOnlyList<string>? Scope { get; init; }
+
+    /// <summary>Gets how long the decision lasts.</summary>
+    public ProxyIdentityDuration Until { get; init; }
+
+    /// <summary>
+    /// Gets when a <see cref="ProxyIdentityDuration.Session"/> or <see cref="ProxyIdentityDuration.ProgramEnd"/>
+    /// decision ends; required for both, capped by the server at 24 hours (ADR 0292 §4), ignored for
+    /// <see cref="ProxyIdentityDuration.Always"/>.
+    /// </summary>
+    public DateTimeOffset? ExpiresUtc { get; init; }
+
+    /// <summary>Gets the identity's limits, each capped by the device's policy; defaults when <see langword="null"/>.</summary>
+    public ProxyIdentityLimits? Limits { get; init; }
+}
 
 /// <summary>
 /// The server's answer to <see cref="ProxyGrantIssueRequest"/> (ADR 0233 §1).
@@ -404,7 +448,17 @@ public sealed record ProxyGrantIssued(
     long Revision,
     bool Changed,
     IReadOnlyList<string> RealNetworkPorts,
-    bool Revoked);
+    bool Revoked)
+{
+    /// <summary>Gets the flow identity decided for, or <see langword="null"/> for the app's own grant (ADR 0255 §2).</summary>
+    public string? Identity { get; init; }
+
+    /// <summary>Gets the identity's limits as the server caps them; <see langword="null"/> without an identity.</summary>
+    public ProxyIdentityLimits? Limits { get; init; }
+
+    /// <summary>Gets when the identity's decision ends as the server stored it; <see langword="null"/> for <c>Always</c>.</summary>
+    public DateTimeOffset? ExpiresUtc { get; init; }
+}
 
 /// <summary>
 /// Source-generated JSON context for proxy contracts.
@@ -418,6 +472,9 @@ public sealed record ProxyGrantIssued(
 [JsonSerializable(typeof(ProxyAppPorts))]
 [JsonSerializable(typeof(ProxyGrantIssueRequest))]
 [JsonSerializable(typeof(ProxyGrantIssued))]
+[JsonSerializable(typeof(ProxyIdentityLimits))]
+[JsonSerializable(typeof(ProxyAuditEntry))]
+[JsonSerializable(typeof(ProxyAuditResponse))]
 [JsonSerializable(typeof(ProxyHeader))]
 [JsonSerializable(typeof(ProxyStreamOpened))]
 [JsonSerializable(typeof(IReadOnlyList<int>))]

@@ -86,6 +86,42 @@ public sealed class WireCodecIntentTests
     }
 
     [Fact]
+    public void Intent_delivery_keeps_the_sender_marked_by_the_os()
+    {
+        // ADR 0253 §1: a process in a worker reads the same sender as one on the main thread.
+        KazoIntentSender sender = new("org.kazoos.file-explorer", "4d2c", KazoIntentSenderKind.Desktop);
+        AppIntentDelivery delivery = new(AppIntentIds.OpenUri, SenderAppId: "org.kazoos.file-explorer") { Sender = sender };
+
+        AppIntentDelivery copy = RoundTrip(
+            writer => WireCodec.WriteIntentDelivery(writer, "it", delivery),
+            root => WireCodec.ReadIntentDelivery(root.GetProperty("it")));
+        KazoIntentSender alone = RoundTrip(
+            writer => WireCodec.WriteIntentSender(writer, "sd", sender),
+            root => WireCodec.ReadIntentSender(root.GetProperty("sd")));
+
+        Assert.Equal(sender, copy.Sender);
+        Assert.Equal("org.kazoos.file-explorer", copy.SenderAppId);
+        Assert.Equal(sender, alone);
+    }
+
+    [Fact]
+    public void A_sender_kind_this_os_does_not_know_reads_as_the_system()
+    {
+        KazoIntentSender read = RoundTrip(
+            writer =>
+            {
+                writer.WriteStartObject("sd");
+                writer.WriteString("a", "org.example.forged");
+                writer.WriteString("u", "4d2c");
+                writer.WriteNumber("k", 99);
+                writer.WriteEndObject();
+            },
+            root => WireCodec.ReadIntentSender(root.GetProperty("sd")));
+
+        Assert.Equal(KazoIntentSenderKind.System, read.Kind);
+    }
+
+    [Fact]
     public void Default_handlers_keep_target_action_app_and_layer()
     {
         // ADR 0121: cat.defaults carries both layers to xdg-mime in a worker.
