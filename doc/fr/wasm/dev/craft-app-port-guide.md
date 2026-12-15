@@ -252,6 +252,7 @@ l'app :
 | L'impression passe par le dialogue d'impression du navigateur. | Exception acceptée pour Kazo Word. |
 | L'explorateur ignore un fichier déposé avant que sa vue existe (parcours « insérer une image » instable). | Le test attend la première liste du dossier. |
 | Le sélecteur du navigateur s'ouvre en silence dans un test. | Les parcours Playwright échouent si un sélecteur du navigateur s'ouvre. |
+| Changer d'écran déplace la fenêtre dans un autre document : l'iframe se recharge et perd le document ([ADR 0263](adr/0263-windows-that-stay-on-their-screen.md)). | Le manifeste déclare `canChangeScreen: false` ; une fois l'OS publié avec l'[ADR 0295](adr/0295-apps-that-restart-to-change-screen.md), `screenChange: "restart"` à la place : l'OS relance l'app sur l'autre écran avec son dernier fichier, et l'app peut y déposer son état ([`restarting-apps.md`](restarting-apps.md)). |
 | Un fichier poussé de plus de 50 Mo déclenche un avertissement GitHub (refus au-delà de 100 Mo). | Le `.wasm` de WordCraft (60 Mo) passe ; un `.wasm` de plus de 100 Mo demande une autre décision (LFS ou téléchargement), à poser à Benoit. |
 
 ## 6. Ce qui reste partagé entre les apps

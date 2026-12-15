@@ -4665,7 +4665,9 @@ Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.SnapLeft = 10 -> Kazo.Os.Platfo
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.SnapRight = 11 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.SwitchNext = 0 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.SwitchPrevious = 1 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
+Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.ToggleAlwaysOnTop = 16 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.ToggleFullScreen = 12 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
+Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.ToggleHostDesktop = 15 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.ToggleMaximize = 9 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowKeyboardAction.WindowMenu = 3 -> Kazo.Os.Platform.Core.Shell.WindowKeyboardAction
 Kazo.Os.Platform.Core.Shell.WindowManagerSettingsDocuments
@@ -5161,6 +5163,7 @@ const Kazo.Os.Platform.Core.Shell.PlatformEnvironmentPolicy.NarrowViewportThresh
 const Kazo.Os.Platform.Core.Shell.ScreenGeometry.MinimumHeight = 150 -> int
 const Kazo.Os.Platform.Core.Shell.ScreenGeometry.MinimumWidth = 200 -> int
 const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.DocumentId = "screens" -> string!
+const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowsGroup = "host-windows" -> string!
 const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.MaxScreenNumber = 9 -> int
 const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.OpenKey = "open" -> string!
 const Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.PrimaryTaskbarAll = "all" -> string!
@@ -6515,9 +6518,12 @@ static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.Document.get -> Kazo
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.FormatOpenScreens(System.Collections.Generic.IEnumerable<int>! numbers) -> string!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.FormatPrimaryTaskbar(Kazo.Os.Platform.Core.Shell.PrimaryTaskbarMode mode) -> string!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.GeometryQualifiedKey(int number) -> string!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowQualifiedKey(string! appId) -> string!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.HostWindowsDocument(System.Collections.Generic.IEnumerable<string!>! appIds) -> Kazo.Os.Platform.Core.Settings.OsSettingsDocument!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.OpenQualifiedKey.get -> string!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.PrimaryTaskbarQualifiedKey.get -> string!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.ReadGeometries(Kazo.Os.Simulation.Abstractions.Settings.LayeredConfigSnapshot! snapshot) -> System.Collections.Generic.IReadOnlyDictionary<int, Kazo.Os.Platform.Core.Shell.ScreenGeometry>!
+static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.ReadHostWindowGeometry(Kazo.Os.Simulation.Abstractions.Settings.LayeredConfigSnapshot! snapshot, string! appId) -> Kazo.Os.Platform.Core.Shell.ScreenGeometry?
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.ReadOpenScreens(Kazo.Os.Simulation.Abstractions.Settings.LayeredConfigSnapshot! snapshot) -> System.Collections.Generic.IReadOnlyList<int>!
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.ReadPrimaryTaskbar(Kazo.Os.Simulation.Abstractions.Settings.LayeredConfigSnapshot! snapshot) -> Kazo.Os.Platform.Core.Shell.PrimaryTaskbarMode
 static Kazo.Os.Platform.Core.Shell.ScreensSettingsDocuments.Schema.get -> Kazo.Os.Simulation.Abstractions.Settings.SettingsSchema!

@@ -540,7 +540,7 @@ public sealed class ScreenService : IAsyncDisposable
 
     private async Task<ScreenOpenResult> OpenNumberAsync(DisplayId? requested, bool notifyBlocked, CancellationToken cancellationToken)
     {
-        DisplayId id = requested is { IsPrimary: false } wanted && !_runtime.Displays.Contains(wanted)
+        DisplayId id = requested is { IsPrimary: false, IsHost: false } wanted && !_runtime.Displays.Contains(wanted)
             ? wanted
             : _runtime.NextDisplayId;
         if (id.Number > ScreensSettingsDocuments.MaxScreenNumber)

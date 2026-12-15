@@ -809,6 +809,21 @@
   <data name="WindowMenu.ScreenChangeRefused.Title" xml:space="preserve">
     <value>“{0}” stays on its screen</value>
   </data>
+  <data name="WindowMenu.ScreenChangeNeedsRestart" xml:space="preserve">
+    <value>To send “{0}” to another screen, use “Other screen” in its window menu: the app restarts there.</value>
+  </data>
+  <data name="WindowRestart.Confirm" xml:space="preserve">
+    <value>“{0}” must restart to change place. Anything not saved will be lost.</value>
+  </data>
+  <data name="WindowMenu.ShowOnHostDesktop" xml:space="preserve">
+    <value>Show on the computer's desktop</value>
+  </data>
+  <data name="WindowMenu.AlwaysOnTop" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="WindowMenu.ReturnToDesktop" xml:space="preserve">
+    <value>Bring back into Kazo OS</value>
+  </data>
   <data name="WindowMenu.OtherScreen" xml:space="preserve">
     <value>Other screen</value>
   </data>

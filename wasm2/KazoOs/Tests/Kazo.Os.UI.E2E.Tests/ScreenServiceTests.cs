@@ -176,12 +176,13 @@ public sealed class ScreenServiceTests(ITestOutputHelper output)
             ILocator editor = page.Locator("article.window-host.is-focused");
             await Assertions.Expect(editor).ToBeVisibleAsync();
 
-            // ADR 0179 §4: right click on Maximize opens snap, full screen and « Other screen ».
+            // ADR 0179 §4: right click on Maximize opens snap, full screen and « Other screen »,
+            // with « Show on the computer's desktop » beside it (ADR 0294 §6).
             await editor.Locator(".chrome-button-maximize").ClickAsync(new() { Button = MouseButton.Right });
             ILocator maximizeMenu = page.Locator("[data-context-menu='window-maximize-menu'][data-menu-level='0']");
             await Assertions.Expect(maximizeMenu).ToBeVisibleAsync();
             Assert.Equal(
-                ["Snap left", "Snap right", "Full screen (Linux keys)", "Other screen"],
+                ["Snap left", "Snap right", "Full screen (Linux keys)", "Show on the computer's desktop", "Other screen"],
                 await maximizeMenu.Locator(".kazo-context-menu-title").AllInnerTextsAsync());
             await page.Keyboard.PressAsync("Escape");
             await Assertions.Expect(maximizeMenu).ToHaveCountAsync(0);

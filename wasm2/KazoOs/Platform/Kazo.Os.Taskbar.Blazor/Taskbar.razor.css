@@ -154,6 +154,20 @@
     opacity: 0.62;
 }
 
+/* ADR 0294 §3: a window shown on the computer's desktop keeps its button here, marked « hors du bureau ». */
+.taskbar-item.is-on-host-desktop {
+    border-style: dashed;
+}
+
+.item-host-desktop-mark {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    margin-inline-start: auto;
+    color: var(--kos-accent, currentColor);
+    opacity: 0.9;
+}
+
 .item-icon,
 .clock-icon,
 .logout-icon {

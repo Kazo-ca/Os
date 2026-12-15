@@ -270,14 +270,19 @@ public sealed class WindowLaunchCoordinator
             }
 
             // ADR 0263: a window that cannot change screen opens on screen 1, even from the Start
-            // menu of a secondary screen (the portal would reload its iframe).
-            if (!_windows.Displays.Contains(display) || !options.CanChangeScreen)
+            // menu of a secondary screen (the portal would reload its iframe). A host screen shows one
+            // window only (ADR 0294 §2): a new window asked there opens on screen 1 too.
+            // An app restarted on the host desktop (ADR 0295 §4) is asked on its empty host screen: the
+            // runtime opens it on screen 1 and shows it there at once, so it is placed for screen 1.
+            bool toEmptyHost = IsEmptyHost(display);
+            if ((!_windows.UserDisplays.Contains(display) && !toEmptyHost) || !options.CanChangeScreen)
             {
                 display = DisplayId.Primary;
             }
 
-            WindowBounds workArea = _windows.GetWorkArea(display);
-            int cascadeIndex = _windows.Windows.Count(window => window.DisplayId == display) % 8;
+            DisplayId placement = toEmptyHost ? DisplayId.Primary : display;
+            WindowBounds workArea = _windows.GetWorkArea(placement);
+            int cascadeIndex = _windows.Windows.Count(window => window.DisplayId == placement) % 8;
             WindowBounds bounds = saved is null
                 ? InitialBounds(options, cascadeIndex, workArea)
                 : RestoredBounds(options, saved.Width, saved.Height, cascadeIndex, workArea);
@@ -359,6 +364,7 @@ public sealed class WindowLaunchCoordinator
             options.ShowInTaskbar)
         {
             CanChangeScreen = options.CanChangeScreen,
+            RestartsToChangeScreen = options.ScreenChange == WindowScreenChange.Restart,
         };
     }
 
@@ -448,6 +454,12 @@ public sealed class WindowLaunchCoordinator
             }
         }
     }
+
+    /// <summary>Whether <paramref name="display"/> is a host screen that shows no window yet (ADR 0294 §2).</summary>
+    private bool IsEmptyHost(DisplayId display) =>
+        _windows.Displays.Contains(display)
+        && _windows.GetDisplayKind(display) != DisplayKind.Screen
+        && _windows.GetHostedWindow(display) is null;
 
     private bool FocusExisting(WindowOwnerId ownerInstanceId)
     {

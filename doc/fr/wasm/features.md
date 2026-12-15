@@ -140,6 +140,17 @@ Cette section liste ce qui est publié dans la branche `main` et en ligne.
   [`drag-between-screens.md`](dev/drag-between-screens.md))
 - **Fenêtres détachées** : une application peut afficher son contenu dans une
   vraie fenêtre séparée du navigateur. ([`detached-display-windows.md`](dev/detached-display-windows.md))
+- **App sur le bureau de l'ordinateur** : une fenêtre d'app sort de l'onglet de
+  Kazo OS dans une fenêtre du navigateur à elle, avec le titre et l'icône de
+  l'app, ou reste toujours au-dessus des autres fenêtres (image dans l'image),
+  par le menu de la fenêtre, le bouton de la barre des tâches ou
+  `Ctrl+Alt+Maj+Haut`/`Bas` ; fermer la fenêtre du navigateur la ramène. Une app
+  à iframe y va en redémarrant, après un avertissement, et peut aussi changer
+  d'écran par le menu. Les apps y accèdent par le SDK.
+  ([`host-desktop-windows.md`](dev/host-desktop-windows.md),
+  [`restarting-apps.md`](dev/restarting-apps.md),
+  [ADR 0294](dev/adr/0294-app-windows-on-the-host-desktop.md),
+  [ADR 0295](dev/adr/0295-apps-that-restart-to-change-screen.md))
 
 ### Interface mobile
 
@@ -235,6 +246,9 @@ Cette section liste ce qui est publié dans la branche `main` et en ligne.
   de l'app qui l'ouvre, ou l'icône de document qu'elle déclare (`icon` dans un
   `fileHandler`), dans l'explorateur, sur le bureau et dans les boîtes de dialogue.
   ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
+- **Icônes de document des apps** : Word, Spreadsheets, Pdf, Deck, Photo, Vector
+  et Fig déclarent une icône de document pour leurs types de fichier, à partir de
+  Kazo OS 3.7.0. ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
 - **Sauvegarde et restauration** de toute la machine dans une archive
   téléchargée. ([`system-backup.md`](dev/system-backup.md))
 
@@ -533,7 +547,7 @@ servent. Une ligne par ADR, avec la version de Kazo OS qui l'a livrée.
 | Section « Fonctionnalités » des Paramètres | Paramètres liste les Features installées et affiche les pages qu'elles fournissent, selon le rôle de l'usager. Code livré par le chantier `feature/21` (groupe « Fonctionnalités » et page « Fonctionnalités installées », point d'entrée `SettingsPage`, `KazoSettingsPageBase`, page dans son propre processus sous Paramètres, `KazoApps.ShowSettingsPageAsync` ; [`feature-settings-pages.md`](framework/feature-settings-pages.md)). Désactiver une Feature ne la désinstalle plus : un administrateur l'arrête et la cache pour toute la machine, avec ses enfants et les apps qui en dépendent, par Paramètres ou `sudo kazopkg disable`, puis la réactive (chantier `feature/23`). | [0249](dev/adr/0249-settings-features-section.md), [0285](dev/adr/0285-settings-features-section-adjustments.md), [0288](dev/adr/0288-disable-a-feature-without-uninstalling-it.md) | 3.7.0 |
 | Persistance et éviction du stockage | L'OS demande au navigateur de ne pas effacer son stockage, affiche le quota et avertit quand le navigateur a tout de même effacé des données. Code livré par le chantier `feature/19` (`KazoStorage`, `persist()` une fois par origine, détection d'éviction avant l'ouverture des bases, témoins des Features, Paramètres ▸ Système ▸ Stockage, `df` ; [`system-administration.md`](framework/system-administration.md#stockage-du-navigateur-kazostorage-adr-0250)). | [0250](dev/adr/0250-storage-persistence-and-eviction.md) | 3.5.0 |
 | Route du shell vers les apps à capacité d'exécution | `./programme.exe` au terminal est typé par le détecteur de format d'une Feature puis confié à l'app qui déclare `execute` pour ce type MIME, sans bit d'exécution ni lecture comme script. Code livré par le chantier `feature/25` (`FormatDetectors`, `KazoProgram`, `KazoShellOptions.ProgramHost`, app par défaut d'`execute`, scripts du shell protégés ; [`programs.md`](framework/programs.md)). | [0251](dev/adr/0251-shell-route-to-execute-capable-apps.md), [0289](dev/adr/0289-shell-route-adjustments.md) | 3.7.0 |
-| Le Terminal affiche un programme invité | Un programme console d'une Feature (shell Linux, programme DOS texte) s'affiche dans le Terminal de Kazo : couleurs par cellule, touches de fonction, Ctrl+C au programme. Code livré par le chantier `feature/26` : mode flux de la session plein écran, `KazoVtConsole`, F1 à F12, Insert et accord Échap, Ctrl+Pause, `./programme.exe` console lancé dans l'onglet par Os-x86, onglets de session Os-x86 ([`terminal-api.md`](framework/terminal-api.md)). | [0252](dev/adr/0252-terminal-shows-a-guest-program.md), [0290](dev/adr/0290-terminal-guest-program-adjustments.md) | 3.7.0 |
+| Le Terminal affiche un programme invité | Un programme console d'une Feature (shell Linux, programme DOS texte) s'affiche dans le Terminal de Kazo : couleurs par cellule, touches de fonction, Ctrl+C au programme. Code livré par le chantier `feature/26` : mode flux de la session plein écran, `KazoVtConsole`, F1 à F12, Insert et accord Échap, Ctrl+Pause, `./programme.exe` console lancé dans l'onglet par Os-x86, onglets de session Os-x86 ([`terminal-api.md`](framework/terminal-api.md)). | [0252](dev/adr/0252-terminal-shows-a-guest-program.md), [0290](dev/adr/0290-terminal-guest-program-adjustments.md) | 3.7.0 (OS publié : 3.8.0, [#678](https://github.com/Kazo-ca/Os/issues/678)) |
 | Expéditeur marqué | Une app lancée ou un fichier ouvert par une autre app connaît l'expéditeur, marqué par l'OS, pour son journal. Code livré par le chantier `feature/27` : `IAppExecutionContext.Sender` à chaque lancement, `AppIntentDelivery.Sender`, sortes `App`, `Shell`, `Desktop`, `Notification` et `System`, ligne `apps: launched` de `/var/log/syslog`, `sender-kind` dans le journal de l'usager ([`app-intents.md`](framework/app-intents.md)). | [0253](dev/adr/0253-marked-sender-on-launch-and-open.md), [0291](dev/adr/0291-marked-sender-adjustments.md) | 3.7.0 |
 | Événements par usager | Un journal d'événements par usager (permission accordée, mise à jour, conflit résolu), visible par l'usager et les administrateurs. Code livré par le chantier `feature/22` (`/var/log/users/<id>/events.log` en `0600` dans un dossier `0711`, `KazoEvents.Write` et `ReadAsync` avec la capacité normale `events.write`, sujet par événement, événements écrits par l'OS pour une permission accordée ou refusée, un rôle, une app installée pour soi et un conflit de synchronisation et une opération de Feature authentifiée (`AuthenticateAsync(opération, portée, sujet)`), débit limité comme journald, journal supprimé avec le compte, `KazoUserAccounts.ReadEventsAsync` pour un administrateur (une authentification par processus, `events.read-other` dans `auth.log`), onglet « Mes événements » de l'Error Log Viewer avec un sélecteur d'usager pour un administrateur ; [`app-log-files.md`](framework/app-log-files.md#événements-dusager-adr-0254)). | [0254](dev/adr/0254-per-user-events.md) | 3.7.0 |
 | Relais : identités et décisions d'une Feature | Le relais du serveur accepte d'une Feature une identité par flux, une décision et des limites, et journalise par identité. Code livré par le chantier `feature/28` : `KazoTcpConnectOptions.FlowIdentity`, `KazoRelayIdentities.DecideAsync` et `RevokeAsync`, refus `4003`/`4004` (`RelayIdentityDenied`, `RelayIdentityUndecided`), UDP 53 et IPv6 refusés, limites par identité, `KazoRelayAudit.ReadAsync` et `GET /api/proxy/audit` ([`server-network-relay.md`](dev/server-network-relay.md#identités-de-flux-dune-feature-adr-0255-adr-0292)). | [0255](dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [0292](dev/adr/0292-relay-feature-identities-adjustments.md) | 3.7.0 |
@@ -551,7 +565,6 @@ dans `main`, le lien mène à sa PR.
 | Changer d'utilisateur | Ouvrir une autre session sans fermer la première. Reste grisé dans le menu Marche/arrêt par choix de Benoit : une session à la fois, Se déconnecter pour changer de compte. | [0195](dev/adr/0195-start-menu-power-button.md), [0201](dev/adr/0201-switch-user-stays-greyed.md) | [#290](https://github.com/Kazo-ca/Os/issues/290) |
 | Adresse de fichier servie à la demande | Une app reçoit une adresse pour lire un gros fichier (audio, vidéo) sans le copier en mémoire, avec lecture partielle pour avancer dans un morceau. Série `storage/base` ; la lecture partielle est faite (chantier 3), l'adresse reste à faire. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Glisser des fichiers vers une app | Contrat public du SDK pour recevoir des fichiers glissés depuis l'explorateur ou le bureau. | À écrire | [#380](https://github.com/Kazo-ca/Os/issues/380) |
-| Icônes de document des apps | Word, Spreadsheets, Pdf, Deck, Photo, Vector et Fig déclarent une icône de document pour leurs types de fichier, après la version de l'OS qui publie la clé `icon`. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
 
 ### Réseau
 

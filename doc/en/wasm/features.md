@@ -136,6 +136,16 @@ This section lists what is released in the `main` branch and online.
   [`drag-between-screens.md`](dev/drag-between-screens.md))
 - **Detached windows**: an application can show its content in a real,
   separate browser window. ([`detached-display-windows.md`](dev/detached-display-windows.md))
+- **App on the computer's desktop**: an app window leaves the Kazo OS tab for a
+  browser window of its own, with the app's title and icon, or stays always on
+  top of the other windows (picture-in-picture), from the window menu, the
+  taskbar button or `Ctrl+Alt+Shift+Up`/`Down`; closing the browser window
+  brings it back. An iframe app goes there by restarting, after a warning, and
+  can also change screen through the menu. Apps reach it through the SDK.
+  ([`host-desktop-windows.md`](dev/host-desktop-windows.md),
+  [`restarting-apps.md`](dev/restarting-apps.md),
+  [ADR 0294](dev/adr/0294-app-windows-on-the-host-desktop.md),
+  [ADR 0295](dev/adr/0295-apps-that-restart-to-change-screen.md))
 
 ### Mobile interface
 
@@ -224,6 +234,9 @@ This section lists what is released in the `main` branch and online.
 - **File-type icons provided by apps**: a file takes the icon of the app that
   opens it, or the document icon it declares (`icon` in a `fileHandler`), in the
   explorer, on the desktop and in the file dialogs.
+  ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
+- **Apps' document icons**: Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig
+  declare a document icon for their file types, from Kazo OS 3.7.0.
   ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
 - **Backup and restore** of the whole machine in a downloaded archive.
   ([`system-backup.md`](dev/system-backup.md))
@@ -514,7 +527,7 @@ One row per ADR, with the Kazo OS version that shipped it.
 | “Features” section of Settings | Settings lists the installed Features and shows the pages they provide, by the user's role. Code delivered by work item `feature/21` (“Features” group and “Installed features” page, `SettingsPage` entry point, `KazoSettingsPageBase`, a page in its own process under Settings, `KazoApps.ShowSettingsPageAsync`; [`feature-settings-pages.md`](framework/feature-settings-pages.md)). Disabling a feature no longer uninstalls it: an administrator stops and hides it for the whole machine, with its children and the apps that depend on it, through Settings or `sudo kazopkg disable`, then enables it again (work item `feature/23`). | [0249](dev/adr/0249-settings-features-section.md), [0285](dev/adr/0285-settings-features-section-adjustments.md), [0288](dev/adr/0288-disable-a-feature-without-uninstalling-it.md) | 3.7.0 |
 | Storage persistence and eviction | The OS asks the browser not to erase its storage, shows the quota and warns when the browser erased data anyway. Code delivered by work item `feature/19` (`KazoStorage`, `persist()` once per origin, eviction detected before the databases open, features' markers, Settings ▸ System ▸ Storage, `df`; [`system-administration.md`](framework/system-administration.md#browser-storage-kazostorage-adr-0250)). | [0250](dev/adr/0250-storage-persistence-and-eviction.md) | 3.5.0 |
 | Shell route to execute-capable apps | `./program.exe` in the terminal is typed by a Feature's format detector, then handed to the app that declares `execute` for that MIME type, without an execute bit nor a script reading. Code delivered by work item `feature/25` (`FormatDetectors`, `KazoProgram`, `KazoShellOptions.ProgramHost`, default app for `execute`, protected shell scripts; [`programs.md`](framework/programs.md)). | [0251](dev/adr/0251-shell-route-to-execute-capable-apps.md), [0289](dev/adr/0289-shell-route-adjustments.md) | 3.7.0 |
-| The Terminal shows a guest program | A Feature's console program (Linux shell, text-mode DOS program) shows in the Kazo Terminal: per-cell colors, function keys, Ctrl+C to the program. Code delivered by work item `feature/26`: stream mode of the full-screen session, `KazoVtConsole`, F1 to F12, Insert and the Escape chord, Ctrl+Pause, a console `./program.exe` run in the tab by Os-x86, Os-x86 session tabs ([`terminal-api.md`](framework/terminal-api.md)). | [0252](dev/adr/0252-terminal-shows-a-guest-program.md), [0290](dev/adr/0290-terminal-guest-program-adjustments.md) | 3.7.0 |
+| The Terminal shows a guest program | A Feature's console program (Linux shell, text-mode DOS program) shows in the Kazo Terminal: per-cell colors, function keys, Ctrl+C to the program. Code delivered by work item `feature/26`: stream mode of the full-screen session, `KazoVtConsole`, F1 to F12, Insert and the Escape chord, Ctrl+Pause, a console `./program.exe` run in the tab by Os-x86, Os-x86 session tabs ([`terminal-api.md`](framework/terminal-api.md)). | [0252](dev/adr/0252-terminal-shows-a-guest-program.md), [0290](dev/adr/0290-terminal-guest-program-adjustments.md) | 3.7.0 (published OS: 3.8.0, [#678](https://github.com/Kazo-ca/Os/issues/678)) |
 | Marked sender | An app launched or a file opened by another app knows the sender, marked by the OS, for its journal. Code delivered by work item `feature/27`: `IAppExecutionContext.Sender` at every launch, `AppIntentDelivery.Sender`, kinds `App`, `Shell`, `Desktop`, `Notification` and `System`, the `apps: launched` line of `/var/log/syslog`, `sender-kind` in the user's journal ([`app-intents.md`](framework/app-intents.md)). | [0253](dev/adr/0253-marked-sender-on-launch-and-open.md), [0291](dev/adr/0291-marked-sender-adjustments.md) | 3.7.0 |
 | Per-user events | A per-user events journal (permission granted, update, conflict resolved), visible by the user and the administrators. Code delivered by work item `feature/22` (`/var/log/users/<id>/events.log` as `0600` in a `0711` directory, `KazoEvents.Write` and `ReadAsync` with the normal capability `events.write`, a subject per event, events written by the OS for a permission granted or refused, a role, an app installed for oneself and a synchronization conflict and an authenticated operation of a feature (`AuthenticateAsync(operation, scope, subject)`), rate limited like journald, journal deleted with the account, `KazoUserAccounts.ReadEventsAsync` for an administrator (one authentication per process, `events.read-other` in `auth.log`), "My events" tab of the Error Log Viewer with a user picker for an administrator; [`app-log-files.md`](framework/app-log-files.md#user-events-adr-0254)). | [0254](dev/adr/0254-per-user-events.md) | 3.7.0 |
 | Relay: identities and decisions of a Feature | The server relay accepts from a Feature an identity per flow, a decision and limits, and logs per identity. Code delivered by work item `feature/28`: `KazoTcpConnectOptions.FlowIdentity`, `KazoRelayIdentities.DecideAsync` and `RevokeAsync`, `4003`/`4004` refusals (`RelayIdentityDenied`, `RelayIdentityUndecided`), UDP 53 and IPv6 refused, per-identity limits, `KazoRelayAudit.ReadAsync` and `GET /api/proxy/audit` ([`server-network-relay.md`](dev/server-network-relay.md#flow-identities-of-a-feature-adr-0255-adr-0292)). | [0255](dev/adr/0255-relay-identities-and-decisions-of-a-feature.md), [0292](dev/adr/0292-relay-feature-identities-adjustments.md) | 3.7.0 |
@@ -532,7 +545,6 @@ points to its PR.
 | Switch user | Open another session without closing the first one. Stays greyed out in the Power menu by Benoit's choice: one session at a time, Sign out to change account. | [0195](dev/adr/0195-start-menu-power-button.md), [0201](dev/adr/0201-switch-user-stays-greyed.md) | [#290](https://github.com/Kazo-ca/Os/issues/290) |
 | File address served on demand | An app gets an address to read a large file (audio, video) without copying it in memory, with partial reads to seek in a track. `storage/base` series; the partial read is done (work item 3), the address is still to do. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Drag files onto an app | Public SDK contract to receive files dragged from the File Explorer or the desktop. | To write | [#380](https://github.com/Kazo-ca/Os/issues/380) |
-| Apps' document icons | Word, Spreadsheets, Pdf, Deck, Photo, Vector and Fig declare a document icon for their file types, after the OS release that publishes the `icon` key. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
 
 ### Network
 

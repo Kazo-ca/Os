@@ -242,6 +242,7 @@ Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.Cancel(System.Guid request
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.Changed -> System.Action?
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.Dispose() -> void
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.FileDialogCoordinator(Kazo.Os.Simulation.Abstractions.Sessions.SessionId sessionId, Kazo.Os.Simulation.Abstractions.Gateways.IFileSystemSelectedResourceHandleRegistry! handleRegistry, System.TimeSpan? handleLifetime = null) -> void
+Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.FileGiven -> System.Action<System.Guid, Kazo.Os.App.Abstractions.VirtualPath>?
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.OpenFileAsync(Kazo.Os.AppSdk.IAppExecutionContext! context, Kazo.Os.AppSdk.Blazor.OpenFileDialogRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Blazor.OpenFileDialogResult!>
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.SaveFileAsync(Kazo.Os.AppSdk.IAppExecutionContext! context, Kazo.Os.AppSdk.Blazor.SaveFileDialogRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Blazor.SaveFileDialogResult!>
 Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator.SelectFolder(System.Guid requestId, Kazo.Os.App.Abstractions.VirtualPath path) -> bool
@@ -378,9 +379,54 @@ Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.CloseAllAsync() -> System.
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.DisplaySurfaceService(Microsoft.JSInterop.IJSRuntime! jsRuntime, Kazo.Os.Simulation.Abstractions.Notifications.INotificationQueue? notifications = null, Kazo.Os.Simulation.Abstractions.Sessions.ISessionService? session = null, Kazo.Os.Simulation.Abstractions.Time.ISimulationClock? clock = null, Kazo.Os.Platform.Core.Globalization.SessionLocaleService? locale = null) -> void
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.OnSurfaceEvent(string! id, string! type, int width, int height) -> void
+Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.OnSurfaceGeometry(string! id, int left, int top, int width, int height) -> void
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.OpenAsync(Kazo.Os.AppSdk.Blazor.Display.DisplaySurfaceOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.AppSdk.Blazor.Display.DisplaySurfaceOpenResult!>!
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.Surfaces.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.AppSdk.Blazor.Display.IDisplaySurface!>!
 Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService.SurfacesChanged -> System.Action?
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.<Clone>$() -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Deconstruct(out Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus Status, out Kazo.Os.Platform.Blazor.Display.HostDesktopWindow? Window) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? other) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.HostDesktopOpenResult(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus Status, Kazo.Os.Platform.Blazor.Display.HostDesktopWindow? Window) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Status.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Status.init -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Window.init -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Blocked = 1 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Cancelled = 4 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Opened = 0 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Refused = 3 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus.Unavailable = 2 -> Kazo.Os.Platform.Blazor.Display.HostDesktopOpenStatus
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.AppId.get -> string!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.DisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Geometry.get -> Kazo.Os.Platform.Core.Shell.ScreenGeometry?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Mode.get -> Kazo.Os.AppSdk.Blazor.HostDesktopMode
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Origin.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.Surface.get -> Kazo.Os.AppSdk.Blazor.Display.IDisplaySurface!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindow.WindowId.get -> Kazo.Os.Windowing.Abstractions.WindowId
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.AlwaysOnTop.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.CanShow(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.CanShow(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.HostDesktopMode mode) -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Changed -> System.Action?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.DetectSupportAsync() -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Find(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindow?
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.HostDesktopWindowService(Kazo.Os.Platform.Blazor.Display.DisplaySurfaceService! surfaces, Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Core.Settings.IOsSettingsService? settings = null, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService!>? logger = null, Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator? restarts = null) -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.IsAlwaysOnTopSupported.get -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.IsStarted.get -> bool
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ReturnAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ShowAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.HostDesktopMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!>!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.ShowAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult!>!
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Start() -> void
+Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService.Windows.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow!>!
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.Dispose() -> void
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostContent.get -> Microsoft.AspNetCore.Components.RenderFragment<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow!>?
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostContent.set -> void
+Kazo.Os.Platform.Blazor.Display.HostWindowLayer.HostWindowLayer() -> void
 Kazo.Os.Platform.Blazor.Display.ScreenControl
 Kazo.Os.Platform.Blazor.Display.ScreenControl.Changed -> System.Action?
 Kazo.Os.Platform.Blazor.Display.ScreenControl.CloseScreenAsync(int number) -> System.Threading.Tasks.Task!
@@ -899,6 +945,11 @@ Kazo.Os.Platform.Blazor.Windows.IRemoteWindowRendering
 Kazo.Os.Platform.Blazor.Windows.IRemoteWindowRendering.GetHostComponent(Kazo.Os.Platform.Core.Discovery.AppDescriptor! descriptor) -> System.Type?
 Kazo.Os.Platform.Blazor.Windows.IWindowClientAreaProbe
 Kazo.Os.Platform.Blazor.Windows.IWindowClientAreaProbe.MeasureAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.ValueTask<Kazo.Os.AppSdk.Blazor.KazoWindowSize?>
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.ArgumentsOf(System.Guid instanceId) -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.CloseAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.ConfirmAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost.RelaunchAsync(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest! request) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry
 Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry!
 Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.Deconstruct(out double Width, out double Height, out bool IsMaximized) -> void
@@ -926,6 +977,23 @@ Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.Dispose() -> void
 Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.UnresponsiveWindowOverlay() -> void
 Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.Window.get -> Kazo.Os.Windowing.Abstractions.WindowRuntimeState!
 Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.Window.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Deconstruct(out bool LeavesAlwaysOnTop, out string! Label, out string? Shortcut, out bool IsEnabled, out bool RestartsApp, out bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Equals(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? other) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.IsEnabled.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.IsEnabled.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Label.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Label.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.LeavesAlwaysOnTop.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.LeavesAlwaysOnTop.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.MustStayOnScreen.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.MustStayOnScreen.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.RestartsApp.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.RestartsApp.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Shortcut.get -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Shortcut.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.WindowAlwaysOnTopMenuItem(bool LeavesAlwaysOnTop, string! Label, string? Shortcut, bool IsEnabled, bool RestartsApp, bool MustStayOnScreen) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowAppEventDispatcher
 Kazo.Os.Platform.Blazor.Windows.WindowAppEventDispatcher.Dispose() -> void
 Kazo.Os.Platform.Blazor.Windows.WindowAppEventDispatcher.Register(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.AppSdk.Blazor.IWindowAppEventTarget! target) -> System.IDisposable!
@@ -969,6 +1037,23 @@ Kazo.Os.Platform.Blazor.Windows.WindowGeometryRecorder.WhenIdleAsync() -> System
 Kazo.Os.Platform.Blazor.Windows.WindowGeometryRecorder.WindowGeometryRecorder(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Windows.WindowGeometryPersistence! persistence) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowGeometryRecorder.WindowGeometryRecorder(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Windows.WindowGeometryPersistence! persistence, System.TimeSpan debounce) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowGeometrySettings
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem!
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.BringsBack.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Deconstruct(out bool BringsBack, out string! Label, out string? Shortcut, out bool IsEnabled, out bool RestartsApp, out bool MustStayOnScreen) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Equals(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? other) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.IsEnabled.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.IsEnabled.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Label.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Label.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.MustStayOnScreen.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.MustStayOnScreen.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.RestartsApp.get -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.RestartsApp.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Shortcut.get -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Shortcut.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.WindowHostDesktopMenuItem(bool BringsBack, string! Label, string? Shortcut, bool IsEnabled, bool RestartsApp, bool MustStayOnScreen) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyInput
 Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowKeyInput!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.Alt.get -> bool
@@ -998,11 +1083,15 @@ Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.CloseWindow.set -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.Dispose() -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ExecuteAsync(Kazo.Os.Platform.Core.Shell.WindowKeyboardAction action) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ExecuteForWindowAsync(Kazo.Os.Platform.Core.Shell.WindowKeyboardAction action, Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetAlwaysOnTopMenuItem(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetHostDesktopMenuItem(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetMenuItems(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Blazor.Windows.WindowMenuItem!>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetMenuItems(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Windowing.Blazor.WindowMenuKind kind) -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Blazor.Windows.WindowMenuItem!>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.GetScreenMenuItems(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem!>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HandleAltReleased() -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HandleGrabbedKey(Kazo.Os.Platform.Blazor.Windows.WindowKeyInput! input) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.get -> Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.HostDesktop.set -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.IsFullScreen.get -> bool
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.IsKeyboardLocked.get -> bool
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.Menu.get -> Kazo.Os.Platform.Blazor.Windows.WindowMenuState?
@@ -1010,19 +1099,26 @@ Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.Mode.get -> Kazo.Os.Platf
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ModeWindow.get -> Kazo.Os.Windowing.Abstractions.WindowId?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.MoveToNewScreenAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.MoveToScreen(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Windowing.Abstractions.DisplayId display) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.MoveToScreenAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, Kazo.Os.Windowing.Abstractions.DisplayId display) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.OpenMenu(Kazo.Os.Windowing.Abstractions.WindowId windowId, double? clientX, double? clientY) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.OpenMenu(Kazo.Os.Windowing.Abstractions.WindowId windowId, double? clientX, double? clientY, Kazo.Os.Windowing.Blazor.WindowMenuKind kind) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.OpenScreen.get -> System.Func<System.Threading.Tasks.Task<Kazo.Os.Windowing.Abstractions.DisplayId?>!>?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.OpenScreen.set -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ReportScreenChangeRefused(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartOnScreen.get -> System.Func<Kazo.Os.Windowing.Abstractions.WindowId, System.Func<System.Threading.Tasks.Task<Kazo.Os.Windowing.Abstractions.DisplayId?>!>!, System.Threading.Tasks.Task<bool>!>?
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartOnScreen.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.RestartsToChangeScreen(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ScreenChangeRefused -> System.Action<Kazo.Os.Windowing.Abstractions.WindowId>?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.SetHostKeyboardState(bool fullScreen, bool locked) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ShortcutOf(Kazo.Os.Platform.Core.Shell.WindowKeyboardAction action) -> string?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.StartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.SwitchAlwaysOnTopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.SwitcherSelection.get -> Kazo.Os.Windowing.Abstractions.WindowId?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.SwitcherWindows.get -> System.Collections.Generic.IReadOnlyList<Kazo.Os.Windowing.Abstractions.WindowRuntimeState!>!
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleAlwaysOnTopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleFullScreen.get -> System.Func<System.Threading.Tasks.Task!>?
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleFullScreen.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.ToggleHostDesktopAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> System.Threading.Tasks.Task<bool>!
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands.WindowKeyboardCommands(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Core.Settings.IOsSettingsService? settings = null, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Windows.WindowKeyboardCommands!>? logger = null, Kazo.Os.Platform.Core.Globalization.SessionLocaleService? locale = null) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardMode
 Kazo.Os.Platform.Blazor.Windows.WindowKeyboardMode.Moving = 2 -> Kazo.Os.Platform.Blazor.Windows.WindowKeyboardMode
@@ -1077,6 +1173,19 @@ Kazo.Os.Platform.Blazor.Windows.WindowMenuState.X.get -> double
 Kazo.Os.Platform.Blazor.Windows.WindowMenuState.X.init -> void
 Kazo.Os.Platform.Blazor.Windows.WindowMenuState.Y.get -> double
 Kazo.Os.Platform.Blazor.Windows.WindowMenuState.Y.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.AppId.get -> string!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.AppId.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Arguments.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Deconstruct(out string! AppId, out System.Collections.Generic.IReadOnlyList<string!>! Arguments, out Kazo.Os.Windowing.Abstractions.DisplayId Display, out System.Action<System.Guid>! Started) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Display.get -> Kazo.Os.Windowing.Abstractions.DisplayId
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Display.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Equals(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? other) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Started.get -> System.Action<System.Guid>!
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Started.init -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.WindowRelaunchRequest(string! AppId, System.Collections.Generic.IReadOnlyList<string!>! Arguments, Kazo.Os.Windowing.Abstractions.DisplayId Display, System.Action<System.Guid>! Started) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessHost
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessHost.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessHost.Monitor.get -> Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor!
@@ -1099,6 +1208,29 @@ Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.UnresponsiveWindows.
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.Wait(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.WindowResponsivenessMonitor(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Simulation.Abstractions.Processes.IProcessManager! processes, Kazo.Os.Simulation.Abstractions.Processes.ICpuTimeAccountant! accountant) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.WindowResponsivenessMonitor(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Simulation.Abstractions.Processes.IProcessManager! processes, Kazo.Os.Simulation.Abstractions.Processes.ICpuTimeAccountant! accountant, System.TimeSpan threshold, System.TimeProvider? timeProvider, Kazo.Os.Platform.Core.Settings.IOsSettingsService? settings, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor!>? logger) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Dispose() -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Host.get -> Kazo.Os.Platform.Blazor.Windows.IWindowRestartHost?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Host.set -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartAsync(Kazo.Os.Windowing.Abstractions.WindowId windowId, System.Func<System.Threading.Tasks.Task<Kazo.Os.Windowing.Abstractions.DisplayId?>!>! destination, Kazo.Os.AppSdk.Blazor.WindowRestartReason reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.Restarted -> System.Action<Kazo.Os.Windowing.Abstractions.WindowId, bool>?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartsToChangeScreen(Kazo.Os.Windowing.Abstractions.WindowId windowId) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.WindowRestartCoordinator(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry! registry, Microsoft.Extensions.Logging.ILogger<Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator!>? logger = null) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.ContextOf(System.Guid instanceId) -> Kazo.Os.AppSdk.Blazor.WindowRestartContext?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Dispose() -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Forget(System.Guid instanceId) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.HandOver(System.Guid instanceId, Kazo.Os.AppSdk.Blazor.WindowRestartContext! context) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.HandlerOf(System.Guid instanceId) -> System.Func<Kazo.Os.AppSdk.Blazor.WindowRestartReason, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.Knows(System.Guid instanceId) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.LastOpenedFileOf(System.Guid instanceId) -> string?
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.NoteFileGiven(System.Guid instanceId, string! path) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetCurrentDocument(System.Guid instanceId, string? path) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetHandler(System.Guid instanceId, System.Func<Kazo.Os.AppSdk.Blazor.WindowRestartReason, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>? handler) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.SetState(System.Guid instanceId, System.ReadOnlyMemory<byte> state) -> bool
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.StateOf(System.Guid instanceId) -> System.ReadOnlyMemory<byte>
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.WindowRestartRegistry(Kazo.Os.Windowing.Core.WindowRuntime! runtime) -> void
+Kazo.Os.Platform.Blazor.Windows.WindowRestartRegistry.WindowRestartRegistry(Kazo.Os.Windowing.Core.WindowRuntime! runtime, Kazo.Os.Platform.Blazor.Dialogs.FileDialogCoordinator? fileDialogs) -> void
 Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem
 Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.<Clone>$() -> Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem!
 Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.Deconstruct(out Kazo.Os.Windowing.Abstractions.DisplayId Display, out string! Label, out bool IsEnabled) -> void
@@ -1181,6 +1313,11 @@ override Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation.Equals(object? ob
 override Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation.ToString() -> string!
 override Kazo.Os.Platform.Blazor.Dialogs.VirtualFolderBrowser.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.ToString() -> string!
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
+override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.OnInitialized() -> void
 override Kazo.Os.Platform.Blazor.Display.ScreenIdentifyVeil.OnInitialized() -> void
 override Kazo.Os.Platform.Blazor.Display.ScreenLayer.OnAfterRenderAsync(bool firstRender) -> System.Threading.Tasks.Task!
 override Kazo.Os.Platform.Blazor.Display.ScreenLayer.OnInitialized() -> void
@@ -1221,6 +1358,12 @@ override Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.Equals(object? obj)
 override Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.ToString() -> string!
 override Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.OnInitialized() -> void
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.ToString() -> string!
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.ToString() -> string!
 override Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.ToString() -> string!
@@ -1230,6 +1373,9 @@ override Kazo.Os.Platform.Blazor.Windows.WindowMenuItem.ToString() -> string!
 override Kazo.Os.Platform.Blazor.Windows.WindowMenuState.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Blazor.Windows.WindowMenuState.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Windows.WindowMenuState.ToString() -> string!
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.Equals(object? obj) -> bool
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.GetHashCode() -> int
+override Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.ToString() -> string!
 override Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.Equals(object? obj) -> bool
 override Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.GetHashCode() -> int
 override Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.ToString() -> string!
@@ -1276,6 +1422,8 @@ static Kazo.Os.Platform.Blazor.Dialogs.SelectFolderDialogPresentation.operator !
 static Kazo.Os.Platform.Blazor.Dialogs.SelectFolderDialogPresentation.operator ==(Kazo.Os.Platform.Blazor.Dialogs.SelectFolderDialogPresentation? left, Kazo.Os.Platform.Blazor.Dialogs.SelectFolderDialogPresentation? right) -> bool
 static Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation.operator !=(Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation? left, Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation? right) -> bool
 static Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation.operator ==(Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation? left, Kazo.Os.Platform.Blazor.Dialogs.TextInputPresentation? right) -> bool
+static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator !=(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
+static Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult.operator ==(Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? left, Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult? right) -> bool
 static Kazo.Os.Platform.Blazor.Display.ScreenOpenResult.operator !=(Kazo.Os.Platform.Blazor.Display.ScreenOpenResult? left, Kazo.Os.Platform.Blazor.Display.ScreenOpenResult? right) -> bool
 static Kazo.Os.Platform.Blazor.Display.ScreenOpenResult.operator ==(Kazo.Os.Platform.Blazor.Display.ScreenOpenResult? left, Kazo.Os.Platform.Blazor.Display.ScreenOpenResult? right) -> bool
 static Kazo.Os.Platform.Blazor.LazyLoading.BuildKnownAssemblyLoadOutcome.Cancelled(string! name) -> Kazo.Os.Platform.Blazor.LazyLoading.BuildKnownAssemblyLoadOutcome!
@@ -1306,11 +1454,15 @@ static Kazo.Os.Platform.Blazor.Shell.MobileRecentProjection.BuildItems(System.Co
 static Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.operator !=(Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry? left, Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry.operator ==(Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry? left, Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.UnresponsiveWindowOverlay.ForWindow.get -> Microsoft.AspNetCore.Components.RenderFragment<Kazo.Os.Windowing.Abstractions.WindowRuntimeState!>!
+static Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowAlwaysOnTopMenuItem? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowAppEventDispatcher.EstimateClientSize(Kazo.Os.Windowing.Abstractions.WindowBounds bounds) -> Kazo.Os.AppSdk.Blazor.KazoWindowSize
 static Kazo.Os.Platform.Blazor.Windows.WindowAppRenderValidator.Validate(Kazo.Os.Windowing.Abstractions.WindowRuntimeState! window, Kazo.Os.Platform.Core.Discovery.AppDescriptor! descriptor, Kazo.Os.AppSdk.IAppExecutionContext! appContext) -> void
 static Kazo.Os.Platform.Blazor.Windows.WindowGeometrySettings.GetFile(string! appId) -> Kazo.Os.Platform.Core.Settings.OsSettingsFile!
 static Kazo.Os.Platform.Blazor.Windows.WindowGeometrySettings.Parse(string? content) -> Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry?
 static Kazo.Os.Platform.Blazor.Windows.WindowGeometrySettings.Serialize(string! appId, Kazo.Os.Platform.Blazor.Windows.SavedWindowGeometry! geometry) -> string!
+static Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowHostDesktopMenuItem? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowKeyInput? left, Kazo.Os.Platform.Blazor.Windows.WindowKeyInput? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowKeyInput.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowKeyInput? left, Kazo.Os.Platform.Blazor.Windows.WindowKeyInput? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowLaunchCoordinator.InitialBounds(Kazo.Os.App.Abstractions.WindowOptions! options, int cascadeIndex, Kazo.Os.Windowing.Abstractions.WindowBounds workArea) -> Kazo.Os.Windowing.Abstractions.WindowBounds
@@ -1321,6 +1473,8 @@ static Kazo.Os.Platform.Blazor.Windows.WindowMenuItem.operator !=(Kazo.Os.Platfo
 static Kazo.Os.Platform.Blazor.Windows.WindowMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowMenuItem? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowMenuState.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowMenuState? left, Kazo.Os.Platform.Blazor.Windows.WindowMenuState? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowMenuState.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowMenuState? left, Kazo.Os.Platform.Blazor.Windows.WindowMenuState? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
+static Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? left, Kazo.Os.Platform.Blazor.Windows.WindowRelaunchRequest? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.operator !=(Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem? right) -> bool
 static Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem.operator ==(Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem? left, Kazo.Os.Platform.Blazor.Windows.WindowScreenMenuItem? right) -> bool
 static readonly Kazo.Os.Platform.Blazor.ContextMenus.ContextMenuRow.Separator -> Kazo.Os.Platform.Blazor.ContextMenus.ContextMenuRow!
@@ -1332,6 +1486,7 @@ static readonly Kazo.Os.Platform.Blazor.Windows.WindowGeometryRecorder.DefaultDe
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessHost.SampleInterval -> System.TimeSpan
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.LongInputDelay -> System.TimeSpan
 static readonly Kazo.Os.Platform.Blazor.Windows.WindowResponsivenessMonitor.TerminateGracePeriod -> System.TimeSpan
+static readonly Kazo.Os.Platform.Blazor.Windows.WindowRestartCoordinator.RestartNoticeTimeout -> System.TimeSpan
 virtual Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation.EqualityContract.get -> System.Type!
 virtual Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation.Equals(Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation? other) -> bool
 virtual Kazo.Os.Platform.Blazor.Dialogs.DialogPresentation.PrintMembers(System.Text.StringBuilder! builder) -> bool
@@ -1350,6 +1505,7 @@ virtual Kazo.Os.Platform.Blazor.Sites.KazoWebSiteHost.StartRenderer.Invoke(strin
 ~override Kazo.Os.Platform.Blazor.Dialogs.SaveFileDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Dialogs.TextInputDialog.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Dialogs.VirtualFolderBrowser.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override Kazo.Os.Platform.Blazor.Display.HostWindowLayer.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Display.ScreenIdentifyVeil.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Display.ScreenLayer.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
 ~override Kazo.Os.Platform.Blazor.Display.ScreenOverlayHost.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

@@ -197,6 +197,12 @@ public sealed class FileDialogCoordinator : IFileDialogService, IDisposable
             cancellationToken);
     }
 
+    /// <summary>
+    /// Raised when the OS gave an app instance a file through an Open or Save dialog: the instance,
+    /// and the file (the first one of an Open). The OS reopens it if it restarts the app (ADR 0295 §4).
+    /// </summary>
+    public event Action<Guid, VirtualPath>? FileGiven;
+
     /// <summary>Completes the active file-open request with selected paths.</summary>
     public bool SelectOpen(Guid requestId, IReadOnlyList<VirtualPath> paths)
     {
@@ -214,7 +220,13 @@ public sealed class FileDialogCoordinator : IFileDialogService, IDisposable
         SelectedFileResource[] resources = paths.Select(path => new SelectedFileResource(
             path,
             Issue(presentation, path, access))).ToArray();
-        return Complete(requestId, new OpenFileDialogResult(FileDialogStatus.Selected, resources));
+        bool completed = Complete(requestId, new OpenFileDialogResult(FileDialogStatus.Selected, resources));
+        if (completed && paths.Count > 0)
+        {
+            FileGiven?.Invoke(presentation.AppInstanceId, paths[0]);
+        }
+
+        return completed;
     }
 
     /// <summary>Completes the active file-save request with its destination.</summary>
@@ -231,7 +243,13 @@ public sealed class FileDialogCoordinator : IFileDialogService, IDisposable
                 presentation,
                 path,
                 FileSystemHandleAccess.Read | FileSystemHandleAccess.Write | FileSystemHandleAccess.Metadata));
-        return Complete(requestId, new SaveFileDialogResult(FileDialogStatus.Selected, resource));
+        bool completed = Complete(requestId, new SaveFileDialogResult(FileDialogStatus.Selected, resource));
+        if (completed)
+        {
+            FileGiven?.Invoke(presentation.AppInstanceId, path);
+        }
+
+        return completed;
     }
 
     /// <summary>Completes the active folder request with its selected directory.</summary>

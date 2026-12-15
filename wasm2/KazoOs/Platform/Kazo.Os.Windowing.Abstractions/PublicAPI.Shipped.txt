@@ -1,10 +1,13 @@
 #nullable enable
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.AddDisplayCommand(Kazo.Os.Windowing.Abstractions.DisplayId DisplayId, Kazo.Os.Windowing.Abstractions.WindowBounds WorkArea) -> void
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.AddDisplayCommand(Kazo.Os.Windowing.Abstractions.DisplayId displayId, Kazo.Os.Windowing.Abstractions.WindowBounds workArea, Kazo.Os.Windowing.Abstractions.DisplayKind kind) -> void
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Deconstruct(out Kazo.Os.Windowing.Abstractions.DisplayId DisplayId, out Kazo.Os.Windowing.Abstractions.WindowBounds WorkArea) -> void
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.DisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.DisplayId.init -> void
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Equals(Kazo.Os.Windowing.Abstractions.AddDisplayCommand? other) -> bool
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Kind.get -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.AddDisplayCommand.Kind.init -> void
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.WorkArea.get -> Kazo.Os.Windowing.Abstractions.WindowBounds
 Kazo.Os.Windowing.Abstractions.AddDisplayCommand.WorkArea.init -> void
 Kazo.Os.Windowing.Abstractions.CancelWindowCloseCommand
@@ -37,16 +40,24 @@ Kazo.Os.Windowing.Abstractions.CreateWindowCommand.InitialState.init -> void
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Deconstruct(out Kazo.Os.Windowing.Abstractions.DisplayId DisplayId, out Kazo.Os.Windowing.Abstractions.WindowBounds WorkArea) -> void
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.DisplayAddedEvent(Kazo.Os.Windowing.Abstractions.DisplayId DisplayId, Kazo.Os.Windowing.Abstractions.WindowBounds WorkArea) -> void
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.DisplayAddedEvent(Kazo.Os.Windowing.Abstractions.DisplayId displayId, Kazo.Os.Windowing.Abstractions.WindowBounds workArea, Kazo.Os.Windowing.Abstractions.DisplayKind kind) -> void
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.DisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.DisplayId.init -> void
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Equals(Kazo.Os.Windowing.Abstractions.DisplayAddedEvent? other) -> bool
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Kind.get -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.Kind.init -> void
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.WorkArea.get -> Kazo.Os.Windowing.Abstractions.WindowBounds
 Kazo.Os.Windowing.Abstractions.DisplayAddedEvent.WorkArea.init -> void
 Kazo.Os.Windowing.Abstractions.DisplayId
 Kazo.Os.Windowing.Abstractions.DisplayId.DisplayId() -> void
 Kazo.Os.Windowing.Abstractions.DisplayId.Equals(Kazo.Os.Windowing.Abstractions.DisplayId other) -> bool
+Kazo.Os.Windowing.Abstractions.DisplayId.IsHost.get -> bool
 Kazo.Os.Windowing.Abstractions.DisplayId.IsPrimary.get -> bool
 Kazo.Os.Windowing.Abstractions.DisplayId.Number.get -> int
+Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.HostWindow = 1 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.PictureInPicture = 2 -> Kazo.Os.Windowing.Abstractions.DisplayKind
+Kazo.Os.Windowing.Abstractions.DisplayKind.Screen = 0 -> Kazo.Os.Windowing.Abstractions.DisplayKind
 Kazo.Os.Windowing.Abstractions.DisplayRemovedEvent
 Kazo.Os.Windowing.Abstractions.DisplayRemovedEvent.Deconstruct(out Kazo.Os.Windowing.Abstractions.DisplayId DisplayId) -> void
 Kazo.Os.Windowing.Abstractions.DisplayRemovedEvent.DisplayId.get -> Kazo.Os.Windowing.Abstractions.DisplayId
@@ -248,6 +259,9 @@ Kazo.Os.Windowing.Abstractions.WindowFrame.MaximizeBox.get -> bool
 Kazo.Os.Windowing.Abstractions.WindowFrame.MaximizeBox.init -> void
 Kazo.Os.Windowing.Abstractions.WindowFrame.MinimizeBox.get -> bool
 Kazo.Os.Windowing.Abstractions.WindowFrame.MinimizeBox.init -> void
+Kazo.Os.Windowing.Abstractions.WindowFrame.MovesBetweenScreens.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.get -> bool
+Kazo.Os.Windowing.Abstractions.WindowFrame.RestartsToChangeScreen.init -> void
 Kazo.Os.Windowing.Abstractions.WindowFrame.ShowIcon.get -> bool
 Kazo.Os.Windowing.Abstractions.WindowFrame.ShowIcon.init -> void
 Kazo.Os.Windowing.Abstractions.WindowFrame.ShowInTaskbar.get -> bool
@@ -402,6 +416,7 @@ Kazo.Os.Windowing.Abstractions.WindowVisualStateChangedEvent.WindowId.init -> vo
 Kazo.Os.Windowing.Abstractions.WindowVisualStateChangedEvent.WindowVisualStateChangedEvent(Kazo.Os.Windowing.Abstractions.WindowId WindowId, Kazo.Os.Windowing.Abstractions.WindowVisualState PreviousState, Kazo.Os.Windowing.Abstractions.WindowVisualState State, Kazo.Os.Windowing.Abstractions.WindowBounds Bounds, Kazo.Os.Windowing.Abstractions.WindowBounds? RestoreBounds) -> void
 abstract Kazo.Os.Windowing.Abstractions.WindowCommand.<Clone>$() -> Kazo.Os.Windowing.Abstractions.WindowCommand!
 abstract Kazo.Os.Windowing.Abstractions.WindowEvent.<Clone>$() -> Kazo.Os.Windowing.Abstractions.WindowEvent!
+const Kazo.Os.Windowing.Abstractions.DisplayId.FirstHostNumber = 100 -> int
 const Kazo.Os.Windowing.Abstractions.WindowTitles.Ellipsis = '…' -> char
 const Kazo.Os.Windowing.Abstractions.WindowTitles.MaxLength = 256 -> int
 override Kazo.Os.Windowing.Abstractions.AddDisplayCommand.<Clone>$() -> Kazo.Os.Windowing.Abstractions.AddDisplayCommand!
