@@ -1,3 +1,1 @@
 #nullable enable
-Kazo.Os.Taskbar.Blazor.TaskbarWindowItem.IsOnHostDesktop.get -> bool
-Kazo.Os.Taskbar.Blazor.TaskbarWindowItem.IsOnHostDesktop.init -> void
