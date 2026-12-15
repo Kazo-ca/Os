@@ -59,6 +59,11 @@ library lists its surface in `PublicAPI.Shipped.txt` (1.0, frozen) and
 | `Kazo.Os.Apps.*` (13 apps), `Kazo.Os.Commands` | the base apps, each with its manifests |
 | `Kazo.Os.Templates` | the `dotnet new` templates |
 
+A package shows a readme on nuget.org when its project folder has a `README.md`
+(`Platform/Packaging.props` packs it). The one of `Kazo.Os.Commands` also says what its
+commands can reach (simulated shell, files and network), because package scanners such as
+Socket report those accesses without their context.
+
 ### Producing and consuming the local feed
 
 ```bash
