@@ -21,6 +21,14 @@ at the end of each series or when a convention changes.
   monitors, popup blocker). Follow-ups: UI.E2E test of a restarting iframe app (#668), Craft module
   deposits the state (#662), each Craft app declares `screenChange: "restart"` once the OS is
   published (`TODO` issues in their repositories).
+- **Version 3.8.0** (branch `fix/terminal-osx86-interface-publish`, 2026-12-15, Benoit's choice):
+  the `host-desktop` series (ADR 0294, 0295, API shipped) and the fix of issue #678. Published on
+  Linux with the `wasm-tools` workload, the 3.7.0 OS had no `OsX86.Interface` in `_framework`: the
+  Terminal did not open on os.kazo.ca nor in `kazoos-wasm-3.7.0.zip`. The Ecosystem keeps the
+  dependency search on (`_ResolveReferenceDependencies`) and its publish fails when a
+  `KazoOsRequiredPublishedAssembly` is missing. Found by `build/publish-trimmed.sh` run in Ubuntu
+  WSL; on Windows, without the workload, everything passed ([`pitfalls.md`](../dev/pitfalls.md)).
+  After the release: PR `main` → `beta` to `3.9.0-preview.1`.
 - **Version 3.7.0** (work item `feature/29-main-sync-and-release-3-7-0`, then the PR `feature/base`
   → `main`, 2026-12-08), lot 1 of the `feature/base` series into `main` (answers 360 to 366): the
   Settings Features section and disabling a feature (ADR 0249, 0285, 0288), the shell route

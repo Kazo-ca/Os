@@ -22,6 +22,16 @@
       app (not uninstallable, dangerous capabilities granted). An app cannot declare it itself.
     -->
     <KazoOsAppHost>true</KazoOsAppHost>
+    <!--
+      Issue 678: with the wasm-tools workload (Linux CI, release, Pages), publish runs a nested
+      publish (WasmNestedPublishApp) that is not a build, so MSBuild sets _FindDependencies=false
+      and ResolveAssemblyReferences stops looking for the files a referenced project keeps next to
+      its own assembly. OsX86.Interface.dll, which the Terminal references directly (ADR 0290 §4,
+      answer 333 B), then left the published _framework and the Terminal failed to load. Keeping
+      the dependency search on publishes it like a build does. KazoOsRequiredPublishedAssembly
+      below fails the publish if it is ever missing again.
+    -->
+    <_ResolveReferenceDependencies>true</_ResolveReferenceDependencies>
   </PropertyGroup>
 
   <ItemGroup>
@@ -155,6 +165,23 @@
       <Content Include="$(_KazoOsWhatsNewFile)" Link="wwwroot/whats-new.json" />
       <FileWrites Include="$(_KazoOsWhatsNewFile)" />
     </ItemGroup>
+  </Target>
+
+  <!--
+    Issue 678: assemblies the published OS must carry although no app references them by
+    project (a file an app references directly). The publish fails when one of them is not in
+    wwwroot/_framework, so a release or a Pages deploy never ships an OS whose app cannot load.
+  -->
+  <ItemGroup>
+    <KazoOsRequiredPublishedAssembly Include="OsX86.Interface" Reason="the Terminal's x86 programs (ADR 0290 §4)" />
+  </ItemGroup>
+
+  <Target Name="KazoOsCheckRequiredPublishedAssemblies"
+          AfterTargets="Publish"
+          Condition="'@(KazoOsRequiredPublishedAssembly)' != '' and Exists('$(PublishDir)wwwroot/_framework')">
+    <!-- A published assembly is Name.wasm or, fingerprinted, Name.<fingerprint>.wasm. -->
+    <Error Condition="'$([System.IO.Directory]::GetFiles(`$(PublishDir)wwwroot/_framework`, `%(KazoOsRequiredPublishedAssembly.Identity).*wasm`))' == ''"
+           Text="%(KazoOsRequiredPublishedAssembly.Identity) is missing from $(PublishDir)wwwroot/_framework: it is needed by %(KazoOsRequiredPublishedAssembly.Reason) (issue 678)." />
   </Target>
 
   <!-- ADR 0066: optional CPU/memory accounting (KazoOsCpuAccounting, KazoOsMemoryAccounting). -->

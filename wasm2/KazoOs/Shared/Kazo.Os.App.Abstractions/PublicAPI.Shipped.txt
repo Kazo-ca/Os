@@ -1365,6 +1365,8 @@ Kazo.Os.App.Abstractions.WindowOptions.RememberGeometry.get -> bool
 Kazo.Os.App.Abstractions.WindowOptions.RememberGeometry.init -> void
 Kazo.Os.App.Abstractions.WindowOptions.Resizable.get -> bool
 Kazo.Os.App.Abstractions.WindowOptions.Resizable.init -> void
+Kazo.Os.App.Abstractions.WindowOptions.ScreenChange.get -> Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowOptions.ScreenChange.init -> void
 Kazo.Os.App.Abstractions.WindowOptions.ShowIcon.get -> bool
 Kazo.Os.App.Abstractions.WindowOptions.ShowIcon.init -> void
 Kazo.Os.App.Abstractions.WindowOptions.ShowInTaskbar.get -> bool
@@ -1372,6 +1374,9 @@ Kazo.Os.App.Abstractions.WindowOptions.ShowInTaskbar.init -> void
 Kazo.Os.App.Abstractions.WindowOptions.Style.get -> Kazo.Os.App.Abstractions.WindowStyle
 Kazo.Os.App.Abstractions.WindowOptions.Style.init -> void
 Kazo.Os.App.Abstractions.WindowOptions.WindowOptions(int defaultWidth = 800, int defaultHeight = 560, int minWidth = 360, int minHeight = 240, int? maxWidth = null, int? maxHeight = null, bool resizable = true) -> void
+Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowScreenChange.Move = 0 -> Kazo.Os.App.Abstractions.WindowScreenChange
+Kazo.Os.App.Abstractions.WindowScreenChange.Restart = 1 -> Kazo.Os.App.Abstractions.WindowScreenChange
 Kazo.Os.App.Abstractions.WindowStyle
 Kazo.Os.App.Abstractions.WindowStyle.None = 2 -> Kazo.Os.App.Abstractions.WindowStyle
 Kazo.Os.App.Abstractions.WindowStyle.Normal = 0 -> Kazo.Os.App.Abstractions.WindowStyle
@@ -2165,6 +2170,7 @@ virtual Kazo.Os.App.Abstractions.Policy.CapabilityResourceCandidate.PrintMembers
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableAppServiceStartup.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.AppServiceStartup?>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableBoolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool?>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableInt32.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<int?>
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableWindowScreenChange.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowScreenChange?>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.NullableWindowStyle.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowStyle?>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.OsCompatibilityManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.OsCompatibilityManifest>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.PresentationManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.PresentationManifest>
@@ -2176,6 +2182,7 @@ virtual Kazo.Os.App.Abstractions.Policy.CapabilityResourceCandidate.PrintMembers
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WebAppManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WebAppManifest>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WebBlazorManifest.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WebBlazorManifest>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WindowOptions.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowOptions>
+~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WindowScreenChange.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowScreenChange>
 ~Kazo.Os.App.Abstractions.AppManifestJsonSerializerContext.WindowStyle.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Kazo.Os.App.Abstractions.WindowStyle>
 ~override Kazo.Os.App.Abstractions.AppPlatformId.Equals(object obj) -> bool
 ~override Kazo.Os.App.Abstractions.Policy.CapabilityGrantId.Equals(object obj) -> bool

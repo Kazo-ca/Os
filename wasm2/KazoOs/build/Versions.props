@@ -89,6 +89,11 @@
     (fileHandlers icon key, ADR 0293), all folded into PublicAPI.Shipped.txt.
     The Terminal package carries OsX86.Interface.dll 0.1.0-alpha.e4b774d from local-feed/ until
     Os-x86 publishes it (answer 333 B).
+    3.8.0 (2026-12-15, Benoit's choice): app windows on the computer's desktop and always on top
+    (series host-desktop, ADR 0294, 0295), folded into PublicAPI.Shipped.txt, and the Terminal
+    published again: with the wasm-tools workload the nested publish left OsX86.Interface out of
+    _framework, so the Terminal of 3.7.0 as published did not open (issue 678). The Ecosystem keeps
+    the reference dependency search on and its publish fails when a required assembly is missing.
     3.5.0 (2026-11-17): third-party network drive providers as Store features (ADR 0282, 0284:
     KazoDriveProvider, KazoDirectHttpClient, the conformance kit Kazo.Os.AppSdk.Testing, the
     kazoos-drive-provider template), the shipped Dropbox, OneDrive and S3 connectors moved to
@@ -106,6 +111,6 @@
     the manifest generator writes it as the app's sdkCompatibility.minimumVersion (ADR 0098 §3).
   -->
   <PropertyGroup>
-    <KazoOsVersion>3.7.0</KazoOsVersion>
+    <KazoOsVersion>3.8.0</KazoOsVersion>
   </PropertyGroup>
 </Project>
