@@ -246,6 +246,9 @@ Cette section liste ce qui est publié dans la branche `main` et en ligne.
   de l'app qui l'ouvre, ou l'icône de document qu'elle déclare (`icon` dans un
   `fileHandler`), dans l'explorateur, sur le bureau et dans les boîtes de dialogue.
   ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
+- **Icônes de document des apps** : Word, Spreadsheets, Pdf, Deck, Photo, Vector
+  et Fig déclarent une icône de document pour leurs types de fichier, à partir de
+  Kazo OS 3.7.0. ([ADR 0293](dev/adr/0293-app-file-type-icons.md))
 - **Sauvegarde et restauration** de toute la machine dans une archive
   téléchargée. ([`system-backup.md`](dev/system-backup.md))
 
@@ -562,7 +565,6 @@ dans `main`, le lien mène à sa PR.
 | Changer d'utilisateur | Ouvrir une autre session sans fermer la première. Reste grisé dans le menu Marche/arrêt par choix de Benoit : une session à la fois, Se déconnecter pour changer de compte. | [0195](dev/adr/0195-start-menu-power-button.md), [0201](dev/adr/0201-switch-user-stays-greyed.md) | [#290](https://github.com/Kazo-ca/Os/issues/290) |
 | Adresse de fichier servie à la demande | Une app reçoit une adresse pour lire un gros fichier (audio, vidéo) sans le copier en mémoire, avec lecture partielle pour avancer dans un morceau. Série `storage/base` ; la lecture partielle est faite (chantier 3), l'adresse reste à faire. | [0275](dev/adr/0275-partial-read-and-file-address.md) | [#379](https://github.com/Kazo-ca/Os/issues/379) |
 | Glisser des fichiers vers une app | Contrat public du SDK pour recevoir des fichiers glissés depuis l'explorateur ou le bureau. | À écrire | [#380](https://github.com/Kazo-ca/Os/issues/380) |
-| Icônes de document des apps | Word, Spreadsheets, Pdf, Deck, Photo, Vector et Fig déclarent une icône de document pour leurs types de fichier, après la version de l'OS qui publie la clé `icon`. | [0293](dev/adr/0293-app-file-type-icons.md) | — |
 
 ### Réseau
 
