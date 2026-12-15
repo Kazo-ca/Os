@@ -127,4 +127,42 @@ public sealed class ScreensSettingsTests
         LayeredConfigSnapshot snapshot = await harness.Settings.ReadAsync(ScreensSettingsDocuments.Document);
         Assert.Equal(PrimaryTaskbarMode.Own, ScreensSettingsDocuments.ReadPrimaryTaskbar(snapshot));
     }
+
+    [Fact]
+    public async Task The_place_of_an_app_window_on_the_computer_desktop_round_trips_by_app_id()
+    {
+        // ADR 0294 §5: one line per app in [host-windows], keyed by the app id, next to the screens.
+        SettingsFilesHarness harness = new();
+        await harness.BootAsync();
+        await harness.LoginAsync(harness.Alice);
+        await harness.Settings.SetManyAsync(ScreensSettingsDocuments.Document, [new(ScreensSettingsDocuments.OpenQualifiedKey, "2")]);
+
+        await harness.Settings.SetAsync(
+            ScreensSettingsDocuments.HostWindowsDocument(["org.kazoos.texteditor"]),
+            ScreensSettingsDocuments.HostWindowQualifiedKey("org.kazoos.texteditor"),
+            new ScreenGeometry(120, 80, 900, 640).ToString());
+
+        string? content = await harness.ReadAsync("/home/alice/.config/kazoos/screens.config");
+        Assert.NotNull(content);
+        Assert.Contains("[host-windows]", content, StringComparison.Ordinal);
+        Assert.Contains("org.kazoos.texteditor", content, StringComparison.Ordinal);
+        LayeredConfigSnapshot mine = await harness.Settings.ReadAsync(ScreensSettingsDocuments.HostWindowsDocument(["org.kazoos.texteditor"]));
+        Assert.Equal(new ScreenGeometry(120, 80, 900, 640), ScreensSettingsDocuments.ReadHostWindowGeometry(mine, "org.kazoos.texteditor"));
+        Assert.Null(ScreensSettingsDocuments.ReadHostWindowGeometry(
+            await harness.Settings.ReadAsync(ScreensSettingsDocuments.HostWindowsDocument(["org.kazoos.notes"])),
+            "org.kazoos.notes"));
+        // The other lines keep being read as before.
+        Assert.Equal([2], ScreensSettingsDocuments.ReadOpenScreens(await harness.Settings.ReadAsync(ScreensSettingsDocuments.Document)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("org kazoos")]
+    [InlineData("a=b")]
+    [InlineData("[x]")]
+    public void An_app_id_that_cannot_be_a_key_is_refused(string appId)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => ScreensSettingsDocuments.HostWindowQualifiedKey(appId));
+        Assert.ThrowsAny<ArgumentException>(() => ScreensSettingsDocuments.HostWindowsDocument([appId]));
+    }
 }

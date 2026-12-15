@@ -8,14 +8,21 @@ internal static class TaskbarWindowInteraction
 {
     /// <summary>
     /// Restores and activates a minimized window, minimizes a focused window, or otherwise
-    /// activates a background window -- matching how a native taskbar toggles its items.
+    /// activates a background window -- matching how a native taskbar toggles its items. A window
+    /// shown on the computer's desktop is only activated.
     /// </summary>
     public static void HandleClick(TaskbarWindowItem window, ITaskbarCommandDispatcher commands)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(commands);
 
-        if (window.IsMinimized)
+        if (window.IsOnHostDesktop)
+        {
+            // ADR 0294 §3: the browser and the computer's system own that window; a click only
+            // brings it to the front, it never minimizes it.
+            commands.Activate(window.Id);
+        }
+        else if (window.IsMinimized)
         {
             commands.Restore(window.Id);
             commands.Activate(window.Id);

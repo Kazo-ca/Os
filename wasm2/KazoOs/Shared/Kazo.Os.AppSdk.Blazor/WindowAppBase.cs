@@ -129,6 +129,8 @@ public abstract partial class WindowAppBase : ComponentBase, IHandleEvent, IHand
     protected sealed override void OnInitialized()
     {
         ValidateContext();
+        AttachRestartHandler();
+        AttachHostDesktopHandler();
         OnAppInitialized();
     }
 

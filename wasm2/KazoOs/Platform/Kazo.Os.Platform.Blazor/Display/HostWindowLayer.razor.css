@@ -1,0 +1,16 @@
+/* ADR 0294 §3: the host screen fills its browser window; the app window fills the host screen. */
+.host-desktop-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--kos-window-background, #0c1516);
+}
+
+.host-desktop-window ::deep .desktop-area {
+    flex: 1;
+    min-height: 0;
+}

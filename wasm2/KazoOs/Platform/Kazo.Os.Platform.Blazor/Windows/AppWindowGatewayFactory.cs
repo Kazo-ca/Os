@@ -4,6 +4,7 @@ using Kazo.Os.AppSdk;
 using Kazo.Os.AppSdk.Blazor;
 using Kazo.Os.AppSdk.Blazor.ContextMenus;
 using Kazo.Os.Platform.Blazor.ContextMenus;
+using Kazo.Os.Platform.Blazor.Display;
 using Kazo.Os.Windowing.Abstractions;
 using Kazo.Os.Windowing.Core;
 using Microsoft.AspNetCore.Components;
@@ -20,6 +21,8 @@ public sealed class AppWindowGatewayFactory
     private readonly WindowRuntime _runtime;
     private readonly Func<AppManifest, string> _defaultTitle;
     private readonly ContextMenuService? _menus;
+    private readonly WindowRestartRegistry? _restarts;
+    private readonly Func<HostDesktopWindowService?>? _hostDesktop;
 
     /// <summary>Creates a factory whose default title is the manifest's own name.</summary>
     /// <param name="runtime">The desktop window runtime.</param>
@@ -51,15 +54,48 @@ public sealed class AppWindowGatewayFactory
         : this(
             runtime,
             (launchCoordinator ?? throw new ArgumentNullException(nameof(launchCoordinator))).DefaultTitle,
-            (services ?? throw new ArgumentNullException(nameof(services))).GetService(typeof(ContextMenuService)) as ContextMenuService)
+            (services ?? throw new ArgumentNullException(nameof(services))).GetService(typeof(ContextMenuService)) as ContextMenuService,
+            services.GetService(typeof(WindowRestartRegistry)) as WindowRestartRegistry,
+            // Resolved on first use: the service opens browser windows through the JS runtime, which
+            // a factory built before the desktop shell must not need yet (ADR 0294 §7).
+            () => services.GetService(typeof(HostDesktopWindowService)) as HostDesktopWindowService)
     {
     }
 
-    private AppWindowGatewayFactory(WindowRuntime runtime, Func<AppManifest, string> defaultTitle, ContextMenuService? menus = null)
+    /// <summary>
+    /// Creates a factory whose gateways also keep what an app deposits for its restart (ADR 0295 §6).
+    /// </summary>
+    /// <param name="runtime">The desktop window runtime.</param>
+    /// <param name="restarts">What the OS keeps for each instance to restart it.</param>
+    internal AppWindowGatewayFactory(WindowRuntime runtime, WindowRestartRegistry restarts)
+        : this(runtime, static manifest => manifest.Name, menus: null, restarts)
     {
+    }
+
+    /// <summary>
+    /// Creates a factory whose gateways also show their window on the computer's desktop (ADR 0294 §7).
+    /// </summary>
+    /// <param name="runtime">The desktop window runtime.</param>
+    /// <param name="hostDesktop">The windows of the computer's desktop.</param>
+    /// <param name="restarts">What the OS keeps for each instance to restart it, if any.</param>
+    internal AppWindowGatewayFactory(WindowRuntime runtime, HostDesktopWindowService hostDesktop, WindowRestartRegistry? restarts = null)
+        : this(runtime, static manifest => manifest.Name, menus: null, restarts, () => hostDesktop)
+    {
+        ArgumentNullException.ThrowIfNull(hostDesktop);
+    }
+
+    private AppWindowGatewayFactory(
+        WindowRuntime runtime,
+        Func<AppManifest, string> defaultTitle,
+        ContextMenuService? menus = null,
+        WindowRestartRegistry? restarts = null,
+        Func<HostDesktopWindowService?>? hostDesktop = null)
+    {
+        _hostDesktop = hostDesktop;
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _defaultTitle = defaultTitle;
         _menus = menus;
+        _restarts = restarts;
     }
 
     /// <summary>Creates the gateway of one window.</summary>
@@ -275,7 +311,204 @@ public sealed class AppWindowGatewayFactory
 
         public WindowOptions Options => _options;
 
+        // ADR 0295 §6: what an app keeps for its restart belongs to its instance, so the gateway of
+        // any of its windows reaches the same record; a gateway without a context (tests, an older
+        // host) keeps nothing.
+        private Guid? InstanceId => context?.InstanceId;
+
+        public WindowRestartContext? RestartContext =>
+            InstanceId is Guid id ? factory._restarts?.ContextOf(id) : null;
+
+        public Func<WindowRestartReason, CancellationToken, ValueTask>? RestartRequested
+        {
+            get => InstanceId is Guid id ? factory._restarts?.HandlerOf(id) : null;
+            set
+            {
+                if (InstanceId is Guid id)
+                {
+                    factory._restarts?.SetHandler(id, value);
+                }
+            }
+        }
+
+        public ValueTask<bool> SetRestartStateAsync(ReadOnlyMemory<byte> state, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(
+                InstanceId is Guid id && factory._restarts is { } restarts && restarts.SetState(id, state));
+        }
+
+        public ValueTask<bool> SetCurrentDocumentAsync(string? path, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(
+                InstanceId is Guid id && factory._restarts is { } restarts && restarts.SetCurrentDocument(id, path));
+        }
+
         public string Title => Find()?.Title ?? _lastTitle ?? DefaultTitle;
+
+        // ADR 0294 §7: the window's place on the computer's desktop. The gateway follows the service
+        // only while someone listens, and stops when its window closes, so the session-long service
+        // never keeps a closed window's gateway alive.
+        private readonly object _placementGate = new();
+        private Action<HostDesktopPlacement>? _placementChanged;
+        private HostDesktopWindowService? _followed;
+        private HostDesktopPlacement _lastPlacement;
+
+        private HostDesktopWindowService? HostDesktop => factory._hostDesktop?.Invoke();
+
+        public HostDesktopSupport HostDesktopSupport
+        {
+            get
+            {
+                if (HostDesktop is not { IsStarted: true } service)
+                {
+                    return HostDesktopSupport.None;
+                }
+
+                // A mode is offered where the window is in it already or may go to it (ADR 0294 §7);
+                // always on top also needs the browser's Document Picture-in-Picture.
+                HostDesktopMode? current = service.Find(windowId)?.Mode;
+                HostDesktopSupport support = HostDesktopSupport.None;
+                if (current == HostDesktopMode.Window || service.CanShow(windowId, HostDesktopMode.Window))
+                {
+                    support |= HostDesktopSupport.Window;
+                }
+
+                if (current == HostDesktopMode.AlwaysOnTop || service.CanShow(windowId, HostDesktopMode.AlwaysOnTop))
+                {
+                    support |= HostDesktopSupport.AlwaysOnTop;
+                }
+
+                return support;
+            }
+        }
+
+        public HostDesktopPlacement HostDesktopPlacement => PlacementIn(HostDesktop);
+
+        public event Action<HostDesktopPlacement>? HostDesktopPlacementChanged
+        {
+            add
+            {
+                lock (_placementGate)
+                {
+                    _placementChanged += value;
+                    if (_followed is null && _placementChanged is not null && HostDesktop is { } service && Find() is not null)
+                    {
+                        _followed = service;
+                        _lastPlacement = PlacementIn(service);
+                        service.Changed += OnHostDesktopChanged;
+                        runtime.EventsApplied += OnPlacementRuntimeEvents;
+                    }
+                }
+            }
+
+            remove
+            {
+                lock (_placementGate)
+                {
+                    _placementChanged -= value;
+                    if (_placementChanged is null)
+                    {
+                        StopFollowing();
+                    }
+                }
+            }
+        }
+
+        public async ValueTask<HostDesktopShowResult> ShowOnHostDesktopAsync(HostDesktopMode mode, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (HostDesktop is not { } service)
+            {
+                return HostDesktopShowResult.Unavailable;
+            }
+
+            // Already there: nothing to open. In the other mode, the service switches it (ADR 0294 §1).
+            if (service.Find(windowId)?.Mode == mode)
+            {
+                return HostDesktopShowResult.Opened;
+            }
+
+            HostDesktopOpenResult result = await service.ShowAsync(windowId, mode, cancellationToken);
+            return result.Status switch
+            {
+                HostDesktopOpenStatus.Opened => HostDesktopShowResult.Opened,
+                HostDesktopOpenStatus.Blocked => HostDesktopShowResult.Blocked,
+                HostDesktopOpenStatus.Cancelled => HostDesktopShowResult.Cancelled,
+                _ => HostDesktopShowResult.Unavailable,
+            };
+        }
+
+        public async ValueTask<bool> ReturnToDesktopAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (HostDesktop is not { } service || service.Find(windowId) is null)
+            {
+                return Find() is not null;
+            }
+
+            await service.ReturnAsync(windowId);
+
+            // An app that restarts left this window behind: its new instance is in Kazo OS.
+            return service.Find(windowId) is null;
+        }
+
+        private HostDesktopPlacement PlacementIn(HostDesktopWindowService? service) =>
+            service?.Find(windowId)?.Mode switch
+            {
+                null => HostDesktopPlacement.Desktop,
+                HostDesktopMode.AlwaysOnTop => HostDesktopPlacement.AlwaysOnTop,
+                _ => HostDesktopPlacement.HostWindow,
+            };
+
+        private void OnHostDesktopChanged()
+        {
+            Action<HostDesktopPlacement>? listeners;
+            HostDesktopPlacement now;
+            lock (_placementGate)
+            {
+                if (_followed is not { } service)
+                {
+                    return;
+                }
+
+                now = PlacementIn(service);
+                if (now == _lastPlacement)
+                {
+                    return;
+                }
+
+                _lastPlacement = now;
+                listeners = _placementChanged;
+            }
+
+            listeners?.Invoke(now);
+        }
+
+        private void OnPlacementRuntimeEvents(IReadOnlyList<WindowEvent> events)
+        {
+            if (events.Any(windowEvent => windowEvent is WindowClosedEvent closed && closed.WindowId == windowId))
+            {
+                lock (_placementGate)
+                {
+                    StopFollowing();
+                }
+            }
+        }
+
+        private void StopFollowing()
+        {
+            if (_followed is not { } service)
+            {
+                return;
+            }
+
+            service.Changed -= OnHostDesktopChanged;
+            runtime.EventsApplied -= OnPlacementRuntimeEvents;
+            _followed = null;
+        }
 
         public string DefaultTitle => WindowTitles.Sanitize(defaultTitle());
 

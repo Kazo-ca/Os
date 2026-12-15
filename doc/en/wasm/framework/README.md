@@ -12,6 +12,8 @@ write a first app, then [`sdk-reference.md`](sdk-reference.md) for the
 complete reference and [`building-on-kazoos.md`](building-on-kazoos.md) to
 work from another repository.
 
+[![Watch the tutorial on building an app for Kazo OS on YouTube](../../../../Art/kazo-os-build-app-youtube.jpg)](https://youtu.be/CGsHJa9Y3zE)
+
 | Document | Role |
 | --- | --- |
 | [`sdk-developer-guide.md`](sdk-developer-guide.md) | App developer guide: create a windowed app, a shell command or a service with the public SDK, `AppDefinition`, OS services, capabilities, installation, tests. Compiled examples. |

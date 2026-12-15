@@ -26,6 +26,27 @@ public enum WindowStyle
 }
 
 /// <summary>
+/// How a window changes screen or browser window (ADR 0295 §1): moved as it is, or closed and
+/// started again by the OS at its new place.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<WindowScreenChange>))]
+public enum WindowScreenChange
+{
+    /// <summary>The window manager moves the window into the other screen's document (ADR 0178).</summary>
+    [JsonStringEnumMemberName("move")]
+    Move,
+
+    /// <summary>
+    /// The app must restart to change screen or browser window: it runs in an iframe, which the
+    /// browser reloads when it moves to another document. The OS asks the user, then closes the app
+    /// and starts it again at its new place with its arguments, its last file and the state it
+    /// deposited (ADR 0295).
+    /// </summary>
+    [JsonStringEnumMemberName("restart")]
+    Restart,
+}
+
+/// <summary>
 /// Window sizes a <see cref="AppKind.Window"/> app declares (ADR 0095 §2), written as the optional
 /// <c>window</c> object of <c>manifest.json</c>. Sizes are the outer size of the window in CSS pixels,
 /// title bar included, like the geometry a window manager stores.
@@ -176,6 +197,17 @@ public sealed record WindowOptions
     [JsonIgnore]
     public bool CanChangeScreen { get; init; } = true;
 
+    /// <summary>
+    /// Gets how the window changes screen or browser window (ADR 0295 §1). Defaults to
+    /// <see cref="WindowScreenChange.Move"/>. <see cref="WindowScreenChange.Restart"/> lets an app that
+    /// runs in an iframe change screen and go to the host desktop: the OS warns the user, then
+    /// restarts the app at its new place. <see cref="CanChangeScreen"/> set to <see langword="false"/>
+    /// wins over it: the window then never changes screen. Added after SDK 3.6.0 (ADR 0295): an app
+    /// that declares it needs that OS as its minimum version, since an older OS refuses the key.
+    /// </summary>
+    [JsonIgnore]
+    public WindowScreenChange ScreenChange { get; init; } = WindowScreenChange.Move;
+
     /// <summary>JSON projection of <see cref="Style"/>, written only when it is not <see cref="WindowStyle.Normal"/>.</summary>
     [JsonInclude]
     [JsonPropertyName("style")]
@@ -237,6 +269,15 @@ public sealed record WindowOptions
     {
         get => CanChangeScreen ? null : false;
         init => CanChangeScreen = value ?? true;
+    }
+
+    /// <summary>JSON projection of <see cref="ScreenChange"/>, written only when it is not <see cref="WindowScreenChange.Move"/>.</summary>
+    [JsonInclude]
+    [JsonPropertyName("screenChange")]
+    internal WindowScreenChange? ScreenChangeJson
+    {
+        get => ScreenChange == WindowScreenChange.Move ? null : ScreenChange;
+        init => ScreenChange = value ?? WindowScreenChange.Move;
     }
 
     /// <summary>

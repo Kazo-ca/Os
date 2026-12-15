@@ -12,6 +12,8 @@ Par où commencer : [`sdk-developer-guide.md`](sdk-developer-guide.md) pour
 référence complète et [`building-on-kazoos.md`](building-on-kazoos.md) pour
 travailler depuis un autre dépôt.
 
+[![Regarder le tutoriel pour créer une application pour Kazo OS sur YouTube](../../../../Art/kazo-os-build-app-youtube.jpg)](https://youtu.be/CGsHJa9Y3zE)
+
 | Document | Rôle |
 | --- | --- |
 | [`sdk-developer-guide.md`](sdk-developer-guide.md) | Guide du développeur d'apps : créer une app fenêtrée, une commande du shell ou un service avec le SDK public, `AppDefinition`, services de l'OS, capacités, installation, tests. Exemples compilés. |

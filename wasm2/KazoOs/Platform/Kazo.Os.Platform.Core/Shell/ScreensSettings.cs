@@ -79,7 +79,9 @@ public enum PrimaryTaskbarMode
 /// <c>~/.config/kazoos/screens.config</c>. This type declares the <c>[screens]</c> section the
 /// screen service writes: <c>open</c> lists the secondary screens open in the last session (for
 /// « Restaurer les écrans ») and each numbered line remembers where that screen's window was. The
-/// <c>[taskbar]</c> section holds <c>primary-taskbar</c> (ADR 0179 §1).
+/// <c>[taskbar]</c> section holds <c>primary-taskbar</c> (ADR 0179 §1). The <c>[host-windows]</c>
+/// section remembers, per app, where its window shown on the computer's desktop was (ADR 0294 §5):
+/// its keys are app ids, so it is read and written through <see cref="HostWindowsDocument"/>.
 /// </summary>
 /// <example>
 /// <code>
@@ -90,6 +92,9 @@ public enum PrimaryTaskbarMode
 /// open = 2,3
 /// 2 = 1920,0,1920,1080
 /// 3 = -1280,0,1280,1024
+///
+/// [host-windows]
+/// org.kazoos.text-editor = 120,80,900,640
 /// </code>
 /// </example>
 public static class ScreensSettingsDocuments
@@ -115,6 +120,9 @@ public static class ScreensSettingsDocuments
     /// <summary>Value of <see cref="PrimaryTaskbarMode.Own"/>.</summary>
     public const string PrimaryTaskbarOwn = "own";
 
+    /// <summary>Section of the places of the app windows shown on the computer's desktop (ADR 0294 §5).</summary>
+    public const string HostWindowsGroup = "host-windows";
+
     /// <summary>Highest screen number the file remembers: the screen service opens no more screens.</summary>
     public const int MaxScreenNumber = 9;
 
@@ -131,6 +139,58 @@ public static class ScreensSettingsDocuments
 
     /// <summary>Gets the layered document.</summary>
     public static OsSettingsDocument Document { get; } = new(DocumentId, Schema);
+
+    /// <summary>
+    /// Gets the screens file with one more line declared per app of <paramref name="appIds"/> in
+    /// <c>[host-windows]</c> (ADR 0294 §5): the section's keys are app ids, which a fixed schema
+    /// cannot list. Reading or writing the place of an app's window on the computer's desktop goes
+    /// through this document; the other lines are declared as in <see cref="Document"/>.
+    /// </summary>
+    /// <param name="appIds">The apps whose line is read or written.</param>
+    /// <exception cref="ArgumentException">An app id is empty, or holds a character a config key cannot hold.</exception>
+    public static OsSettingsDocument HostWindowsDocument(IEnumerable<string> appIds)
+    {
+        ArgumentNullException.ThrowIfNull(appIds);
+        List<SettingFieldDeclaration> fields = [.. Schema.Fields.Values];
+        foreach (string appId in appIds.Distinct(StringComparer.Ordinal))
+        {
+            RequireHostWindowKey(appId);
+            fields.Add(new SettingFieldDeclaration(appId, SettingValueType.String, string.Empty, SettingSensitivity.Public, Group: HostWindowsGroup));
+        }
+
+        return new OsSettingsDocument(DocumentId, new SettingsSchema(Schema.SchemaVersion, fields));
+    }
+
+    /// <summary>Gets the qualified key of an app's line in <c>[host-windows]</c>.</summary>
+    /// <param name="appId">The app id.</param>
+    public static string HostWindowQualifiedKey(string appId)
+    {
+        RequireHostWindowKey(appId);
+        return $"{HostWindowsGroup}.{appId}";
+    }
+
+    /// <summary>Reads where an app's window on the computer's desktop was, or <see langword="null"/>.</summary>
+    /// <param name="snapshot">Snapshot of <see cref="HostWindowsDocument"/> for that app.</param>
+    /// <param name="appId">The app id.</param>
+    public static ScreenGeometry? ReadHostWindowGeometry(LayeredConfigSnapshot snapshot, string appId)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return snapshot.Values.TryGetValue(HostWindowQualifiedKey(appId), out string? value)
+            && ScreenGeometry.TryParse(value, out ScreenGeometry geometry)
+                ? geometry
+                : null;
+    }
+
+    // An app id is a reverse domain name (org.kazoos.texteditor); a line of the file cannot hold
+    // blanks, '=', '#', ';' or brackets in its key.
+    private static void RequireHostWindowKey(string appId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appId);
+        if (appId.Any(static character => char.IsWhiteSpace(character) || character is '=' or '#' or ';' or '[' or ']'))
+        {
+            throw new ArgumentException($"App id '{appId}' cannot be a key of screens.config.", nameof(appId));
+        }
+    }
 
     /// <summary>Gets the qualified key of the <c>primary-taskbar</c> line.</summary>
     public static string PrimaryTaskbarQualifiedKey => $"{TaskbarGroup}.{PrimaryTaskbarKey}";

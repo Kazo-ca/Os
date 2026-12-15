@@ -1,4 +1,5 @@
 using System.Globalization;
+using Kazo.Os.Platform.Blazor.Display;
 using Kazo.Os.Platform.Blazor.Windows;
 using Kazo.Os.Platform.Core.Globalization;
 using Kazo.Os.Platform.Core.Shell;
@@ -48,7 +49,11 @@ public sealed class TaskbarWindowSourceAdapter : ITaskbarWindowSource, IDisposab
         window.Title,
         window.IconAssetPath,
         window.IsFocused,
-        window.VisualState == WindowVisualState.Minimized);
+        window.VisualState == WindowVisualState.Minimized)
+    {
+        // ADR 0294 §3: every place outside the OS screens (a host screen) marks the button.
+        IsOnHostDesktop = window.DisplayId.IsHost,
+    };
 
     private void OnRuntimeStateChanged() => Changed?.Invoke();
 
@@ -62,13 +67,15 @@ internal static class TaskbarScreenFilter
     /// <summary>
     /// The taskbar of a secondary screen lists the windows of its screen; the taskbar of screen 1 lists
     /// every window (<see cref="PrimaryTaskbarMode.All"/>) or only those of screen 1 (<see cref="PrimaryTaskbarMode.Own"/>).
+    /// A window shown on the computer's desktop (a host screen, ADR 0294 §2-3) has no taskbar of its
+    /// own: the taskbar of screen 1 always lists it.
     /// </summary>
     /// <param name="taskbar">The screen of the taskbar.</param>
     /// <param name="primaryTaskbar">The <c>primary-taskbar</c> setting.</param>
     /// <param name="window">The screen of the window.</param>
     public static bool Lists(DisplayId taskbar, PrimaryTaskbarMode primaryTaskbar, DisplayId window) =>
         taskbar.IsPrimary
-            ? primaryTaskbar == PrimaryTaskbarMode.All || window.IsPrimary
+            ? primaryTaskbar == PrimaryTaskbarMode.All || window.IsPrimary || window.IsHost
             : window == taskbar;
 }
 
@@ -78,8 +85,34 @@ public sealed class TaskbarCommandDispatcherAdapter(
     WindowCloseCoordinator closeCoordinator,
     WindowCloseGuardRegistry closeGuards) : ITaskbarCommandDispatcher
 {
+    /// <summary>
+    /// Gets the windows of the computer's desktop: activating a window shown there also brings its
+    /// browser window to the front (ADR 0294 §3). The desktop shell sets it.
+    /// </summary>
+    internal HostDesktopWindowService? HostDesktop { get; init; }
+
     /// <inheritdoc />
-    public void Activate(WindowId id) => runtime.Apply(new FocusWindowCommand(runtime.ActivationTarget(id)));
+    public void Activate(WindowId id)
+    {
+        runtime.Apply(new FocusWindowCommand(runtime.ActivationTarget(id)));
+        if (HostDesktop?.Find(id) is { } host)
+        {
+            _ = FocusHostWindowAsync(host);
+        }
+    }
+
+    /// <summary>Brings the browser window to the front; the browser may decline, and nothing else changes then.</summary>
+    private static async Task FocusHostWindowAsync(HostDesktopWindow host)
+    {
+        try
+        {
+            await host.Surface.FocusAsync();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException or Microsoft.JSInterop.JSException or Microsoft.JSInterop.JSDisconnectedException)
+        {
+            // The browser window closed meanwhile: the host service brings the app back on its own.
+        }
+    }
 
     /// <inheritdoc />
     public void Minimize(WindowId id) => runtime.Apply(new MinimizeWindowCommand(id));

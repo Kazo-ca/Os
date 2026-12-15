@@ -348,7 +348,7 @@ public static class AppManifestJsonSerializer
 
                     break;
                 case "window":
-                    ValidateObject(property.Value, $"{path}.window", ["defaultWidth", "defaultHeight", "minWidth", "minHeight", "maxWidth", "maxHeight", "resizable", "rememberGeometry", "style", "showIcon", "maximizeBox", "minimizeBox", "showInTaskbar", "modal", "canChangeScreen"]);
+                    ValidateObject(property.Value, $"{path}.window", ["defaultWidth", "defaultHeight", "minWidth", "minHeight", "maxWidth", "maxHeight", "resizable", "rememberGeometry", "style", "showIcon", "maximizeBox", "minimizeBox", "showInTaskbar", "modal", "canChangeScreen", "screenChange"]);
                     break;
                 case "settingsPage":
                     // ADR 0249 §2: the options of a settings page entry point of a feature.

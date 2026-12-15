@@ -27,6 +27,9 @@
   <data name="Taskbar.Item.Focused" xml:space="preserve">
     <value>{0} (focused)</value>
   </data>
+  <data name="Taskbar.Item.OnHostDesktop" xml:space="preserve">
+    <value>{0}, on the computer's desktop</value>
+  </data>
   <data name="Taskbar.Item.Minimized" xml:space="preserve">
     <value>{0} (minimized)</value>
   </data>

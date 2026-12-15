@@ -150,6 +150,21 @@ public sealed partial class WindowAppBaseWindowTitleTests
 
         public ValueTask<bool> OptionsAsync(WindowOptions options) => SetWindowOptionsAsync(options);
 
+        public List<HostDesktopPlacement> PlacementChanges { get; } = [];
+
+        public int RendersAfterPlacement { get; private set; }
+
+        public HostDesktopSupport Support => HostDesktopSupport;
+
+        public HostDesktopPlacement Placement => HostDesktopPlacement;
+
+        public ValueTask<HostDesktopShowResult> ShowOutsideAsync(HostDesktopMode mode = HostDesktopMode.Window) =>
+            ShowOnHostDesktopAsync(mode);
+
+        public ValueTask<bool> ReturnAsync() => ReturnToDesktopAsync();
+
+        protected override void OnHostDesktopPlacementChanged(HostDesktopPlacement placement) => PlacementChanges.Add(placement);
+
         public ValueTask<IKazoWindow> ShowAsync<TWindow>(KazoWindowRequest request)
             where TWindow : KazoWindowBase => ShowWindowAsync<TWindow>(request);
 
@@ -165,7 +180,14 @@ public sealed partial class WindowAppBaseWindowTitleTests
             }
         }
 
-        protected override void BuildRenderTree(RenderTreeBuilder builder) => TitleAtFirstRender ??= WindowTitle;
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            TitleAtFirstRender ??= WindowTitle;
+            if (PlacementChanges.Count > 0)
+            {
+                RendersAfterPlacement++;
+            }
+        }
     }
 
     /// <summary>Plays the platform's part: cascades the window gateway around the app.</summary>

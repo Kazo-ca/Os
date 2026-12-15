@@ -23,7 +23,10 @@
 @inject WindowAppEventDispatcher WindowEvents
 @inject AppWindowGatewayFactory WindowGateways
 @inject WindowKeyboardCommands KeyboardCommands
+@inject WindowRestartCoordinator Restarts
+@inject IDialogService Dialogs
 @inject Kazo.Os.Platform.Blazor.Display.ScreenService Screens
+@inject Kazo.Os.Platform.Blazor.Display.HostDesktopWindowService HostWindows
 @inject ISessionService SessionService
 @inject ISimulationClock SimulationClock
 @inject IEventBus EventBus
@@ -112,6 +115,10 @@
             <button type="button" id="btn-test-demo" @onclick="RunTestDemoAsync" disabled="@_testDemoRunning">
                 @(_testDemoRunning ? "Seeding…" : "Test Demo")
             </button>
+            @* ADR 0294: shows the focused window on the computer's desktop without opening a menu,
+               for the UI tests of the service itself; the menus are covered by HostDesktopMenuTests. *@
+            <button type="button" id="btn-test-host-desktop" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode.Window)">Host desktop</button>
+            <button type="button" id="btn-test-always-on-top" @onclick="() => ShowFocusedOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode.AlwaysOnTop)">Always on top</button>
             @if (_testDemoStatus is not null)
             {
                 <output id="test-demo-status" role="status">@_testDemoStatus</output>
@@ -127,6 +134,9 @@
 
     @* ADR 0178 §4: the secondary screens, each with its desktop, and the « Restaurer les écrans » offer. *@
     <Kazo.Os.Platform.Blazor.Display.ScreenLayer ScreenContent="SecondaryDesktopFragment" ScreenTaskbar="SecondaryTaskbarFragment" />
+
+    @* ADR 0294 §3: the app windows shown on the computer's desktop, each in its browser window. *@
+    <Kazo.Os.Platform.Blazor.Display.HostWindowLayer HostContent="HostDesktopFragment" />
 
     @* ADR 0179 §2: these overlays show on the screen where the user acts. *@
     @* ADR 0179 §6: the number of screen 1 while « Autre écran ▸ Écran N » is highlighted. *@
@@ -258,6 +268,16 @@
     /// and its clock. The notification area and the clock panel stay on screen 1; the session's Power
     /// button is in the Start menu (ADR 0195). The Start menu opened from it shows on that screen.
     /// </summary>
+    /// <summary>
+    /// What a window of the computer's desktop shows (ADR 0294 §3): the desktop area of its host
+    /// screen, with the shared window layers, so the app window moves into it and fills it.
+    /// </summary>
+    private RenderFragment<Kazo.Os.Platform.Blazor.Display.HostDesktopWindow> HostDesktopFragment => host =>
+        @<DesktopArea Windows="WindowRuntime.Windows"
+                      Layers="_windowLayers"
+                      DisplayId="host.DisplayId"
+                      OnGesture="HandleGesture" />;
+
     private RenderFragment<Kazo.Os.Platform.Blazor.Display.SecondaryScreen> SecondaryTaskbarFragment => screen =>
         @<text>
             @if (_launcher.IsOpen && _launcher.Display == screen.Id)
@@ -402,19 +422,26 @@
         && manifest.Kind == AppKind.Window
         && !manifest.SingleInstancePerUser;
 
-    private async Task LaunchAsync(AppManifest manifest, IReadOnlyList<string> arguments, DisplayId display)
+    private Task LaunchAsync(AppManifest manifest, IReadOnlyList<string> arguments, DisplayId display) =>
+        LaunchAsync(manifest, arguments, display, started: null);
+
+    private async Task<bool> LaunchAsync(
+        AppManifest manifest,
+        IReadOnlyList<string> arguments,
+        DisplayId display,
+        Action<ProcessRecord>? started)
     {
         _launcher.Close();
         if (SessionService.CurrentPrincipal is not AuthenticatedPrincipal principal)
         {
-            return;
+            return false;
         }
 
         AppLaunchResult result;
         using (LaunchCoordinator.OpenOnDisplay(manifest.Id, display))
         {
             result = await Orchestrator.LaunchAsync(
-                new AppLaunchRequest(manifest.Id, principal, arguments) { Sender = ShellLaunchSender.Desktop(principal) });
+                new AppLaunchRequest(manifest.Id, principal, arguments, ProcessStarted: started) { Sender = ShellLaunchSender.Desktop(principal) });
             if (result.IsSuccess)
             {
                 await LaunchCoordinator.PresentAsync(manifest, result);
@@ -424,7 +451,17 @@
             ? null
             : result.ErrorMessage ?? result.ErrorCode ?? L["Shell.LaunchFailed"];
         StateHasChanged();
+        return result.IsSuccess;
     }
+
+    /// <summary>
+    /// ADR 0295 §4: starts again an app the OS closed to change its place; the new instance gets its
+    /// context as soon as its process exists, before its window is drawn.
+    /// </summary>
+    private Task<bool> RelaunchAsync(WindowRelaunchRequest request) =>
+        Catalog.Manifests.TryGetValue(request.AppId, out AppManifest? manifest)
+            ? LaunchAsync(manifest, request.Arguments, request.Display, process => request.Started(process.AppInstanceId.Value))
+            : Task.FromResult(false);
 
     private void HandleFocus(WindowId id) => WindowRuntime.Apply(new FocusWindowCommand(id));
     private void HandleMinimize(WindowId id) => WindowRuntime.Apply(new MinimizeWindowCommand(id));
@@ -513,10 +550,12 @@
             return;
         }
 
-        // A window that must stay on its screen (ADR 0263) is not moved; the user is told why.
+        // A window that must stay on its screen (ADR 0263) is not moved; the user is told why. A
+        // window whose app must restart to change screen is not dragged there either (ADR 0295 §2):
+        // the notification points to « Autre écran ».
         if (command is MoveWindowToDisplayCommand refused
             && WindowRuntime.Windows.Any(window => window.Id == refused.WindowId)
-            && !WindowRuntime.CanChangeScreen(refused.WindowId))
+            && (!WindowRuntime.CanChangeScreen(refused.WindowId) || WindowRuntime.RestartsToChangeScreen(refused.WindowId)))
         {
             KeyboardCommands.ReportScreenChangeRefused(refused.WindowId);
             return;
@@ -534,6 +573,19 @@
             // this keeps the shell responsive instead of raising an unhandled exception through
             // the render loop for a display-only pointer gesture.
         }
+    }
+
+    /// <summary>Test panel only: shows the focused window on the computer's desktop (ADR 0294).</summary>
+    private async Task ShowFocusedOnHostDesktopAsync(Kazo.Os.AppSdk.Blazor.HostDesktopMode mode)
+    {
+        if (!TestDemoEnabled || WindowRuntime.Windows.FirstOrDefault(window => window.IsFocused) is not { } focused)
+        {
+            _testDemoStatus = "HostDesktop:NoWindow";
+            return;
+        }
+
+        Kazo.Os.Platform.Blazor.Display.HostDesktopOpenResult result = await HostWindows.ShowAsync(focused.Id, mode);
+        _testDemoStatus = $"HostDesktop:{result.Status}";
     }
 
     private async Task RunTestDemoAsync()
@@ -571,6 +623,8 @@
     private IDisposable? _processSubscription;
     private Func<WindowId, Task>? _closeWindow;
     private Func<Task<DisplayId?>>? _openScreen;
+    private IWindowRestartHost? _restartHost;
+    private Func<WindowId, Func<Task<DisplayId?>>, Task<bool>>? _restartOnScreen;
     private NotificationAttention? _notificationAttention;
     private ScreenChangeRefusedNotifier? _screenChangeRefused;
     private AppUpdateAttention? _appUpdates;
@@ -584,12 +638,22 @@
         KeyboardCommands.CloseWindow = _closeWindow;
         _openScreen = OpenScreenAsync;
         KeyboardCommands.OpenScreen = _openScreen;
+        // ADR 0295: an app that runs in an iframe changes screen by restarting there.
+        _restartHost = new DesktopWindowRestartHost(
+            WindowRuntime, Orchestrator, CloseCoordinator, Dialogs, AppNameOfWindow, L,
+            RelaunchAsync);
+        Restarts.Host = _restartHost;
+        _restartOnScreen = (windowId, destination) =>
+            Restarts.RestartAsync(windowId, destination, Kazo.Os.AppSdk.Blazor.WindowRestartReason.ScreenChange);
+        KeyboardCommands.RestartOnScreen = _restartOnScreen;
+        // ADR 0294 §6: « Afficher sur le bureau de l'ordinateur » and « Ramener dans Kazo OS ».
+        KeyboardCommands.HostDesktop = HostWindows;
         _processSubscription = new WindowProcessObserver(EventBus, ProcessManager, Orchestrator, WindowRuntime, LaunchCoordinator, work => InvokeAsync(work));
 
         _taskbarWindowSource = new TaskbarWindowSourceAdapter(
             WindowRuntime,
             window => TaskbarScreenFilter.Lists(DisplayId.Primary, Screens.PrimaryTaskbar, window.DisplayId));
-        _taskbarCommands = new TaskbarCommandDispatcherAdapter(WindowRuntime, CloseCoordinator, CloseGuards);
+        _taskbarCommands = new TaskbarCommandDispatcherAdapter(WindowRuntime, CloseCoordinator, CloseGuards) { HostDesktop = HostWindows };
         _launcher = new TaskbarLauncherAdapter();
         _primaryLauncher = _launcher.For(DisplayId.Primary);
         Screens.Changed += OnScreensChanged;
@@ -611,7 +675,8 @@
                 SimulationClock,
                 () => SessionService.CurrentPrincipal?.UserId,
                 AppNameOfWindow,
-                L);
+                L,
+                windowId => WindowRuntime.Windows.Any(window => window.Id == windowId) && WindowRuntime.RestartsToChangeScreen(windowId));
         }
 
         // ADR 0186 §4.5: the sign-in notification of unseen changes.
@@ -710,6 +775,21 @@
         if (ReferenceEquals(KeyboardCommands.OpenScreen, _openScreen))
         {
             KeyboardCommands.OpenScreen = null;
+        }
+
+        if (ReferenceEquals(KeyboardCommands.RestartOnScreen, _restartOnScreen))
+        {
+            KeyboardCommands.RestartOnScreen = null;
+        }
+
+        if (ReferenceEquals(KeyboardCommands.HostDesktop, HostWindows))
+        {
+            KeyboardCommands.HostDesktop = null;
+        }
+
+        if (ReferenceEquals(Restarts.Host, _restartHost))
+        {
+            Restarts.Host = null;
         }
 
         if (_hardwareNavigation is not null && ReferenceEquals(_hardwareNavigation.Route, _hardwareNavigationRoute))

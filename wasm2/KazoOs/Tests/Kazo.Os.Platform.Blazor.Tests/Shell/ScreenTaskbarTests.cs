@@ -25,6 +25,9 @@ public sealed class ScreenTaskbarTests
     [InlineData(2, PrimaryTaskbarMode.All, 1, false)]
     [InlineData(2, PrimaryTaskbarMode.Own, 3, false)]
     [InlineData(3, PrimaryTaskbarMode.Own, 3, true)]
+    [InlineData(1, PrimaryTaskbarMode.Own, DisplayId.FirstHostNumber, true)]
+    [InlineData(1, PrimaryTaskbarMode.All, DisplayId.FirstHostNumber, true)]
+    [InlineData(2, PrimaryTaskbarMode.All, DisplayId.FirstHostNumber, false)]
     public void A_taskbar_lists_the_windows_its_screen_and_the_setting_allow(int taskbar, PrimaryTaskbarMode mode, int window, bool listed)
     {
         Assert.Equal(listed, TaskbarScreenFilter.Lists(DisplayId.FromNumber(taskbar), mode, DisplayId.FromNumber(window)));

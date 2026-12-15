@@ -34,8 +34,8 @@
                         @attributes="ContextMenus?.WindowItemAttributes(window.Id)"
                         key="@window.Id.Value"
                         data-taskbar-window-id="@window.Id"
-                        class="taskbar-item @(isFocused ? "is-active" : "") @(window.IsMinimized ? "is-minimized" : "")"
-                        aria-label="@L[isFocused ? "Taskbar.Item.Focused" : window.IsMinimized ? "Taskbar.Item.Minimized" : "Taskbar.Item.Background", window.Title]"
+                        class="taskbar-item @(isFocused ? "is-active" : "") @(window.IsMinimized ? "is-minimized" : "") @(window.IsOnHostDesktop ? "is-on-host-desktop" : "")"
+                        aria-label="@ItemLabel(window, isFocused)"
                         @onclick="() => HandleWindowItemClick(window)"
                         @onpointerenter="args => _previewController?.EnterItem(window.Id, args.PointerType)"
                         @onpointerleave="() => _previewController?.LeaveItem()">
@@ -50,6 +50,13 @@
                         }
                     </span>
                     <span class="item-title">@window.Title</span>
+                    @if (window.IsOnHostDesktop)
+                    {
+                        @* ADR 0294 §3: the « hors du bureau » mark. *@
+                        <span class="item-host-desktop-mark" aria-hidden="true">
+                            <KazoIcon Library="IconLibrary.Lucide" Name="external-link" Size="12" Title="" />
+                        </span>
+                    }
                 </button>
             }
         }
@@ -387,6 +394,13 @@
             IsCancelled = true;
             Timer?.Dispose();
         }
+    }
+
+    /// <summary>The button's accessible name: the window's state, and where it is when it is on the computer's desktop.</summary>
+    private string ItemLabel(TaskbarWindowItem window, bool isFocused)
+    {
+        string label = L[isFocused ? "Taskbar.Item.Focused" : window.IsMinimized ? "Taskbar.Item.Minimized" : "Taskbar.Item.Background", window.Title];
+        return window.IsOnHostDesktop ? L["Taskbar.Item.OnHostDesktop", label] : label;
     }
 
     private void HandleWindowItemClick(TaskbarWindowItem window)

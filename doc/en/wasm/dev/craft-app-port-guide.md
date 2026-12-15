@@ -244,6 +244,7 @@ The module's proxy already does the browser side; the window wires `CraftFrame`'
 | Printing goes through the browser's print dialog. | Accepted exception for Kazo Word. |
 | File Explorer drops a file uploaded before its view exists ("insert a picture" journey flaky). | The test waits for the folder's first listing. |
 | The browser picker silently opens in a test. | Playwright journeys fail if a browser picker opens. |
+| Changing screen moves the window into another document: the iframe reloads and loses the document ([ADR 0263](adr/0263-windows-that-stay-on-their-screen.md)). | The manifest declares `canChangeScreen: false`; once the OS ships [ADR 0295](adr/0295-apps-that-restart-to-change-screen.md), `screenChange: "restart"` instead: the OS relaunches the app on the other screen with its last file, and the app can deposit its state there ([`restarting-apps.md`](restarting-apps.md)). |
 | A pushed file over 50 MB triggers a GitHub warning (refused over 100 MB). | WordCraft's `.wasm` (60 MB) passes; a `.wasm` over 100 MB needs another decision (LFS or download), to ask Benoit. |
 
 ## 6. What stays shared between the apps

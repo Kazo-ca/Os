@@ -161,3 +161,22 @@
     background: var(--kos-window-peek-glass, rgb(85 214 161 / 4%));
     visibility: visible;
 }
+
+/* ADR 0294 §3: the main window of a host screen fills its browser window, whose title bar and
+   frame replace the OS chrome: no border, radius, shadow nor minimum size of a floating window. */
+.window-host.is-hosted {
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    translate: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.window-host.is-hosted.is-focused {
+    border: none;
+    box-shadow: none;
+}

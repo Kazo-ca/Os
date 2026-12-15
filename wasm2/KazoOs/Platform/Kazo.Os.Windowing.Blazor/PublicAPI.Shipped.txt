@@ -84,6 +84,8 @@ Kazo.Os.Windowing.Blazor.WindowHost
 Kazo.Os.Windowing.Blazor.WindowHost.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 Kazo.Os.Windowing.Blazor.WindowHost.ChildContent.set -> void
 Kazo.Os.Windowing.Blazor.WindowHost.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Kazo.Os.Windowing.Blazor.WindowHost.IsHosted.get -> bool
+Kazo.Os.Windowing.Blazor.WindowHost.IsHosted.set -> void
 Kazo.Os.Windowing.Blazor.WindowHost.IsInteractionBlocked.get -> bool
 Kazo.Os.Windowing.Blazor.WindowHost.IsInteractionBlocked.set -> void
 Kazo.Os.Windowing.Blazor.WindowHost.OnBack.get -> Microsoft.AspNetCore.Components.EventCallback<Kazo.Os.Windowing.Abstractions.WindowId>

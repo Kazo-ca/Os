@@ -93,3 +93,66 @@ son ancre. Un écran retiré libère son numéro.
 - Tests : `Tests/Kazo.Os.Windowing.Core.Tests/WindowRuntimeDisplayTests.cs`
   (numéros, zones par écran, changement d'écran dans chaque état, modales, écran
   retiré).
+
+## 8. Écrans hôtes (ADR 0294)
+
+Chantier `host-desktop/1-host-screens` du [plan host-desktop](plans/host-desktop-plan.md),
+mise en œuvre de l'[ADR 0294 §2](adr/0294-app-windows-on-the-host-desktop.md). Une fenêtre
+d'app montrée sur le bureau de l'ordinateur (fenêtre du navigateur ou image dans l'image) est
+dans un **écran hôte** : un écran de `WindowRuntime` qui n'est pas un écran de l'utilisateur.
+Ce chantier n'a ni interface ni JavaScript : le service des fenêtres du bureau (chantier 2)
+ajoute et retire les écrans hôtes.
+
+### Genre et numéro
+
+| Membre | Rôle |
+| --- | --- |
+| `DisplayKind` | `Screen` (écran de l'utilisateur), `HostWindow` (fenêtre du navigateur), `PictureInPicture` (toujours au-dessus). |
+| `AddDisplayCommand(écran, zone, genre)` | Enregistre un écran du genre donné. Le constructeur à deux arguments donne `Screen`, comme avant. |
+| `DisplayAddedEvent.Kind` | Le genre de l'écran ajouté. |
+| `DisplayId.FirstHostNumber` (100), `DisplayId.IsHost` | Un écran hôte prend un numéro à partir de 100, un écran de l'utilisateur un numéro plus petit ; un autre mélange lève `ArgumentException`. Les numéros 2 à 9 que voit l'utilisateur ne bougent donc jamais. |
+| `WindowRuntime.NextHostDisplayId` | Le plus petit numéro libre à partir de 100. |
+| `WindowRuntime.GetDisplayKind(écran)` | Le genre d'un écran enregistré ; `KeyNotFoundException` sinon. |
+| `WindowRuntime.GetHostedWindow(écran)` | La fenêtre principale d'un écran hôte, ou `null`. |
+
+### Deux listes d'écrans
+
+| Liste | Contenu | Lecteurs |
+| --- | --- | --- |
+| `Displays` | Tous les écrans, hôtes compris. | Le gestionnaire de fenêtres, les gestes reçus d'un écran (`DesktopShell`). |
+| `UserDisplays` | Les écrans de l'utilisateur seulement. | « Autre écran » et ses raccourcis (`WindowKeyboardCommands`), l'ouverture des fenêtres (`WindowLaunchCoordinator`), `ScreenService`. |
+
+`NextDisplayId` ne donne jamais un numéro d'écran hôte. Les écrans hôtes ne sont pas dans
+`ScreenService.Screens`, donc ni dans Paramètres ▸ Écrans, ni dans le voile, ni dans la
+restauration, ni dans `KazoScreens` (`ScreenControl`). Une app dont la fenêtre est sur un écran
+hôte se voit sur l'écran 1 pour `KazoScreens`, et sa demande de plein écran ne fait rien. La
+barre des tâches de l'écran 1 liste toujours une fenêtre d'un écran hôte, même avec le réglage
+« seulement ses fenêtres » (`TaskbarScreenFilter`).
+
+### Une seule fenêtre principale
+
+| Cas | Effet |
+| --- | --- |
+| `MoveWindowToDisplayCommand` vers un écran hôte vide | La fenêtre principale de la famille modale (en remontant les liens modaux) le remplit, à l'état normal : `WindowDisplayChangedEvent`, puis `WindowVisualStateChangedEvent` si elle était agrandie ou réduite. Ses fenêtres modales suivent avec les règles du §4. |
+| Vers un écran hôte qui montre une autre fenêtre | `InvalidOperationException`, rien ne bouge. |
+| Fenêtre `CanChangeScreen = false` (ADR 0263) | Aucun événement, comme vers un écran de l'utilisateur. |
+| Fenêtre qui redémarre pour changer d'écran (`RestartsToChangeScreen`, ADR 0295) | Aucun événement : le shell relance l'app ([`restarting-apps.md`](restarting-apps.md)). |
+| `CreateWindowCommand` d'une fenêtre principale sur un écran hôte vide | Elle s'ouvre sur l'écran 1 puis entre aussitôt dans l'écran hôte : son retour la ramène sur l'écran 1 (app relancée sur le bureau de l'ordinateur, ADR 0295). |
+| Nouvelle fenêtre modale de la fenêtre hébergée | Elle s'ouvre sur l'écran hôte, avec son cadre. |
+| Nouvelle fenêtre non modale demandée sur un écran hôte | Elle s'ouvre sur l'écran 1. |
+| `ChangeViewportCommand` d'un écran hôte | La fenêtre hébergée prend toute la nouvelle zone, même au-delà de sa taille maximale ; ses modales sont contraintes. |
+| Agrandir, réduire, restaurer, ancrer, déplacer, redimensionner la fenêtre hébergée | Aucun effet, aucun événement : le navigateur et l'ordinateur s'en chargent. Ses fenêtres modales gardent ces actions. |
+| Fermeture de la fenêtre hébergée | L'écran hôte reste, vide ; le service des fenêtres du bureau le retire. |
+
+### Retour
+
+La fenêtre hébergée garde la place, la taille, la géométrie de restauration et l'état qu'elle
+avait sur l'écran quitté, avec la zone de cet écran. Elle les retrouve quand elle revient, par
+`MoveWindowToDisplayCommand` vers un écran de l'utilisateur ou par `RemoveDisplayCommand` de
+l'écran hôte (retour sur l'écran 1). Si l'écran visé n'est pas l'écran quitté, ou si l'écran
+quitté a disparu, la place est convertie en proportion avec les règles du §4. Une fenêtre
+agrandie revient agrandie ; une fenêtre réduite revient normale. Passer d'un écran hôte à un
+autre garde la place d'origine.
+
+Tests : `Tests/Kazo.Os.Windowing.Core.Tests/WindowRuntimeHostDisplayTests.cs`, et les écrans
+hôtes dans `OtherScreenMenuTests` et `ScreenTaskbarTests` (`Kazo.Os.Platform.Blazor.Tests`).
